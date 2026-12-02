@@ -92,6 +92,18 @@ enum NotePaper: String, CaseIterable {
         }
     }
 }
+enum CheckboxStyle: String, CaseIterable {
+    case ink, square, circle, minimal
+
+    var title: String {
+        switch self {
+        case .ink: return L("settings.checkboxInk")
+        case .square: return L("settings.checkboxSquare")
+        case .circle: return L("settings.checkboxCircle")
+        case .minimal: return L("settings.checkboxMinimal")
+        }
+    }
+}
 struct WindowAppearance {
     static let defaultTextureStrength = 50
 
@@ -102,6 +114,8 @@ struct WindowAppearance {
     var typography = EditorTypography()
     var paper: NotePaper = .plain
     var textureStrength = WindowAppearance.defaultTextureStrength
+    var checkboxStyle: CheckboxStyle = .ink
+    var hideChrome = false
 }
 
 struct EditorTypography {
@@ -336,7 +350,9 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let resetWindowSizeButton = NSButton(title: L("settings.reset"), target: nil, action: nil)
     private let uiThemePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let editorFontPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let checkboxStylePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let paperPicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let hideChromeSwitch = OrangeSwitch(frame: .zero)
     private let editorSizePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let languagePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     var languageChanged: (() -> Void)?
@@ -650,6 +666,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         uiThemePicker.target = self; uiThemePicker.action = #selector(appearanceChanged(_:)); uiThemePicker.setAccessibilityLabel(L("settings.accentColor"))
         let uiThemeSection = section(L("settings.accentColor"), icon: "paintbrush", detail: L("settings.accentColorDetail"), controls: uiThemePicker)
         let typographySection = section(L("settings.editorTypography"), icon: "textformat.size", detail: L("settings.editorTypographyDetail"), controls: typographyControls())
+        for style in CheckboxStyle.allCases {
+            checkboxStylePicker.addItem(withTitle: style.title); checkboxStylePicker.lastItem?.representedObject = style.rawValue
+        }
+        checkboxStylePicker.target = self; checkboxStylePicker.action = #selector(appearanceChanged(_:))
+        checkboxStylePicker.setAccessibilityLabel(L("settings.checkboxStyle"))
+        let checkboxStyleSection = section(L("settings.checkboxStyle"), icon: "checkmark.square", detail: L("settings.checkboxStyleDetail"), controls: checkboxStylePicker)
         for paper in NotePaper.allCases {
             paperPicker.addItem(withTitle: paper.title); paperPicker.lastItem?.representedObject = paper.rawValue
         }
@@ -662,6 +684,9 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         self.textureStrengthSection = textureStrengthSection
         let opacitySection = section(L("settings.windowOpacity"), icon: "circle.lefthalf.filled", detail: L("settings.windowOpacityDetail"), controls: sliderControls(opacitySlider, value: opacityValue, label: L("settings.windowOpacity")), message: NSTextField(wrappingLabelWithString: L("settings.windowOpacityHint")))
         let blurSection = section(L("settings.backgroundBlur"), icon: "drop.halffull", detail: L("settings.backgroundBlurDetail"), controls: sliderControls(blurSlider, value: blurValue, label: L("settings.backgroundBlur")), message: NSTextField(wrappingLabelWithString: L("settings.backgroundBlurHint")))
+        hideChromeSwitch.target = self; hideChromeSwitch.action = #selector(appearanceChanged(_:))
+        hideChromeSwitch.setAccessibilityLabel(L("settings.hideChrome"))
+        let hideChromeSection = section(L("settings.hideChrome"), icon: "rectangle.expand.vertical", detail: L("settings.hideChromeDetail"), controls: hideChromeSwitch)
         resetWindowSizeButton.bezelStyle = .rounded
         resetWindowSizeButton.target = self; resetWindowSizeButton.action = #selector(resetWindowSizePressed)
         resetWindowSizeButton.setAccessibilityLabel(L("settings.resetWindowSize"))
@@ -679,8 +704,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let pages: [(Tab, NSView)] = [
             (.general, page([group(L("settings.groupApp"), [loginSection, updateSection]),
                              group(L("settings.groupPreferences"), [languageSection, shortcutSection])])),
-            (.appearance, page([group(L("settings.groupStyle"), [colorSchemeSection, uiThemeSection, typographySection]),
-                                group(L("settings.groupWindow"), [paperSection, textureStrengthSection, opacitySection, blurSection, sizeSection]),
+            (.appearance, page([group(L("settings.groupStyle"), [colorSchemeSection, uiThemeSection, typographySection, checkboxStyleSection]),
+                                group(L("settings.groupWindow"), [paperSection, textureStrengthSection, opacitySection, blurSection, hideChromeSection, sizeSection]),
                                 group(nil, [themeGroup])])),
             (.edit, page([group("Vim", [vimSection, vimEscapeSection, vimClipboardSection]),
                           group(L("settings.groupCodeEditing"), [indentSection, codeLineNumbers, relativeLineNumbers])])),
@@ -847,7 +872,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         if let index = uiThemePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == appearance.theme }) { uiThemePicker.selectItem(at: index) }
         editorFontPicker.selectItem(at: editorFontPicker.indexOfItem(withRepresentedObject: appearance.typography.family))
         editorSizePicker.selectItem(at: appearance.typography.size - EditorTypography.sizes.lowerBound)
+        checkboxStylePicker.selectItem(at: checkboxStylePicker.indexOfItem(withRepresentedObject: appearance.checkboxStyle.rawValue))
         paperPicker.selectItem(at: paperPicker.indexOfItem(withRepresentedObject: appearance.paper.rawValue))
+        hideChromeSwitch.state = appearance.hideChrome ? .on : .off
+        hideChromeSwitch.setAccessibilityValue(appearance.hideChrome ? 1 : 0)
+        hideChromeSwitch.needsDisplay = true
         applyTextureStrengthControls(appearance)
         opacitySlider.integerValue = appearance.opacity; blurSlider.integerValue = appearance.blur
         opacityValue.stringValue = "\(appearance.opacity)%"; blurValue.stringValue = "\(appearance.blur)%"
@@ -969,14 +998,20 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         }
         let typography = EditorTypography(family: editorFontPicker.selectedItem?.representedObject as? String ?? "",
                                           size: editorSizePicker.selectedItem?.representedObject as? Int ?? EditorTypography.defaultSize)
+        let checkboxStyle = (checkboxStylePicker.selectedItem?.representedObject as? String).flatMap(CheckboxStyle.init(rawValue:)) ?? .ink
         let paper = (paperPicker.selectedItem?.representedObject as? String).flatMap(NotePaper.init(rawValue:)) ?? .plain
+        let hideChrome = hideChromeSwitch.state == .on
         let appearance = WindowAppearance(theme: theme, opacity: opacitySlider.integerValue, blur: blurSlider.integerValue,
                                           colorScheme: scheme, typography: typography, paper: paper,
-                                          textureStrength: textureStrengthSlider.integerValue)
+                                          textureStrength: textureStrengthSlider.integerValue,
+                                          checkboxStyle: checkboxStyle, hideChrome: hideChrome)
+        hideChromeSwitch.setAccessibilityValue(hideChrome ? 1 : 0)
+        hideChromeSwitch.needsDisplay = true
         applyTextureStrengthControls(appearance)
         opacityValue.stringValue = "\(appearance.opacity)%"; blurValue.stringValue = "\(appearance.blur)%"
         applySettingsAccent(theme)
         setAppearance(appearance)
+        renderThemePreview(getTheme())
     }
     private func applyTextureStrengthControls(_ appearance: WindowAppearance) {
         let enabled = appearance.paper != .plain
@@ -989,7 +1024,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let accent = UIThemes.accent(theme)
         sidebar.accent = accent
         symbols.forEach { $0.contentTintColor = accent }
-        for toggle in [loginSwitch, updateSwitch, vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
+        for toggle in [loginSwitch, updateSwitch, vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch, hideChromeSwitch] {
             toggle.accentColor = accent
         }
         sliderTicks.forEach { $0.accentColor = accent }
@@ -1074,12 +1109,24 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             && relativeCodeLineNumbersSwitch.isEnabled == enabled
             && (enabled ? section.alphaValue == 1 : section.alphaValue < 1)
     }
+    func testSelectCheckboxStyle(_ style: CheckboxStyle) -> Bool {
+        checkboxStylePicker.selectItem(at: checkboxStylePicker.indexOfItem(withRepresentedObject: style.rawValue))
+        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: checkboxStylePicker)
+    }
+    func testToggleHideChrome() {
+        hideChromeSwitch.performClick(nil)
+    }
+    func testAppearanceExtraControls(checkboxStyle: CheckboxStyle, hideChrome: Bool) -> Bool {
+        (checkboxStylePicker.selectedItem?.representedObject as? String) == checkboxStyle.rawValue
+            && (hideChromeSwitch.state == .on) == hideChrome
+    }
     func testAppearanceControls(_ theme: String) -> Bool {
         let accent = UIThemes.accent(theme)
-        guard loginSwitch.accentColor == accent, vimSwitch.accentColor == accent,
+        guard loginSwitch.accentColor == accent, vimSwitch.accentColor == accent, hideChromeSwitch.accentColor == accent,
               symbols.allSatisfy({ $0.contentTintColor == accent }), sliderTicks.count == 3,
               sliderTicks.allSatisfy({ $0.accentColor == accent }),
-              let page = tabs.tabViewItem(at: Tab.appearance.rawValue).view else { return false }
+              let view = tabs.tabViewItem(at: Tab.appearance.rawValue).view else { return false }
+        let page = (view as? NSScrollView)?.documentView ?? view
         page.layoutSubtreeIfNeeded()
         return [textureStrengthSlider, opacitySlider, blurSlider].allSatisfy { slider in
             guard let cell = slider.cell as? AccentSliderCell else { return false }
@@ -1131,7 +1178,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             let page = (view as? NSScrollView)?.documentView ?? view
             return views.allSatisfy { page.bounds.insetBy(dx: -1, dy: -1).contains($0.convert($0.bounds, to: page)) }
         }
-        return fits([colorSchemePicker, editorFontPicker, editorSizePicker, paperPicker, textureStrengthSlider, resetWindowSizeButton, previewBox], on: .appearance)
+        return fits([colorSchemePicker, editorFontPicker, editorSizePicker, checkboxStylePicker, paperPicker, textureStrengthSlider, hideChromeSwitch, resetWindowSizeButton, previewBox], on: .appearance)
             && fits([vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, indentation, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch], on: .edit)
     }
     func testResetWindowSize() { resetWindowSizeButton.performClick(nil) }

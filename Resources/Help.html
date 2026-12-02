@@ -231,12 +231,14 @@
 <tr data-command="language"><td><code>locale</code></td><td>Language</td></tr>
 <tr data-command="color-scheme"><td><code>color scheme</code></td><td>Appearance</td></tr>
 <tr data-command="ui-theme"><td><code>accent color</code></td><td>Accent color</td></tr>
+<tr data-command="checkbox-style"><td><code>checkbox style</code></td><td>Checkbox style</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>Increase Font Size</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>Decrease Font Size</td></tr>
 <tr data-command="note-paper"><td><code>background material</code></td><td>Background texture</td></tr>
 <tr data-command="texture-strength"><td><code>texture strength</code></td><td>Texture strength</td></tr>
 <tr data-command="opacity"><td><code>window opacity</code></td><td>Window opacity</td></tr>
 <tr data-command="blur"><td><code>background blur</code></td><td>Background blur</td></tr>
+<tr data-command="hide-chrome"><td><code>hide bars</code></td><td>Hide top and bottom bars</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>Reset window size</td></tr>
 <tr data-command="code-theme"><td><code>code syntax theme</code></td><td>Code colors</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>Code indentation</td></tr>
@@ -642,7 +644,7 @@ ans / 2 =
     <thead><tr><th>Tab</th><th>Options</th></tr></thead>
     <tbody>
       <tr><td>General</td><td>Launch at login, language, the global shortcut</td></tr>
-      <tr><td>Appearance</td><td>Appearance mode, accent color, editor font and size, background texture, texture strength, window size reset, window opacity, background blur, code colors. Hold <kbd>⌥</kbd> while dragging a slider to move in 5% steps.</td></tr>
+      <tr><td>Appearance</td><td>Appearance mode, accent color, editor font and size, checkbox style, background texture, texture strength, window opacity, background blur, hide top and bottom bars, window size reset, code colors. Hold <kbd>⌥</kbd> while dragging a slider to move in 5% steps.</td></tr>
       <tr><td>Edit</td><td>Vim mode, Double Esc to hide, Sync Vim clipboard with macOS, code indentation, code line numbers, relative line numbers</td></tr>
       <tr><td>Snippets</td><td>Custom snippets and <a href="#writing">snippet availability</a></td></tr>
       <tr><td>Data</td><td>Notes folder, automatic backups, previous versions, Trash, index recovery</td></tr>
@@ -837,12 +839,14 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="language"><td><code>locale</code></td><td>语言</td></tr>
 <tr data-command="color-scheme"><td><code>color scheme</code></td><td>显示模式</td></tr>
 <tr data-command="ui-theme"><td><code>accent color</code></td><td>界面主色</td></tr>
+<tr data-command="checkbox-style"><td><code>checkbox style</code></td><td>复选框样式</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>加大字号</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>缩小字号</td></tr>
 <tr data-command="note-paper"><td><code>background material</code></td><td>背景材质</td></tr>
 <tr data-command="texture-strength"><td><code>texture strength</code></td><td>纹理强度</td></tr>
 <tr data-command="opacity"><td><code>window opacity</code></td><td>窗口不透明度</td></tr>
 <tr data-command="blur"><td><code>background blur</code></td><td>背景模糊</td></tr>
+<tr data-command="hide-chrome"><td><code>hide bars</code></td><td>隐藏顶部和底部栏</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>重置窗口大小</td></tr>
 <tr data-command="code-theme"><td><code>code syntax theme</code></td><td>代码配色</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>代码缩进</td></tr>
@@ -1248,7 +1252,7 @@ ans / 2 =
     <thead><tr><th>标签页</th><th>选项</th></tr></thead>
     <tbody>
       <tr><td>通用</td><td>开机启动、语言、全局快捷键</td></tr>
-      <tr><td>外观</td><td>显示模式、界面主色、编辑器字体和字号、背景材质、纹理强度、恢复窗口大小、窗口不透明度、背景模糊、代码配色。拖动滑块时按住 <kbd>⌥</kbd>，每次调整 5%。</td></tr>
+      <tr><td>外观</td><td>显示模式、界面主色、编辑器字体和字号、复选框样式、背景材质、纹理强度、窗口不透明度、背景模糊、隐藏顶部和底部栏、恢复窗口大小、代码配色。拖动滑块时按住 <kbd>⌥</kbd>，每次调整 5%。</td></tr>
       <tr><td>编辑</td><td>Vim 模式、连按两次 Esc 收起窗口、Vim 剪贴板与系统同步、代码缩进、显示代码行号、相对行号</td></tr>
       <tr><td>片段</td><td>自定义片段和<a href="#writing">片段开关</a></td></tr>
       <tr><td>数据</td><td>笔记保存位置、自动备份、历史版本、回收站、索引恢复</td></tr>
@@ -1443,12 +1447,14 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="language"><td><code>locale</code></td><td>語言</td></tr>
 <tr data-command="color-scheme"><td><code>color scheme</code></td><td>顯示模式</td></tr>
 <tr data-command="ui-theme"><td><code>accent color</code></td><td>介面主色</td></tr>
+<tr data-command="checkbox-style"><td><code>checkbox style</code></td><td>核取方塊樣式</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>放大字型</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>縮小字型</td></tr>
 <tr data-command="note-paper"><td><code>background material</code></td><td>背景材質</td></tr>
 <tr data-command="texture-strength"><td><code>texture strength</code></td><td>紋理強度</td></tr>
 <tr data-command="opacity"><td><code>window opacity</code></td><td>視窗不透明度</td></tr>
 <tr data-command="blur"><td><code>background blur</code></td><td>背景模糊</td></tr>
+<tr data-command="hide-chrome"><td><code>hide bars</code></td><td>隱藏頂部與底部欄</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>重設視窗大小</td></tr>
 <tr data-command="code-theme"><td><code>code syntax theme</code></td><td>程式碼配色</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>程式碼縮排</td></tr>
@@ -1854,7 +1860,7 @@ ans / 2 =
     <thead><tr><th>分頁</th><th>選項</th></tr></thead>
     <tbody>
       <tr><td>一般</td><td>登入時啟動、語言、全域快捷鍵</td></tr>
-      <tr><td>外觀</td><td>顯示模式、介面主色、編輯器字型與大小、背景材質、紋理強度、重設視窗大小、視窗不透明度、背景模糊、程式碼配色。拖曳滑桿時按住 <kbd>⌥</kbd>，每次調整 5%。</td></tr>
+      <tr><td>外觀</td><td>顯示模式、介面主色、編輯器字型與大小、核取方塊樣式、背景材質、紋理強度、視窗不透明度、背景模糊、隱藏頂部與底部欄、重設視窗大小、程式碼配色。拖曳滑桿時按住 <kbd>⌥</kbd>，每次調整 5%。</td></tr>
       <tr><td>編輯</td><td>Vim 模式、連按兩次 Esc 收起視窗、Vim 剪貼簿與系統同步、程式碼縮排、顯示程式碼行號、相對行號</td></tr>
       <tr><td>片段</td><td>自訂片段和<a href="#writing">片段開關</a></td></tr>
       <tr><td>資料</td><td>筆記儲存位置、自動備份、歷史版本、回收站、索引還原</td></tr>
@@ -2049,12 +2055,14 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="language"><td><code>locale</code></td><td>言語</td></tr>
 <tr data-command="color-scheme"><td><code>color scheme</code></td><td>外観モード</td></tr>
 <tr data-command="ui-theme"><td><code>accent color</code></td><td>アクセントカラー</td></tr>
+<tr data-command="checkbox-style"><td><code>checkbox style</code></td><td>チェックボックスのスタイル</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>文字を拡大</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>文字を縮小</td></tr>
 <tr data-command="note-paper"><td><code>background material</code></td><td>背景の質感</td></tr>
 <tr data-command="texture-strength"><td><code>texture strength</code></td><td>質感の強さ</td></tr>
 <tr data-command="opacity"><td><code>window opacity</code></td><td>ウインドウの不透明度</td></tr>
 <tr data-command="blur"><td><code>background blur</code></td><td>背景のぼかし</td></tr>
+<tr data-command="hide-chrome"><td><code>hide bars</code></td><td>上部・下部バーを隠す</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>ウインドウのサイズをリセット</td></tr>
 <tr data-command="code-theme"><td><code>code syntax theme</code></td><td>コードの配色</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>コードのインデント</td></tr>
@@ -2460,7 +2468,7 @@ ans / 2 =
     <thead><tr><th>タブ</th><th>項目</th></tr></thead>
     <tbody>
       <tr><td>一般</td><td>ログイン時に起動、言語、グローバルショートカット</td></tr>
-      <tr><td>外観</td><td>表示モード、アクセントカラー、エディタのフォントとサイズ、背景の質感、質感の強さ、ウインドウサイズのリセット、不透明度、背景のぼかし、コードの配色。<kbd>⌥</kbd> を押しながらスライダーを動かすと 5% 単位で調整できます。</td></tr>
+      <tr><td>外観</td><td>表示モード、アクセントカラー、エディタのフォントとサイズ、チェックボックスのスタイル、背景の質感、質感の強さ、不透明度、背景のぼかし、上部・下部バーを隠す設定、ウインドウサイズのリセット、コードの配色。<kbd>⌥</kbd> を押しながらスライダーを動かすと 5% 単位で調整できます。</td></tr>
       <tr><td>編集</td><td>Vim モード、Esc を 2 回押してウインドウを隠す設定、Vim と macOS のクリップボードを同期、コードのインデント、コードの行番号を表示、相対行番号</td></tr>
       <tr><td>スニペット</td><td>自分のスニペットと<a href="#writing">スニペットの有効設定</a></td></tr>
       <tr><td>データ</td><td>ノートの保存場所、自動バックアップ、履歴、ゴミ箱、インデックス復旧</td></tr>

@@ -51,7 +51,7 @@ When summoned, the window appears on the display containing the pointer. Inkflit
 
 Use the toolbar pin, `⌘⇧T`, or the command palette to cycle through Normal, Keep Open, and Always on Top. Both pin modes keep the window open when you press `Esc` or switch apps. Always on Top also floats above other windows. Press `⌘W` to close it.
 
-Choose the editor font and size in **Settings → Appearance**. Inkflit also includes **Background texture**, with Plain, Xuan paper, Wool felt, Fine sandstone, and Coarse linen. Adjust **Texture strength** independently of window opacity.
+Choose the editor font, size, and **Checkbox style** (Ink ring, Rounded square, Circle, or Minimal bracket) in **Settings → Appearance**, or enable **Hide top and bottom bars** to replace the full toolbar and status bar with a compact draggable mini bar for switching notes and pinning. Inkflit also includes **Background texture**, with Plain, Xuan paper, Wool felt, Fine sandstone, and Coarse linen. Adjust **Texture strength** independently of window opacity.
 
 Page turns slide horizontally. Each note keeps its cursor and scroll position while Inkflit is running. Small arrows at the edges indicate content above or below the visible area.
 

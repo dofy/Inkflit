@@ -1,5 +1,7 @@
 import themes from '../Resources/UIThemes.json' with { type: 'json' };
 export const uiThemes=themes;
+export const checkboxStyles=['ink','square','circle','minimal'];
+export function normalizeCheckboxStyle(value) { return checkboxStyles.includes(value) ? value : 'ink'; }
 export function uiTheme(id) { return themes.find(theme=>theme.id===id) || themes[0]; }
 export function normalizeOpacity(value) { const n=Number(value);return Number.isFinite(n) ? Math.max(50,Math.min(100,n)) : 100; }
 export function applyUIAppearance(id,opacity,root=document.documentElement,dark=globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false) {

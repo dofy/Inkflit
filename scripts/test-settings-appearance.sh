@@ -18,6 +18,8 @@ for appearance in light dark; do
  run_settings_test INKFLIT_TEST_EXPECT_COLOR_SCHEME="$expected"
 done
 run_settings_test INKFLIT_SETTINGS_ACCENT_TEST=0 INKFLIT_NOTE_PAPER_TEST=1
+printf '%s' '{"notes":[{"id":"tasks","content":":::inkflit list\ntodo\n[x] done\n:::end","updated":"1"},{"id":"second","content":"second note","updated":"2"}],"selected":"tasks"}' > "$test_dir/notes.json"
+run_settings_test INKFLIT_SETTINGS_ACCENT_TEST=0 INKFLIT_CHECKBOX_CHROME_TEST=1
 
 appearance=light
 for restart in 0 1; do

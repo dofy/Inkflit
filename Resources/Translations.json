@@ -2182,5 +2182,53 @@
     "zh-Hans": "未完成的保存无法安全恢复。已保留当前文件，恢复记录已备份至：",
     "zh-Hant": "未完成的儲存無法安全復原。已保留目前檔案，復原記錄已備份至：",
     "ja": "中断された保存を安全に復元できませんでした。現在のファイルは保持されています。復元データの保存先："
+  },
+  "settings.checkboxStyle": {
+    "en": "Checkbox style",
+    "zh-Hans": "复选框样式",
+    "zh-Hant": "核取方塊樣式",
+    "ja": "チェックボックスのスタイル"
+  },
+  "settings.checkboxStyleDetail": {
+    "en": "Style for checklists and task items",
+    "zh-Hans": "清单与待办事项的复选框外观",
+    "zh-Hant": "清單與待辦事項的核取方塊外觀",
+    "ja": "チェックリストやタスクの表示スタイル"
+  },
+  "settings.checkboxInk": {
+    "en": "Ink ring",
+    "zh-Hans": "墨韵圆环",
+    "zh-Hant": "墨韻圓環",
+    "ja": "墨リング"
+  },
+  "settings.checkboxSquare": {
+    "en": "Rounded square",
+    "zh-Hans": "圆角方框",
+    "zh-Hant": "圓角方框",
+    "ja": "角丸四角"
+  },
+  "settings.checkboxCircle": {
+    "en": "Circle",
+    "zh-Hans": "简约圆圈",
+    "zh-Hant": "簡約圓圈",
+    "ja": "サークル"
+  },
+  "settings.checkboxMinimal": {
+    "en": "Minimal bracket",
+    "zh-Hans": "极简方括号",
+    "zh-Hant": "極簡方括號",
+    "ja": "ミニマル括弧"
+  },
+  "settings.hideChrome": {
+    "en": "Hide top and bottom bars",
+    "zh-Hans": "隐藏顶部和底部栏",
+    "zh-Hant": "隱藏頂部與底部欄",
+    "ja": "上部・下部バーを隠す"
+  },
+  "settings.hideChromeDetail": {
+    "en": "Hide full bars; keep a mini bar for note switching and pin",
+    "zh-Hans": "隐藏完整顶底栏，顶部仅保留切换笔记与置顶的迷你栏",
+    "zh-Hant": "隱藏完整頂底欄，頂部僅保留切換筆記與置頂的迷你欄",
+    "ja": "上下バーを隠し、ノート切替とピン留めだけのミニバーを表示"
   }
 }

@@ -762,6 +762,175 @@ final class NativeCodeEditingTest {
             testNotePaper(samples.dropFirst(), settings: settings)
         }
     }
+    static func startCheckboxAndChrome(_ app: AppDelegate) {
+        running = NativeCodeEditingTest(app)
+        running?.focusNoteEditor {
+            guard let test = running else { return }
+            test.runCheckboxAndChromeTest()
+        }
+    }
+    private func runCheckboxAndChromeTest() {
+        app.showSettings()
+        guard let settings = app.settingsController else { fail("settings unavailable") }
+        settings.select(.appearance)
+        guard settings.testEditingControlsVisible() else { fail("appearance controls clipped") }
+        guard settings.testAppearanceExtraControls(checkboxStyle: .ink, hideChrome: false) else {
+            fail("unexpected default checkbox style or minimal chrome state")
+        }
+        testCheckboxStyles(CheckboxStyle.allCases[...], settings: settings) { [self] in
+            testMinimalChrome(settings)
+        }
+    }
+    private func testCheckboxStyles(_ styles: ArraySlice<CheckboxStyle>, settings: SettingsController, completion: @escaping () -> Void) {
+        guard let style = styles.first else { completion(); return }
+        guard settings.testSelectCheckboxStyle(style),
+              app.windowAppearance().checkboxStyle == style,
+              UserDefaults.standard.string(forKey: "checkboxStyle") == style.rawValue else {
+            fail("could not select checkbox style \(style.rawValue)")
+        }
+        let check = """
+        (() => {
+          if (document.documentElement.dataset.checkboxStyle !== '\(style.rawValue)') return false;
+          const unchecked = document.querySelector('#editor .task-checkbox[aria-checked="false"]');
+          const checked = document.querySelector('#editor .task-checkbox[aria-checked="true"]');
+          if (!unchecked || !checked) return false;
+          const lineRect = unchecked.closest('.cm-line').getBoundingClientRect();
+          const boxRect = unchecked.getBoundingClientRect();
+          if (Math.abs((boxRect.top + boxRect.bottom) / 2 - (lineRect.top + lineRect.bottom) / 2) > 1.1) return false;
+          const before = getComputedStyle(unchecked, '::before');
+          const after = getComputedStyle(unchecked, '::after');
+          const checkedBefore = getComputedStyle(checked, '::before');
+          const checkedAfter = getComputedStyle(checked, '::after');
+          if ('\(style.rawValue)' === 'ink') {
+            return before.borderRightColor === 'rgba(0, 0, 0, 0)' && after.backgroundColor !== 'rgba(0, 0, 0, 0)';
+          }
+          if ('\(style.rawValue)' === 'square') {
+            return before.borderRightColor !== 'rgba(0, 0, 0, 0)' && parseFloat(before.borderTopLeftRadius) > 0
+              && parseFloat(before.borderTopLeftRadius) < 8 && after.backgroundColor === 'rgba(0, 0, 0, 0)'
+              && checkedBefore.backgroundColor !== 'rgba(0, 0, 0, 0)';
+          }
+          if ('\(style.rawValue)' === 'circle') {
+            return before.borderRightColor !== 'rgba(0, 0, 0, 0)' && before.borderTopLeftRadius === '50%'
+              && after.backgroundColor === 'rgba(0, 0, 0, 0)' && checkedBefore.backgroundColor !== 'rgba(0, 0, 0, 0)';
+          }
+          return before.backgroundImage.includes('linear-gradient')
+            && after.backgroundColor === 'rgba(0, 0, 0, 0)'
+            && parseFloat(checkedAfter.borderBottomWidth) > 0;
+        })()
+        """
+        waitForJavaScript(check) { [self] in
+            print("PASS checkbox style \(style.rawValue)")
+            testCheckboxStyles(styles.dropFirst(), settings: settings, completion: completion)
+        }
+    }
+    private func testMinimalChrome(_ settings: SettingsController) {
+        guard let root = app.window.contentView else { fail("missing window content view") }
+        settings.testToggleHideChrome()
+        guard app.windowAppearance().hideChrome,
+              UserDefaults.standard.bool(forKey: "hideWindowChrome"),
+              app.toolbarDrag.minimal,
+              app.toolbarDrag.frame.height == ToolbarDragView.minimalHeight else {
+            fail("minimal chrome did not configure mini bar drag region")
+        }
+        waitForJavaScript("""
+        (() => {
+          return document.documentElement.dataset.minimalChrome === 'true'
+            && getComputedStyle(document.querySelector('.drag-bar')).display === 'none'
+            && getComputedStyle(document.querySelector('header')).height === '24px'
+            && getComputedStyle(document.getElementById('search')).display === 'none'
+            && getComputedStyle(document.getElementById('new')).display === 'none'
+            && getComputedStyle(document.getElementById('delete')).display === 'none'
+            && getComputedStyle(document.getElementById('previous')).display !== 'none'
+            && getComputedStyle(document.getElementById('next')).display !== 'none'
+            && +getComputedStyle(document.getElementById('next')).opacity === 0
+            && +getComputedStyle(document.getElementById('pin-window')).opacity === 0
+            && getComputedStyle(document.querySelector('footer')).display === 'none';
+        })()
+        """) { [self] in
+            later { [self] in
+                guard app.toolbarDrag.buttonRects.count == 3,
+                      root.hitTest(NSPoint(x: root.bounds.midX, y: root.bounds.height - 12)) is ToolbarDragView,
+                      !(root.hitTest(NSPoint(x: root.bounds.midX, y: root.bounds.height - 34)) is ToolbarDragView),
+                      app.toolbarDrag.buttonRects.allSatisfy({ rect in
+                          !(root.hitTest(NSPoint(x: rect.midX, y: root.bounds.height - rect.midY)) is ToolbarDragView)
+                      }) else {
+                    fail("mini bar did not synchronize its three buttons and draggable gap")
+                }
+                settings.window?.orderOut(nil)
+                focusNoteEditor { [self] in
+                    key(53, "\u{1b}")
+                    waitForJavaScript("""
+                    (() => {
+                      const hint = document.getElementById('escape-hint');
+                      return !hint.hidden && hint.getBoundingClientRect().height > 0;
+                    })()
+                    """) { [self] in
+                        let paletteScript = """
+                        const waitFor = async (read, msg) => {
+                          for (let i = 0; i < 40; i++) { const v = read(); if (v) return v; await new Promise(r => setTimeout(r, 30)); }
+                          throw Error(msg);
+                        };
+                        window.setMiniBarHover(true);
+                        await waitFor(() => +getComputedStyle(document.getElementById('next')).opacity > 0.5, 'mini bar hover reveal');
+                        window.setMiniBarHover(false);
+                        await waitFor(() => +getComputedStyle(document.getElementById('next')).opacity < 0.05, 'mini bar idle hide');
+                        document.getElementById('next').click();
+                        await waitFor(() => JSON.parse(window.exportNotesJSON()).selected === 'second', 'mini bar next note');
+                        document.getElementById('previous').click();
+                        await waitFor(() => JSON.parse(window.exportNotesJSON()).selected === 'tasks', 'mini bar previous note');
+                        document.getElementById('pin-window').click();
+                        await waitFor(() => document.getElementById('pin-window').dataset.mode === 'keepOpen'
+                          && +getComputedStyle(document.getElementById('pin-window')).opacity > 0.2, 'mini bar pin subtle indicator');
+                        document.getElementById('pin-window').click();
+                        document.getElementById('pin-window').click();
+                        await waitFor(() => document.getElementById('pin-window').dataset.mode === 'off', 'mini bar pin off');
+
+                        const input = document.getElementById('command-input');
+                        const search = query => { input.value = query; input.dispatchEvent(new Event('input', { bubbles: true })); };
+                        const row = (text, current = false) => [...document.querySelectorAll('#command-results .command-row')]
+                          .find(el => el.querySelector('.palette-row-title').textContent.includes(text)
+                            && (!current || el.getAttribute('aria-current') === 'true'));
+                        window.openCommands();
+                        search('checkbox style');
+                        await waitFor(() => row(minimalLabel, true), 'minimal checkbox current');
+                        row(squareLabel).click();
+                        await waitFor(() => document.documentElement.dataset.checkboxStyle === 'square', 'palette checkbox square');
+                        window.openCommands();
+                        search('hide bars');
+                        await waitFor(() => row(onLabel, true), 'hide bars on');
+                        row(offLabel).click();
+                        await waitFor(() => !document.documentElement.dataset.minimalChrome
+                          && getComputedStyle(document.querySelector('header')).height === '36px'
+                          && getComputedStyle(document.getElementById('new')).display !== 'none'
+                          && getComputedStyle(document.querySelector('footer')).display !== 'none', 'bars restored');
+                        return true;
+                        """
+                        let args = [
+                            "minimalLabel": L("settings.checkboxMinimal"),
+                            "squareLabel": L("settings.checkboxSquare"),
+                            "onLabel": L("palette.on"),
+                            "offLabel": L("settings.off")
+                        ]
+                        app.web.callAsyncJavaScript(paletteScript, arguments: args, in: nil, in: .page) { [self] result in
+                            if case .failure(let error) = result { fail("mini bar or palette sync failed: \(error)") }
+                            later { [self] in
+                                guard !app.windowAppearance().hideChrome,
+                                      app.windowAppearance().checkboxStyle == .square,
+                                      !app.toolbarDrag.minimal,
+                                      app.toolbarDrag.frame.height == ToolbarDragView.standardHeight,
+                                      app.toolbarDrag.buttonRects.count == 6,
+                                      settings.testAppearanceExtraControls(checkboxStyle: .square, hideChrome: false) else {
+                                    fail("restoring bars from palette did not sync native state")
+                                }
+                                print("PASS minimal chrome mini bar (prev/next/pin + drag), Vim escape hint, and Command Palette sync")
+                                app.restoreInputSource(); exit(0)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     private func testSettingsAccent() {
         guard let screen = app.window.screen else { fail("no screen for note window") }
         let visible = screen.visibleFrame

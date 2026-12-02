@@ -4,13 +4,13 @@ import { commandShortcutLabel } from './commands.js';
 
 // Tell the native side where the toolbar buttons are, so the rest of the
 // toolbar can drag the window.
-function reportToolbarRegions() {
+export function reportToolbarRegions() {
   const handler = nativeHandler();
   if (!handler) return;
   const rects = Array.from(document.querySelectorAll('header button'), button => {
     const r = button.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };
-  });
+  }).filter(r => r.width > 0 && r.height > 0);
   handler.postMessage({ type: 'toolbarRegions', width: document.documentElement.clientWidth, rects });
 }
 export function watchToolbarRegions() {

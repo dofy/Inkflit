@@ -132,7 +132,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         backdrop.autoresizingMask = [.width, .height]; web.frame = container.bounds; web.autoresizingMask = [.width, .height]
         container.addSubview(backdrop); container.addSubview(web)
         toolbarDrag = ToolbarDragView(frame: NSRect(x: 0, y: container.bounds.height - 46, width: container.bounds.width, height: 46))
-        toolbarDrag.autoresizingMask = [.width, .minYMargin]; container.addSubview(toolbarDrag)
+        toolbarDrag.autoresizingMask = [.width, .minYMargin]
+        toolbarDrag.onHoverChange = { [weak self] hovering in
+            self?.web?.evaluateJavaScript("window.setMiniBarHover?.(\(hovering ? "true" : "false"))", completionHandler: nil)
+        }
+        container.addSubview(toolbarDrag)
         window.contentView = container; window.delegate = self
         if let size = savedWindowSize() { window.setFrame(NSRect(origin: .zero, size: size), display: false) }
         window.center()
@@ -388,11 +392,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let scheme = defaults.string(forKey: "windowColorScheme").flatMap(WindowColorScheme.init(rawValue:)) ?? .system
         let paper = defaults.string(forKey: "notePaper").flatMap(NotePaper.init(rawValue:)) ?? .plain
         let strength = defaults.object(forKey: "noteTextureStrength") as? Int ?? WindowAppearance.defaultTextureStrength
+        let checkboxStyle = defaults.string(forKey: "checkboxStyle").flatMap(CheckboxStyle.init(rawValue:)) ?? .ink
+        let hideChrome = defaults.bool(forKey: "hideWindowChrome")
         let typography = EditorTypography(family: defaults.string(forKey: "editorFontFamily") ?? "",
                                           size: defaults.integer(forKey: "editorFontSize"))
         return WindowAppearance(theme: UIThemes.validID(defaults.string(forKey: "uiTheme")), opacity: max(50, min(100, opacity)),
                                 blur: max(0, min(100, blur)), colorScheme: scheme, typography: typography, paper: paper,
-                                textureStrength: max(0, min(100, strength)))
+                                textureStrength: max(0, min(100, strength)), checkboxStyle: checkboxStyle, hideChrome: hideChrome)
     }
     func updateWindowAppearance(_ appearance: WindowAppearance) {
         let defaults = UserDefaults.standard
@@ -404,6 +410,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         defaults.set(appearance.typography.size, forKey: "editorFontSize")
         defaults.set(appearance.paper.rawValue, forKey: "notePaper")
         defaults.set(appearance.textureStrength, forKey: "noteTextureStrength")
+        defaults.set(appearance.checkboxStyle.rawValue, forKey: "checkboxStyle")
+        defaults.set(appearance.hideChrome, forKey: "hideWindowChrome")
         applyAppColorScheme(appearance.colorScheme)
         applyWindowAppearance()
         settingsController?.syncHelpAppearance()
@@ -430,8 +438,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             // Fallback: a faded effect view only mixes blurred and sharp content.
             backdrop?.isHidden = appearance.blur == 0; backdrop?.alphaValue = CGFloat(appearance.blur) / 100
         }
+        if let container = window?.contentView, let toolbarDrag {
+            let dragHeight = appearance.hideChrome ? ToolbarDragView.minimalHeight : ToolbarDragView.standardHeight
+            toolbarDrag.minimal = appearance.hideChrome
+            toolbarDrag.frame = NSRect(x: 0, y: container.bounds.height - dragHeight, width: container.bounds.width, height: dragHeight)
+            window?.invalidateCursorRects(for: toolbarDrag)
+        }
         let textureScale = Double(appearance.textureStrength) / Double(WindowAppearance.defaultTextureStrength)
-        if let colors = javaScriptJSON([appearance.theme, appearance.opacity, appearance.colorScheme.rawValue, appearance.paper.rawValue, textureScale]) {
+        if let colors = javaScriptJSON([appearance.theme, appearance.opacity, appearance.colorScheme.rawValue, appearance.paper.rawValue, textureScale, appearance.checkboxStyle.rawValue, appearance.hideChrome]) {
             web?.evaluateJavaScript("window.setUIAppearance?.(...\(colors))", completionHandler: nil)
         }
         applyEditorTypography(appearance.typography)
@@ -773,6 +787,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 if let error, success { self.showError(L("error.saveFailedDetail") + error.localizedDescription) }
                 self.hidePending = false
                 guard !automatically || self.canHideAutomatically else { return }
+                self.toolbarDrag.clearHover()
                 self.restoreInputSource(); self.window.orderOut(nil)
             }
         }
@@ -907,6 +922,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_NOTE_PAPER_TEST"] == "1" {
             NativeCodeEditingTest.startNotePaper(self)
+        }
+        if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_CHECKBOX_CHROME_TEST"] == "1" {
+            NativeCodeEditingTest.startCheckboxAndChrome(self)
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_CODE_LINE_NUMBERS_TEST"] == "1" {
             NativeCodeEditingTest.startCodeLineNumbers(self)
@@ -1340,6 +1358,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     settingsController?.refresh()
                 }
                 showCommandToast("toast.editorFontSize", String(size))
+            case "checkbox-style":
+                guard let style = CheckboxStyle(rawValue: value) else { return }
+                var appearance = windowAppearance(); appearance.checkboxStyle = style
+                updateWindowAppearance(appearance); settingsController?.refresh()
+            case "hide-chrome":
+                guard value == "on" || value == "off" else { return }
+                var appearance = windowAppearance(); appearance.hideChrome = value == "on"
+                updateWindowAppearance(appearance); settingsController?.refresh()
             case "note-paper":
                 guard let paper = NotePaper(rawValue: value) else { return }
                 var appearance = windowAppearance(); appearance.paper = paper
@@ -1395,6 +1421,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     "hide-window-shortcut": menuShortcut(#selector(closeActiveWindow)),
                     "quit-shortcut": menuShortcut(#selector(NSApplication.terminate(_:))),
                     "ui-theme": appearance.theme, "color-scheme": appearance.colorScheme.rawValue,
+                    "checkbox-style": appearance.checkboxStyle.rawValue,
+                    "hide-chrome": appearance.hideChrome ? "on" : "off",
                     "note-paper": appearance.paper.rawValue, "texture-strength": String(appearance.textureStrength),
                     "vim-double-escape": vimDoubleEscape() ? "on" : "off",
                     "code-theme": codeTheme(), "indent": codeIndentation(), "language": Localization.preference,

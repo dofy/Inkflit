@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyUIAppearance, normalizeOpacity, uiTheme, uiThemes } from '../web/ui-themes.js';
+import { applyUIAppearance, checkboxStyles, normalizeCheckboxStyle, normalizeOpacity, uiTheme, uiThemes } from '../web/ui-themes.js';
+
+test('checkbox styles normalize known presets and fall back to ink',()=>{
+  assert.deepEqual(checkboxStyles,['ink','square','circle','minimal']);
+  for(const style of checkboxStyles) assert.equal(normalizeCheckboxStyle(style),style);
+  assert.equal(normalizeCheckboxStyle('unknown'),'ink');
+  assert.equal(normalizeCheckboxStyle(''),'ink');
+  assert.equal(normalizeCheckboxStyle(undefined),'ink');
+});
 
 test('UI colors and opacity apply together and reject invalid settings',()=>{
   assert.deepEqual(uiThemes.map(theme=>theme.id),['orange','blue','green','cola','christmas','lacquer-red','midnight-gold','peacock-gold']);

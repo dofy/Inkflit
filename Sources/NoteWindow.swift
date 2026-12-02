@@ -41,11 +41,39 @@ class WindowDragView: NSView {
     override func mouseUp(with event: NSEvent) { dragStart = nil; windowStart = nil }
 }
 final class ToolbarDragView: WindowDragView {
+    static let standardHeight: CGFloat = 46
+    static let minimalHeight: CGFloat = 24
     var buttonRects: [NSRect] = [] { didSet { window?.invalidateCursorRects(for: self) } }
     var measuredWidth: CGFloat = 0 { didSet { window?.invalidateCursorRects(for: self) } }
+    var minimal = false {
+        didSet {
+            if !minimal { clearHover() }
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+    var onHoverChange: ((Bool) -> Void)?
+    private(set) var hovering = false
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil))
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    func clearHover() {
+        guard hovering else { return }
+        hovering = false; onHoverChange?(false)
+    }
+    override func mouseEntered(with event: NSEvent) {
+        guard minimal, !hovering else { return }
+        hovering = true; onHoverChange?(true)
+    }
+    override func mouseExited(with event: NSEvent) { clearHover() }
     override var isFlipped: Bool { true }
     private var buttonExclusions: [NSRect] {
         if !buttonRects.isEmpty && abs(measuredWidth - bounds.width) <= 1 { return buttonRects }
+        if minimal {
+            return [NSRect(x: 0, y: 0, width: 84, height: bounds.height),
+                    NSRect(x: max(0, bounds.width - 36), y: 0, width: 36, height: bounds.height)]
+        }
         return [NSRect(x: 0, y: 10, width: 130, height: max(0, bounds.height - 10)),
                 NSRect(x: max(0, bounds.width - 180), y: 10, width: 180, height: max(0, bounds.height - 10))]
     }

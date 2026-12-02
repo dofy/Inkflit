@@ -80,6 +80,15 @@ test('the interface color command can find multicolor themes by name', () => {
       assert.equal(filterCommands(options, query).length, 1, query);
     }
     assert.equal(filterCommands(options, '莓红冰蓝').length, 0);
+    const checkboxOptions = availableCommands().find(command => command.id === 'checkbox-style').children();
+    assert.equal(checkboxOptions.length, 4);
+    for (const query of ['ink', '墨韵圆环', 'square', '圆角方框', 'circle', '简约圆圈', 'minimal', '极简方括号']) {
+      assert.equal(filterCommands(checkboxOptions, query).length, 1, query);
+    }
+    const commands = availableCommands();
+    assert.equal(filterCommands(commands, '隐藏顶部栏').map(c => c.id).join(','), 'hide-chrome');
+    assert.equal(filterCommands(commands, '隐藏底部栏').map(c => c.id).join(','), 'hide-chrome');
+    assert.equal(filterCommands(commands, '极简模式').map(c => c.id).join(','), 'hide-chrome');
   } finally {
     setLanguage(originalLanguage);
   }

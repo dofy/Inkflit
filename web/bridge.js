@@ -2,7 +2,7 @@ import { t, setLanguage, lang } from './i18n.js';
 import { app, $, newNote, resolveNativeRequest, windowPinModes } from './app.js';
 import { saveResult, snapshotForFlush } from './persistence.js';
 import { loadNoteSnapshot, setVimEnabled, refreshBlockResults, prepareToHide } from './editor-view.js';
-import { applyToolbarLanguage, updateWindowPinButton } from './toolbar.js';
+import { applyToolbarLanguage, reportToolbarRegions, updateWindowPinButton } from './toolbar.js';
 import { addGuideNotes, createNote, select } from './notes.js';
 import { updateDeleteNotices } from './delete-notices.js';
 import { activePalette, applyPaletteLanguage, commandPalette, openCommands, openSearch, setCommandHistory, setCommandState } from './palettes.js';
@@ -14,7 +14,7 @@ import { setVimClipboardSync } from './vim-clipboard.js';
 import { normalizeIndentation } from './code-editing.js';
 import { setCodeLineNumbers } from './code-line-numbers.js';
 import { applyCodeTheme, codeThemes } from './code-themes.js';
-import { applyUIAppearance } from './ui-themes.js';
+import { applyUIAppearance, normalizeCheckboxStyle } from './ui-themes.js';
 import { clearEscapeHint, setVimDoubleEscape } from './keys.js';
 import { showToast } from './toast.js';
 
@@ -111,6 +111,11 @@ export function installBridge() {
     snippetPlaceholders: settingsSnippetPlaceholders,
     resolveNativeRequest,
     setShortcutLabel: label => { $('shortcut').textContent = label; },
+    setMiniBarHover: hovering => {
+      const root = document.documentElement;
+      if (hovering && root.dataset.minimalChrome === 'true') root.dataset.miniBarHover = 'true';
+      else delete root.dataset.miniBarHover;
+    },
     // Settings
     setLanguage: applyLanguage,
     setVimEnabled,
@@ -129,11 +134,26 @@ export function installBridge() {
       style.setProperty('--editor-font-size', fontSize);
       app.editor?.requestMeasure();
     },
-    setUIAppearance: (theme, value, scheme = colorScheme, paper, textureScale) => {
+    setUIAppearance: (theme, value, scheme = colorScheme, paper, textureScale, checkboxStyle, hideChrome) => {
       uiTheme = theme; opacity = value; colorScheme = scheme; applyColors();
       const root = document.documentElement;
       if (paper !== undefined && root.dataset.notePaper !== paper) root.dataset.notePaper = paper;
       if (Number.isFinite(textureScale)) root.style.setProperty('--note-texture-scale', String(textureScale));
+      if (checkboxStyle !== undefined) {
+        const style = normalizeCheckboxStyle(checkboxStyle);
+        if (root.dataset.checkboxStyle !== style) root.dataset.checkboxStyle = style;
+      }
+      if (hideChrome !== undefined) {
+        const minimal = Boolean(hideChrome);
+        const changed = (root.dataset.minimalChrome === 'true') !== minimal;
+        if (minimal) root.dataset.minimalChrome = 'true';
+        else { delete root.dataset.minimalChrome; delete root.dataset.miniBarHover; }
+        if (changed) {
+          app.editor?.requestMeasure();
+          reportToolbarRegions();
+          requestAnimationFrame(reportToolbarRegions);
+        }
+      }
     },
   });
   watchColorScheme();
