@@ -4,7 +4,7 @@
 
 ### Added
 
-- Record environment variables in an `env` block or whole note. Reveal a value on click, copy its key, value or original line, or use `⌘C` to copy all entries. Format Note normalizes entries to `KEY=value`, masks values in the preview, and uses the same formatting rules as MCP for whole notes and closed blocks.
+- Record environment variables in an `env` block or whole note. Reveal a value on click, copy its key, value or original line, or use `⌘C` to copy all entries. Copy Value removes a single enclosing pair of quotes. Format Note normalizes entries to `KEY=value`, masks values in the preview, and uses the same formatting rules as MCP for whole notes and closed blocks.
 
 ## [0.6.3] - 2026-12-01
 

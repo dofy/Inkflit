@@ -1,7 +1,7 @@
 import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
-import { environmentEntry, environmentMask } from './environment.js';
+import { environmentEntry, environmentMask, environmentValueForCopy } from './environment.js';
 import { scopeAt, scopesOf } from './features.js';
 import { lang, t } from './i18n.js';
 import { copyText } from './clipboard.js';
@@ -159,7 +159,7 @@ class CopyEntry extends WidgetType {
         if (!entry) return;
         let text = line.text;
         if (part === 'key') text = entry.key;
-        else if (part === 'value') text = line.text.slice(entry.valueFrom);
+        else if (part === 'value') text = environmentValueForCopy(line.text.slice(entry.valueFrom));
         copyText(text, 'env');
       }));
     }

@@ -1,7 +1,22 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EditorState} from '@codemirror/state';
+import {environmentValueForCopy} from '../web/environment.js';
 import {environmentEditor, hideEnvironmentValue, syncEnvironmentVimMode} from '../web/environment-view.js';
+
+test('copy value removes one complete quote pair and preserves its literal contents', () => {
+  for (const [value, expected] of [
+    ['"a=b"', 'a=b'], ["'  hello  '", '  hello  '], ['""', ''], ["''", ''],
+    ['"\'x\'"', "'x'"], ['"\\n$NAME\\"ok\\""', '\\n$NAME\\"ok\\"'],
+    ["'it\\'s here'", "it\\'s here"], ['"path\\\\"', 'path\\\\'],
+  ]) {
+    assert.equal(environmentValueForCopy(value), expected);
+  }
+  for (const literal of ['', 'plain  ', '"', "'unclosed", '"mismatch\'', '"no closing\\"',
+    'before"x"', '"a""b"', '"a" + "b"', '"a" # comment', '"a"  ']) {
+    assert.equal(environmentValueForCopy(literal), literal);
+  }
+});
 
 function editor(doc) {
   const view = {

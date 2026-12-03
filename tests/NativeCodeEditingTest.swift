@@ -1372,8 +1372,9 @@ final class NativeCodeEditingTest {
             app.testCodePasteboard = pasteboard
             defer { app.testCodePasteboard = nil; pasteboard.releaseGlobally() }
             do {
-                let pair = "  export DEMO_KEY = sample:a=b  "
-                let body = pair + "\nSECOND: other-value"
+                let copyValue = #"  sample:a=b\n$NAME\"ok\"  "#
+                let pair = "  export DEMO_KEY = \"\(copyValue)\""
+                let body = pair + "\nEMPTY: ''\nSECOND: other-value"
                 _ = try await app.web.callAsyncJavaScript(#"""
                     const id = JSON.parse(window.exportNotesJSON()).selected;
                     await window.inkflitNotesOperation({action:'replace', id, content:''});
@@ -1400,10 +1401,12 @@ final class NativeCodeEditingTest {
                     window.setVimEnabled(vim);
                     return true;
                     """#, arguments: ["body": body], contentWorld: .page)
-                for (index, expected) in ["DEMO_KEY", "sample:a=b  ", pair].enumerated() {
+                for (index, expected) in ["DEMO_KEY", copyValue, pair].enumerated() {
                     _ = try await app.web.evaluateJavaScript("document.querySelectorAll('.cm-env-line .env-copy button')[\(index)].click()")
                     guard pasteboard.string(forType: .string) == expected else { fail("masked environment copy button \(index)") }
                 }
+                _ = try await app.web.evaluateJavaScript("document.querySelectorAll('.cm-env-line')[1].querySelector('.env-copy button:nth-child(2)').click()")
+                guard pasteboard.string(forType: .string) == "" else { fail("copying a quoted empty value must clear the previous text") }
                 key(8, "c", "c", .command)
                 try await Task.sleep(nanoseconds: 120_000_000)
                 guard pasteboard.string(forType: .string) == body else { fail("copy environment block body") }
@@ -1512,7 +1515,7 @@ final class NativeCodeEditingTest {
                     """#, arguments: ["vim":vim], contentWorld: .page)
                 let source = ":::inkflit env\n" + body + "\n:::end\nORDINARY=visible"
                 expect(RecoveryEntry.maskEnvironmentValues(source),
-                       ":::inkflit env\n  export DEMO_KEY = ••••••\nSECOND: ••••••\n:::end\nORDINARY=visible",
+                       ":::inkflit env\n  export DEMO_KEY = ••••••\nEMPTY: ••••••\nSECOND: ••••••\n:::end\nORDINARY=visible",
                        "recovery preview masks environment values")
                 let mixed = "env\nHOST=sample\n~~~ts\ncount = 42\n~~~\nPORT=sample\n~~~ts\nOTHER=sample"
                 expect(RecoveryEntry.maskEnvironmentValues(mixed),
