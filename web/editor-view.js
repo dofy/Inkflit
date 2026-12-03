@@ -16,6 +16,7 @@ import { closeBlockMenu, updateBlockMenu, openMenuAfterInput } from './block-men
 import { languageMenuOpen, closeLanguageMenu } from './language-menu.js';
 import { tasks, taskContentPosition } from './tasks.js';
 import { features, analyzeCurrent, setRateListener, rateEffect } from './feature-view.js';
+import { environmentEditor, hideEnvironmentValue } from './environment-view.js';
 import { codeLineNumbers } from './code-line-numbers.js';
 import { scopeAt, calculationModes, markdownBlockMarkers } from './features.js';
 import { noteComments, isCodeAt } from './comments.js';
@@ -58,7 +59,8 @@ export function plainEnterAfterList(state) {
   if (!selection.empty) return null;
   const line = state.doc.lineAt(selection.head);
   // In math, sum, avg and count, "12. 0.2" is data: Return never continues a list.
-  if (calculationModes.has(scopeAt(state.doc, line.number)?.mode)) return { changes: { from: selection.head, insert: '\n' }, selection: { anchor: selection.head + 1 }, scrollIntoView: true, userEvent: 'input' };
+  const mode = scopeAt(state.doc, line.number)?.mode;
+  if (mode === 'env' || calculationModes.has(mode)) return { changes: { from: selection.head, insert: '\n' }, selection: { anchor: selection.head + 1 }, scrollIntoView: true, userEvent: 'input' };
   if (/^\s/.test(line.text) || /^(?:[-+*]|\d+[.)])(?:\s|$)/.test(line.text) || isCodeAt(state, selection.head)) return null;
   let inList = false;
   for (let node = syntaxTree(state).resolveInner(line.from, 1); node; node = node.parent) if (node.name === 'ListItem') { inList = true; break; }
@@ -75,6 +77,7 @@ export function prepareToHide() {
   if (!editor) return;
   closeBlockMenu();
   closeLanguageMenu();
+  hideEnvironmentValue(editor);
   attachmentPalette.close();
   closeCompletion(editor);
   if (!app.vimEnabled) return;
@@ -106,7 +109,7 @@ const saveOnChange = EditorView.updateListener.of(update => {
 function makeState(content) {
   const initial = EditorState.create({ doc: content, selection: { anchor: nearestEditablePosition(Text.of(content.split('\n')), 0, 0, true) }, extensions: [
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
-    drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
+    drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
     syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments,
     plainEnter, keymap.of([...editorKeymap, ...historyKeymap]),
     saveOnChange
@@ -135,6 +138,7 @@ function mountEditor(id) {
 
 // Navigation retains each note's undo history and viewport.
 export function changeEditor(id, direction = 0) {
+  hideEnvironmentValue(app.editor);
   replaceNotePage(direction, () => {
     unmountEditor(true);
     mountEditor(id);

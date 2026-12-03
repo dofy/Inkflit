@@ -3,7 +3,7 @@ import { t } from './i18n.js';
 import { create, all } from 'mathjs';
 
 export const markerPrefix = ':::inkflit';
-const blockTypes = ['list','math','sum','avg','count','code'];
+const blockTypes = ['list','math','sum','avg','count','code','env'];
 const headerPattern = new RegExp(`^(${blockTypes.join('|')})(?:\\s+([\\w+.-]+))?(?:\\s*:\\s*.*)?\\s*$`, 'i');
 const blockPattern = new RegExp(`^${markerPrefix} (${blockTypes.join('|')})(?: ([\\w+.-]+))?\\s*$`);
 const blockEndPattern = /^:::end\s*$/;
@@ -60,10 +60,9 @@ export function headerRanges(text) {
 // end and last, all 1-based. A block's or fence's end is its closing line
 // (lines+1 while unclosed); a whole note's end is its last line. Use last,
 // the last content line, rather than working it out from end.
-export function featureScopes(text) {
+function parseScopes(text) {
   const lines=text.split('\n'), scopes=[], {mode:globalMode,language}=noteHeader(text);
-  // A whole-note code mode is all code: markers and fences inside it are text.
-  if(globalMode==='code') return [{mode:'code',language,start:1,end:lines.length,last:lines.length,global:true}];
+  if(globalMode==='code') return [{mode:globalMode,language,start:1,end:lines.length,last:lines.length,global:true}];
   if(globalMode) scopes.push({mode:globalMode,start:1,end:lines.length,last:lines.length,global:true});
   let active=null;
   for(let i=0;i<lines.length;i++) {
@@ -99,19 +98,31 @@ function lineScopes(scopes, lineCount) {
 // CodeMirror documents (Text) are immutable, so their scopes are cached per
 // document: callers pass state.doc and no longer flatten it to a string.
 const docScopes=new WeakMap();
+function buildScopeInfo(text, lineCount) {
+  const parsed = parseScopes(text);
+  // An unfinished block in an env page can still contain hidden variables.
+  const pendingEnvBlock = parsed[0]?.global && parsed[0].mode === 'env' && parsed.at(-1).closed === false;
+  const scopes = pendingEnvBlock ? parsed.slice(0, -1) : parsed;
+  return {parsed, scopes, lines:lineScopes(scopes,lineCount)};
+}
 function scopeInfo(doc) {
   let info=docScopes.get(doc);
-  if(!info) { const scopes=featureScopes(doc.toString()); info={scopes,lines:lineScopes(scopes,doc.lines)}; docScopes.set(doc,info); }
+  if(!info) { info=buildScopeInfo(doc.toString(),doc.lines); docScopes.set(doc,info); }
   return info;
 }
 let textCache=null, textInfo=null;
 function textScopeInfo(text) {
-  if(text!==textCache) { const scopes=featureScopes(text); textCache=text; textInfo={scopes,lines:lineScopes(scopes,text.split('\n').length)}; }
+  if(text!==textCache) { textInfo=buildScopeInfo(text,text.split('\n').length); textCache=text; }
   return textInfo;
 }
 const infoOf=source=>typeof source==='string' ? textScopeInfo(source) : scopeInfo(source);
 // Every scope of a document (state.doc) or text, cached.
 export const scopesOf=source=>infoOf(source).scopes;
+export { scopesOf as featureScopes };
+// Include the delimiters and unfinished blocks when placing a new block.
+export function enclosingBlock(source, line) {
+  return infoOf(source).parsed.find(s => !s.global && s.start <= line && line <= s.end);
+}
 // The scope a line's content belongs to, for a document (state.doc) or text.
 export function scopeAt(source, line) {
   return infoOf(source).lines[line] || null;
@@ -288,7 +299,7 @@ export function nestedLines(scopes) {
 export function analyzeScopes(text,rates=null,scopes=scopesOf(text)) {
   const lines=text.split('\n'), nested=nestedLines(scopes);
   return scopes.map(scope=>{
-    if(scope.mode==='code') return {...scope,results:[],summary:''};
+    if(scope.mode==='code' || scope.mode==='env') return {...scope,results:[],summary:''};
     if(scope.global) return {...scope,...analyze(lines.map((line,i)=>nested.has(i+1) ? '' : line).join('\n'),rates)};
     const body=lines.slice(scope.start,Math.min(scope.last,lines.length));
     const info=analyze([scope.mode,...body].join('\n'),rates);

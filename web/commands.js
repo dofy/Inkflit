@@ -5,12 +5,13 @@ import { t } from './i18n.js';
 import { selectAt, createNote, navigate, selectFirst, selectLast } from './notes.js';
 import { deleteNote, hasDeleteNotices, restoreLastDeleted } from './delete-notices.js';
 import { formatCurrentNote } from './note-format.js';
+import { copyText } from './clipboard.js';
 import { showToast } from './toast.js';
 import { codeThemes } from './code-themes.js';
 import { uiThemes } from './ui-themes.js';
 import { blockMenuOpen, closeBlockMenu, currentBlockScope, openInsertBlockMenu, canInsertBlock, deleteCurrentBlock, openCurrentBlockMenu, planAdjacentBlockLine, planAdjacentTextLine } from './block-menu.js';
 import { closeLanguageMenu, languageMenuOpen, openCurrentLanguageMenu, currentLanguageScope } from './language-menu.js';
-import { scopeAt } from './features.js';
+import { scopeAt, scopesOf } from './features.js';
 import { commentChanges, blockCodeCommentChanges, isCodeAt, selectedLines } from './comments.js';
 import { planTaskToggle } from './tasks.js';
 import { canFormatMarkdown, planMarkdownInline, planMarkdownLines } from './markdown-editing.js';
@@ -107,8 +108,8 @@ const editorCommands = [
     id: `markdown-${format}`, label, aliases, group: edit, ...(key && { key, code: `Digit${key}`, shift: true, phase: 'after-menu' }),
     when: markdownAvailable, keyboardWhen: focusedWithoutMenus, run: markdownAction(planMarkdownLines, format)
   })),
-  { id: 'copy-code-block', label: 'palette.copyCodeBlock', group: edit, aliases: ['copy whole code block'], key: 'c', repeat: true,
-    keyboardWhen: editor => editor.state.selection.main.empty, when: editor => codeScope(editor)?.mode === 'code', run: copyCodeBlock },
+  { id: 'copy-code-block', label: () => app.editor && copyScope(app.editor)?.mode === 'env' ? 'palette.copyEnvBlock' : 'palette.copyCodeBlock', group: edit, aliases: ['copy whole code block', 'copy env block'], key: 'c', repeat: true,
+    keyboardWhen: editor => editor.state.selection.main.empty, when: editor => !!copyScope(editor), run: copyCurrentBlock },
   { id: 'toggle-task', label: 'palette.toggleTask', group: edit, aliases: ['toggle checklist markdown task checkbox'], key: 'enter', phase: 'after-menu',
     keyboardWhen: focusedWithoutMenus, when: editor => !!planTaskToggle(editor.state), run: editor => {
       const plan = planTaskToggle(editor.state);
@@ -169,28 +170,19 @@ function insertAdjacentLine(editor, above) {
   editor.focus();
 }
 
-function codeScope(editor) {
+function copyScope(editor) {
   const { doc, selection } = editor.state;
-  return scopeAt(doc, doc.lineAt(selection.main.head).number);
+  const line = doc.lineAt(selection.main.head).number;
+  const scope = scopeAt(doc, line) ?? (line === 1 && scopesOf(doc).find(s => s.global && s.mode === 'env'));
+  return scope?.mode === 'code' || scope?.mode === 'env' ? scope : null;
 }
 
-function copyCodeBlock(editor) {
-  const { doc } = editor.state, scope = codeScope(editor);
-  if (scope?.mode !== 'code') return false;
+function copyCurrentBlock(editor) {
+  const { doc } = editor.state, scope = copyScope(editor);
+  if (!scope) return false;
   const from = scope.start < doc.lines ? doc.line(scope.start + 1).from : doc.length;
-  const to = doc.line(Math.min(doc.lines, scope.last)).to;
-  const content = doc.sliceString(from, Math.max(from, to));
-  const handler = nativeHandler();
-  if (handler) handler.postMessage({ type: 'copyCode', content });
-  else if (navigator.clipboard?.writeText) navigator.clipboard.writeText(content).then(
-    () => showToast('toast.codeCopied'),
-    () => showToast('toast.codeCopyFailed')
-  );
-  else {
-    showToast('toast.codeCopyFailed');
-    return false;
-  }
-  return true;
+  const to = doc.line(scope.last).to;
+  return copyText(doc.sliceString(from, to), scope.mode);
 }
 
 function toggleComments(editor) {

@@ -1350,13 +1350,110 @@ final class NativeCodeEditingTest {
                             pasteboard.releaseGlobally()
                             app.testCodePasteboard = nil
                             print("PASS Cmd+C and Copy Code Block write to the pasteboard and show feedback")
-                            testGlobalShortcutToasts()
+                            testEnvironmentEntries()
                         }
                     }
                 }
             }
         }
     }
+    private func testEnvironmentEntries() {
+        Task { @MainActor in
+            let pasteboard = NSPasteboard.withUniqueName()
+            app.testCodePasteboard = pasteboard
+            defer { app.testCodePasteboard = nil; pasteboard.releaseGlobally() }
+            do {
+                let pair = "  export DEMO_KEY = sample:a=b  "
+                let body = pair + "\nSECOND: other-value"
+                _ = try await app.web.callAsyncJavaScript(#"""
+                    const id = JSON.parse(window.exportNotesJSON()).selected;
+                    await window.inkflitNotesOperation({action:'replace', id, content:''});
+                    const view = document.querySelector('.cm-content').cmTile.root.view;
+                    const vim = !document.querySelector('#mode').hidden;
+                    window.setVimEnabled(false);
+                    view.contentDOM.dispatchEvent(new KeyboardEvent('keydown', {key:'/',bubbles:true,cancelable:true}));
+                    const choice = [...document.querySelectorAll('.block-menu-item')].find(el => el.querySelector('kbd').textContent === 'env');
+                    choice.click();
+                    const at = view.state.selection.main.head;
+                    view.dispatch({changes:{from:at,insert:body}});
+                    const row = document.querySelector('.cm-env-line');
+                    if (row.querySelector('.cm-env-key')?.textContent !== 'DEMO_KEY' || row.textContent.includes('sample:a=b')) throw Error('initial highlight and mask');
+                    const buttons = [...row.querySelectorAll('.env-copy button')];
+                    if (buttons.length !== 3 || buttons.some(b => b.textContent || !b.title || b.title !== b.getAttribute('aria-label') ||
+                        !b.querySelector('svg[aria-hidden="true"] path') || !b.querySelector('svg').getBoundingClientRect().width)) throw Error('labelled copy icons');
+                    row.querySelector('.env-toggle').click();
+                    if (!row.textContent.includes('sample:a=b') || document.querySelector('.cm-content').textContent.includes('other-value')) throw Error('reveal only selected entry');
+                    const hide = row.querySelector('.env-toggle[aria-expanded="true"]');
+                    const icon = hide?.querySelector('svg[aria-hidden="true"]');
+                    if (!icon?.getBoundingClientRect().width || hide.textContent || !hide.title || hide.title !== hide.getAttribute('aria-label')) throw Error('labelled hide icon');
+                    icon.dispatchEvent(new MouseEvent('click', {bubbles:true}));
+                    if (row.textContent.includes('sample:a=b')) throw Error('hide again');
+                    window.setVimEnabled(vim);
+                    return true;
+                    """#, arguments: ["body": body], contentWorld: .page)
+                for (index, expected) in ["DEMO_KEY", "sample:a=b  ", pair].enumerated() {
+                    _ = try await app.web.evaluateJavaScript("document.querySelectorAll('.cm-env-line .env-copy button')[\(index)].click()")
+                    guard pasteboard.string(forType: .string) == expected else { fail("masked environment copy button \(index)") }
+                }
+                key(8, "c", "c", .command)
+                try await Task.sleep(nanoseconds: 120_000_000)
+                guard pasteboard.string(forType: .string) == body else { fail("copy environment block body") }
+                _ = try await app.web.callAsyncJavaScript(#"""
+                    const id = JSON.parse(window.exportNotesJSON()).selected;
+                    await window.inkflitNotesOperation({action:'replace', id, content:'env: Project\n' + body});
+                    const row = () => document.querySelector('#editor .cm-env-line');
+                    if (row().textContent.includes('sample:a=b')) throw Error('page starts hidden');
+                    row().querySelector('.env-toggle').click();
+                    document.querySelector('#previous').click();
+                    document.querySelector('#next').click();
+                    if (!row() || row().textContent.includes('sample:a=b')) throw Error('page revisit revealed a value');
+                    const view = document.querySelector('#editor .cm-content').cmTile.root.view;
+                    view.dispatch({selection:{anchor: view.state.doc.line(2).to}});
+                    view.focus();
+                    return true;
+                    """#, arguments: ["body": body], contentWorld: .page)
+                pasteboard.clearContents()
+                key(8, "c", "c", .command)
+                try await Task.sleep(nanoseconds: 120_000_000)
+                guard pasteboard.string(forType: .string) == body else { fail("copy environment page without header") }
+                let vim = try await app.web.evaluateJavaScript("!document.querySelector('#mode').hidden") as? Bool ?? false
+                _ = try await app.web.callAsyncJavaScript("""
+                    window.setVimEnabled(false);
+                    const view = document.querySelector('#editor .cm-content').cmTile.root.view;
+                    view.dispatch({selection:{anchor:view.state.doc.length}});
+                    view.focus();
+                    """, contentWorld: .page)
+                key(7, "x")
+                try await Task.sleep(nanoseconds: 120_000_000)
+                _ = try await app.web.callAsyncJavaScript("""
+                    const row = document.querySelector('#editor .cm-env-line:last-child');
+                    const view = row.closest('.cm-content').cmTile.root.view;
+                    if (!view.state.doc.toString().endsWith('other-valuex') || row.textContent.includes('other-value')) throw Error('typing into a hidden value');
+                    row.querySelector('.env-toggle').click();
+                    """, contentWorld: .page)
+                key(16, "y")
+                try await Task.sleep(nanoseconds: 120_000_000)
+                _ = try await app.web.callAsyncJavaScript("""
+                    const row = document.querySelector('#editor .cm-env-line:last-child');
+                    if (!row.textContent.includes('other-valuexy')) throw Error('editing a revealed value');
+                    window.prepareToHide();
+                    if (row.textContent.includes('other-valuexy')) throw Error('hide window leaves value visible');
+                    window.setVimEnabled(vim);
+                    """, arguments: ["vim":vim], contentWorld: .page)
+                let source = ":::inkflit env\n" + body + "\n:::end\nORDINARY=visible"
+                expect(RecoveryEntry.maskEnvironmentValues(source),
+                       ":::inkflit env\n  export DEMO_KEY = ••••••\nSECOND: ••••••\n:::end\nORDINARY=visible",
+                       "recovery preview masks environment values")
+                let mixed = "env\nHOST=sample\n~~~ts\ncount = 42\n~~~\nPORT=sample\n~~~ts\nOTHER=sample"
+                expect(RecoveryEntry.maskEnvironmentValues(mixed),
+                       "env\nHOST=••••••\n~~~ts\ncount = 42\n~~~\nPORT=••••••\n~~~ts\nOTHER=••••••",
+                       "recovery recognizes complete embedded code blocks in env pages")
+                print("PASS environment block and page, clipboard payloads and masked previews")
+                testGlobalShortcutToasts()
+            } catch { fail("environment editor: \(error)") }
+        }
+    }
+
     private func testGlobalShortcutToasts() {
         chooseTestCommand("clear shortcut") { [self] in
             waitForCommandToast(L("settings.globalShortcutCleared")) { [self] in

@@ -390,3 +390,28 @@ test('every scope knows its last content line',async()=>{
  assert.deepEqual(last('sum\n1\n2'),[['sum',1,3,3]],'whole note: the last line');
  assert.deepEqual(last('```js\nx\n```'),[['code',1,3,2]],'fence');
 });
+
+test('environment entries keep literal values and respect block and page boundaries', async () => {
+  const { environmentEntry } = await import('../web/environment.js');
+  const { scopeAt } = await import('../web/features.js');
+  for (const [line, key, value] of [
+    ['HOST: example.test', 'HOST', 'example.test'],
+    ['  export API_KEY = "test:x=y"  ', 'API_KEY', '"test:x=y"  '],
+    ['EMPTY=', 'EMPTY', ''],
+    ['PATH=x=y:z', 'PATH', 'x=y:z'],
+  ]) {
+    const entry = environmentEntry(line);
+    assert.equal(line.slice(entry.keyFrom, entry.keyFrom + key.length), key);
+    assert.equal(entry.key, key);
+    assert.equal(line.slice(entry.valueFrom), value);
+  }
+  for (const text of ['', '# comment', 'unfinished', 'not a key=value']) assert.equal(environmentEntry(text), null);
+  const page = 'ENV: Project\n:::inkflit code\nKEY=value\n:::end\nAFTER=value';
+  assert.equal(scopeAt(page, 3).mode, 'code');
+  assert.equal(scopeAt(page, 5).mode, 'env');
+  assert.equal(scopeAt('env\n~~~ts\nKEY=value', 3).mode, 'env');
+  assert.equal(scopeAt('env\n~~~math\nKEY=value\n~~~', 3).mode, 'math');
+  const nested = 'math\n:::inkflit env\nKEY: 2\n:::end\n1+1=';
+  assert.equal(scopeAt(nested, 3).mode, 'env');
+  assert.equal(scopeAt(nested, 5).mode, 'math');
+});

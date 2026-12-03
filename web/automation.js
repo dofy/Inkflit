@@ -83,7 +83,7 @@ function analyzeNote(content) {
   const lines = content.split('\n');
   const scopes = analyzeScopes(content, currentRates());
   const nested = nestedLines(scopes);
-  return scopes.filter(scope => scope.mode !== 'code').map(scope => {
+  return scopes.filter(scope => scope.mode !== 'code' && scope.mode !== 'env').map(scope => {
     const block = { mode: scope.mode, kind: scope.global ? 'note' : scope.kind,
       start_line: scope.start, end_line: Math.min(scope.end, lines.length),
       closed: scope.global || scope.closed, summary: scope.summary, results: scope.results };

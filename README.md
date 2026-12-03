@@ -99,9 +99,10 @@ In Vim insert mode, or with Vim turned off, type `/` on an empty line to choose 
   - `min` alone means minutes; `mph` and `nmi` are available.
   - Type `@fn`, `@unit` or `@cur` to insert a function, unit or currency code.
 - **sum / avg / count:** Extract and sum or average numbers without evaluating expressions or converting units (for example, `2+3=` counts two numbers); count nonempty items, words and characters. Lines beginning `//` are excluded.
+- **env** — Write `KEY: value` or `KEY = value`. Click the dots to reveal a value. Copy the key, value or original line using its buttons. With no selection, `⌘C` copies all entries. Notes and backups store the values as plain text.
 - **code:** Select a language for highlighting. Preview GitHub, Solarized or One Light / One Dark in Settings → Appearance. Choose Follow System, Light, or Dark in the same settings to control Inkflit’s appearance and its code theme. Indent with 2 spaces, 4 spaces or tabs. Brackets and quotes are paired, Return auto-indents, Tab indents and Shift-Tab outdents. `⌘C` copies the block content when nothing is selected. Use `⌘⇧L` to search languages by name or alias. Select Markdown to highlight headings, lists, emphasis, links and inline code.
 
-Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, or `code` with an optional language such as `code js`) applies it to the whole note and skips the blocks inside it; a whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
+Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, `env`, or `code` with an optional language such as `code js`) sets the note’s default mode. A whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
 
 
 ## Snippets

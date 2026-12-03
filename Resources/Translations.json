@@ -1571,6 +1571,66 @@
     "zh-Hant": "計數",
     "ja": "カウント"
   },
+  "block.env": {
+    "en": "Env vars",
+    "zh-Hans": "环境变量",
+    "zh-Hant": "環境變數",
+    "ja": "環境変数"
+  },
+  "block.envDetail": {
+    "en": "Key/value pairs with hidden values",
+    "zh-Hans": "记录键值对，默认隐藏值",
+    "zh-Hant": "記錄鍵值對，預設隱藏值",
+    "ja": "キーと値を記録し、値を隠す"
+  },
+  "env.show": {
+    "en": "Show value",
+    "zh-Hans": "显示值",
+    "zh-Hant": "顯示值",
+    "ja": "値を表示"
+  },
+  "env.hide": {
+    "en": "Hide value",
+    "zh-Hans": "隐藏值",
+    "zh-Hant": "隱藏值",
+    "ja": "値を隠す"
+  },
+  "env.copy.key": {
+    "en": "Copy key",
+    "zh-Hans": "复制键",
+    "zh-Hant": "複製鍵",
+    "ja": "キーをコピー"
+  },
+  "env.copy.value": {
+    "en": "Copy value",
+    "zh-Hans": "复制值",
+    "zh-Hant": "複製值",
+    "ja": "値をコピー"
+  },
+  "env.copy.pair": {
+    "en": "Copy line",
+    "zh-Hans": "复制整行",
+    "zh-Hant": "複製整行",
+    "ja": "行をコピー"
+  },
+  "palette.copyEnvBlock": {
+    "en": "Copy environment variables",
+    "zh-Hans": "复制整块环境变量",
+    "zh-Hant": "複製整塊環境變數",
+    "ja": "環境変数をまとめてコピー"
+  },
+  "toast.copied": {
+    "en": "Copied",
+    "zh-Hans": "已复制",
+    "zh-Hant": "已複製",
+    "ja": "コピーしました"
+  },
+  "toast.copyFailed": {
+    "en": "Could not copy",
+    "zh-Hans": "复制失败",
+    "zh-Hant": "複製失敗",
+    "ja": "コピーできませんでした"
+  },
   "block.code": {
     "en": "Code",
     "zh-Hans": "代码",

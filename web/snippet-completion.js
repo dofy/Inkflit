@@ -306,7 +306,9 @@ function snippetQuery(context) {
   if (!word) return null;
   // Math blocks, ```math fences included, offer the math rows. A number may
   // come right before "@" there, as in "10@km".
-  const { state } = context, inMath = scopeAt(state.doc, state.doc.lineAt(word.from).number)?.mode === 'math';
+  const { state } = context, mode = scopeAt(state.doc, state.doc.lineAt(word.from).number)?.mode;
+  if (mode === 'env') return null;
+  const inMath = mode === 'math';
   if ((inMath ? /[A-Za-z_@]/ : /[\w@]/).test(state.sliceDoc(word.from - 1, word.from))) return null;
   if (!inMath && inCode(state, word.from)) return null;
   return { word, inMath };

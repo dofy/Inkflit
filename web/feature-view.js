@@ -15,7 +15,7 @@ class Result extends WidgetType {
   toDOM() { const el=document.createElement('span'); el.className='calculation-result'; el.textContent=' '+this.text; return el; }
 }
 const pendingLanguages=new Set();
-const blockNames={list:'block.checklist',math:'block.math',sum:'block.sum',avg:'block.average',count:'block.count',code:'block.code'};
+const blockNames={list:'block.checklist',math:'block.math',sum:'block.sum',avg:'block.average',count:'block.count',code:'block.code',env:'block.env'};
 class BlockHeader extends WidgetType {
   constructor(scope) {super();this.scope=scope;this.language=lang();}
   eq(other){return this.language===other.language && this.scope.start===other.scope.start && this.scope.mode===other.scope.mode && this.scope.language===other.scope.language && this.scope.end===other.scope.end;}

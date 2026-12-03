@@ -1,10 +1,11 @@
 import { t } from './i18n.js';
-import { scopeAt, markerPrefix, scopesOf } from './features.js';
+import { enclosingBlock, scopeAt, markerPrefix, scopesOf } from './features.js';
 import { setCompletionInput } from './app.js';
 const items = [
   ['list','block.checklist','block.checklistDetail'],['math','block.math','block.mathDetail'],
   ['sum','block.sum','block.sumDetail'],['avg','block.average','block.averageDetail'],
   ['count','block.count','block.countDetail'],['code','block.code','block.codeDetail'],
+  ['env','block.env','block.envDetail'],
   ['text','block.convertToText','block.convertToTextDetail'],['delete','block.delete','block.deleteDetail']
 ];
 let menu, view, deleteShortcut, active=null;
@@ -88,7 +89,7 @@ function blockInsertionPoint(state) {
   if (scopes.some(scope => scope.global && scope.mode === 'code')) return null;
   // A fence's delimiter lines are outside scopeAt(), but still belong to the
   // block for insertion so its opening line never gains a nested block.
-  const scope = scopes.find(scope => !scope.global && scope.start <= line.number && line.number <= scope.end);
+  const scope = enclosingBlock(doc, line.number);
   if (scope && !scope.closed) return null;
   if (!scope && !line.text.trim()) return { from: line.from };
   const end = scope ? doc.line(scope.end) : line;
@@ -208,10 +209,16 @@ export function handleBlockMenuKey(event) {
   }
   return false;
 }
+// Slash converts a feature block or inserts a new one in a mixed note.
+function allowsSlashMenu(scope) {
+  if (!scope) return true;
+  if (scope.global) return scope.mode !== 'code';
+  return scope.closed && scope.kind === 'block' && scope.mode !== 'code';
+}
 export function trySlash(event, editor) {
   if(event.key!=='/' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !editor.state.selection.main.empty)return false;
-  const pos=editor.state.selection.main.head,line=editor.state.doc.lineAt(pos),scope=scopeAt(editor.state.doc,line.number);
-  if(line.text.trim() || (scope && (scope.mode==='code' || (!scope.global && scope.kind!=='block'))))return false;
+  const pos=editor.state.selection.main.head,line=editor.state.doc.lineAt(pos),scope=enclosingBlock(editor.state.doc,line.number) ?? scopeAt(editor.state.doc,line.number);
+  if(line.text.trim() || !allowsSlashMenu(scope))return false;
   editor.dispatch({changes:{from:pos,insert:'/'},selection:{anchor:pos+1},userEvent:'input.type'});
   openBlockMenu({from:pos,scope:scope?.kind==='block'?scope:null,trigger:true});return true;
 }
@@ -223,8 +230,8 @@ export function openMenuAfterInput(update) {
   if(!sel.empty || sel.head===0) return;
   const line=update.state.doc.lineAt(sel.head), oldLine=update.startState.doc.lineAt(Math.min(update.startState.selection.main.head,update.startState.doc.length));
   if(line.text.trim() !== '/' || oldLine.text.trim() || update.state.sliceDoc(sel.head-1,sel.head)!=='/')return;
-  const scope=scopeAt(update.state.doc,line.number);
-  if(scope && (scope.mode==='code' || (!scope.global && scope.kind!=='block')))return;
+  const scope=enclosingBlock(update.state.doc,line.number) ?? scopeAt(update.state.doc,line.number);
+  if(!allowsSlashMenu(scope))return;
   const from=sel.head-1;
   queueMicrotask(()=>{
     if(active || view()!==v || v.state.doc.lineAt(Math.min(from,v.state.doc.length)).text.trim()!=='/' || v.state.selection.main.head!==from+1)return;

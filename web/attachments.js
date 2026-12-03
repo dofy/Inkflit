@@ -6,6 +6,7 @@ import { app, current, updateCachedEditor } from './app.js';
 import { nearestEditablePosition } from './block-protection.js';
 import { taskContentPosition } from './tasks.js';
 import { persist } from './persistence.js';
+import { scopeAt } from './features.js';
 import { t } from './i18n.js';
 import { showToast } from './toast.js';
 
@@ -148,12 +149,15 @@ class AttachmentLink extends WidgetType {
 }
 
 function linkDecorations(doc) {
-  return Decoration.set(Array.from(doc.toString().matchAll(reference), match => {
+  const decorations = [];
+  for (const match of doc.toString().matchAll(reference)) {
     const [text, image, label, path] = match, from = match.index;
-    return Decoration.replace({
+    if (scopeAt(doc, doc.lineAt(from).number)?.mode === 'env') continue;
+    decorations.push(Decoration.replace({
       widget: new AttachmentLink(path, label.replace(/\\([\\[\]])/g, '$1'), image === '!')
-    }).range(from, from + text.length);
-  }));
+    }).range(from, from + text.length));
+  }
+  return Decoration.set(decorations);
 }
 
 const links = StateField.define({

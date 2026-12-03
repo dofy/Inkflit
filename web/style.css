@@ -312,3 +312,18 @@ footer{position:relative}
 .editor .cm-content .cm-snippet-loading{opacity:.5;animation:inkflit-snippet-loading 1s ease-in-out infinite alternate}@keyframes inkflit-snippet-loading{to{opacity:.2}}
 .editor .cm-tooltip-autocomplete .cm-snippet-hint{flex:none;padding:0 5px;border-radius:4px;background:var(--ui-bar);color:var(--ui-muted);font:11px/1.6 -apple-system,BlinkMacSystemFont,sans-serif}.editor .cm-tooltip-autocomplete .cm-completionLabel{flex:none}.editor .cm-tooltip-autocomplete .cm-completionDetail{flex:1;text-align:right}
 .editor .cm-tooltip-autocomplete .cm-completionDetail{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.editor .cm-line .cm-env-key { color:var(--accent)!important; font-weight:600; }
+.env-toggle,.env-copy button {
+  vertical-align:baseline; padding:1px 5px; border:0; border-radius:4px;
+  font:11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; color:var(--ui-button); user-select:none;
+}
+.env-toggle { background:var(--ui-bar); }
+.env-toggle[aria-expanded=false] { letter-spacing:1px; }
+.env-copy { display:inline-flex; vertical-align:middle; gap:2px; margin-inline-start:6px; opacity:0; }
+.env-copy button,.env-toggle[aria-expanded=true] { display:inline-grid; place-items:center; width:22px; height:20px; padding:0; }
+.env-toggle[aria-expanded=true] { margin-inline-start:4px; vertical-align:middle; }
+.env-copy svg,.env-toggle svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.cm-env-line:is(:hover,:focus-within,.cm-activeLine) .env-copy { opacity:1; }
+.env-copy button:hover,.env-toggle:hover { background:var(--ui-hover); color:var(--accent); }
+.editor .cm-editor.cm-env-mask-cursor .cm-vimCursorLayer .cm-fat-cursor { color:transparent!important; }

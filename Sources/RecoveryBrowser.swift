@@ -49,7 +49,7 @@ struct RecoveryEntry {
         let timestamp = basename.split(separator: "-", maxSplits: 1).first.flatMap { Int64($0) }
         let date = timestamp.map { Date(timeIntervalSince1970: Double($0) / 1_000_000) }
             ?? values.contentModificationDate ?? .distantPast
-        let sample = data.map { readableContent(String(decoding: $0, as: UTF8.self)) } ?? ""
+        let sample = data.map { readableContent(maskEnvironmentValues(String(decoding: $0, as: UTF8.self))) } ?? ""
         let lines = sample.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix(":::inkflit ") && $0 != ":::end" }
         let title = lines.first?.replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
@@ -62,6 +62,46 @@ struct RecoveryEntry {
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         return try file.read(upToCount: 8_192) ?? Data()
+    }
+
+    // Recovery reads Markdown directly, before an editor exists. Follow the same
+    // page, feature block and Markdown fence boundaries as the editor.
+    static func maskEnvironmentValues(_ content: String) -> String {
+        guard content.range(of: "env", options: .caseInsensitive) != nil else { return content }
+        var lines = content.components(separatedBy: "\n")
+        let header = lines[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let page = header.range(of: #"(?i)^env(?:\s*:.*)?$"#, options: .regularExpression) != nil
+        if header.range(of: #"(?i)^code(?:\s+[A-Za-z0-9_+.\-]+)?(?:\s*:.*)?$"#, options: .regularExpression) != nil { return content }
+        var masked = page ? IndexSet(integersIn: 1..<lines.count) : IndexSet()
+        var closing: String?, environment = false, bodyStart = 0
+        for (index, line) in lines.enumerated() {
+            if let end = closing {
+                if line.range(of: end, options: .regularExpression) != nil {
+                    if page && !environment { masked.remove(integersIn: bodyStart..<index) }
+                    closing = nil
+                } else if environment {
+                    masked.insert(index)
+                }
+            } else if line.range(of: #"^:::inkflit (?:env|code|list|math|sum|avg|count)(?: [A-Za-z0-9_+.\-]+)?\s*$"#, options: .regularExpression) != nil {
+                closing = #"^:::end\s*$"#
+                environment = line.split(whereSeparator: \.isWhitespace)[1] == "env"
+                bodyStart = index + 1
+            } else if let marker = line.range(of: #"^\s*(?:`{3,}|~{3,})(?=[^`]*$)"#, options: .regularExpression) {
+                let fence = line[marker].trimmingCharacters(in: .whitespaces)
+                let info = line[marker.upperBound...].trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                closing = #"^\s*"# + String(fence.first!) + "{\(fence.count),}\\s*$"
+                environment = info == "env"
+                bodyStart = index + 1
+            }
+        }
+        for index in masked {
+            let line = lines[index]
+            if let prefix = line.range(of: #"^[ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_.\-]*[ \t]*[:=][ \t]*"#, options: .regularExpression),
+               prefix.upperBound < line.endIndex {
+                lines[index] = String(line[prefix]) + "••••••"
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static func readableContent(_ content: String, references: [NoteAttachments.Reference]? = nil) -> String {
@@ -84,7 +124,8 @@ struct RecoveryEntry {
     func preview(in root: URL) throws -> RecoveryPreview {
         let data = try load(in: root)
         guard let content = String(data: data, encoding: .utf8) else { throw CocoaError(.fileReadInapplicableStringEncoding) }
-        let references = NoteAttachments.references(in: content)
+        let display = Self.maskEnvironmentValues(content)
+        let references = NoteAttachments.references(in: display)
         var seen = Set<String>()
         let attachments = references.compactMap { reference -> RecoveryPreview.Attachment? in
             guard seen.insert(reference.path).inserted else { return nil }
@@ -92,7 +133,7 @@ struct RecoveryEntry {
             let image = reference.isImage ? file.flatMap { NoteAttachments.preview($0, maxPixels: 144) } : nil
             return .init(name: reference.name, available: file != nil, thumbnail: image)
         }
-        return RecoveryPreview(data: data, content: Self.readableContent(content, references: references), attachments: attachments)
+        return RecoveryPreview(data: data, content: Self.readableContent(display, references: references), attachments: attachments)
     }
 }
 

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Record environment variables in an `env` block or whole note. Reveal a value on click, copy its key, value or original line, or use `⌘C` to copy all entries.
+
 ## [0.6.3] - 2026-12-01
 
 ### Added

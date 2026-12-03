@@ -1425,7 +1425,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             }
             return
         }
-        if type == "copyCode", let content = body["content"] as? String {
+        if type == "copyText", let content = body["content"] as? String {
             #if INKFLIT_NATIVE_TEST
             let pasteboard = testCodePasteboard ?? .general
             #else
@@ -1433,7 +1433,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             #endif
             pasteboard.clearContents()
             let copied = pasteboard.setString(content, forType: .string)
-            showCommandToast(copied ? "toast.codeCopied" : "toast.codeCopyFailed")
+            let code = body["kind"] as? String == "code"
+            showCommandToast(copied ? (code ? "toast.codeCopied" : "toast.copied") : (code ? "toast.codeCopyFailed" : "toast.copyFailed"))
             return
         }
         if type == "mode", let mode = body["mode"] as? String {
