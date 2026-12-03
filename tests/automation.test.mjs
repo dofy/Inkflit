@@ -86,7 +86,7 @@ test('MCP format applies exactly the reviewed changes by ID, once, without switc
     const review = await preview();
     assert.equal(review.changed, true);
     assert.match(review.diff, /\+    f\(1\);/);
-    assert.match(review.diff, /-TOKEN : •+\n\+TOKEN=•+/);
+    assert.ok(review.diff.includes('-TOKEN : ******\n+TOKEN=******\n'));
     assert.doesNotMatch(JSON.stringify(review), /test-format-value/);
     assert.equal(saved.length, 0);
     await assert.rejects(apply(review.preview_id, 'current'), /unavailable for this note/);

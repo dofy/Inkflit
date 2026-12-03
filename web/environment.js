@@ -16,4 +16,4 @@ export function environmentValueForCopy(value) {
   return value;
 }
 
-export const environmentMask = '••••••';
+export const environmentMask = '******';

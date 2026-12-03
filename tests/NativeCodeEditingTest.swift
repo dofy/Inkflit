@@ -1388,6 +1388,7 @@ final class NativeCodeEditingTest {
                     view.dispatch({changes:{from:at,insert:body}});
                     const row = document.querySelector('.cm-env-line');
                     if (row.querySelector('.cm-env-key')?.textContent !== 'DEMO_KEY' || row.textContent.includes('sample:a=b')) throw Error('initial highlight and mask');
+                    if (row.querySelector('.env-toggle')?.textContent !== '******') throw Error('expected six mask asterisks');
                     const buttons = [...row.querySelectorAll('.env-copy button')];
                     if (buttons.length !== 3 || buttons.some(b => b.textContent || !b.title || b.title !== b.getAttribute('aria-label') ||
                         !b.querySelector('svg[aria-hidden="true"] path') || !b.querySelector('svg').getBoundingClientRect().width)) throw Error('labelled copy icons');
@@ -1515,11 +1516,11 @@ final class NativeCodeEditingTest {
                     """#, arguments: ["vim":vim], contentWorld: .page)
                 let source = ":::inkflit env\n" + body + "\n:::end\nORDINARY=visible"
                 expect(RecoveryEntry.maskEnvironmentValues(source),
-                       ":::inkflit env\n  export DEMO_KEY = ••••••\nEMPTY: ••••••\nSECOND: ••••••\n:::end\nORDINARY=visible",
+                       ":::inkflit env\n  export DEMO_KEY = ******\nEMPTY: ******\nSECOND: ******\n:::end\nORDINARY=visible",
                        "recovery preview masks environment values")
                 let mixed = "env\nHOST=sample\n~~~ts\ncount = 42\n~~~\nPORT=sample\n~~~ts\nOTHER=sample"
                 expect(RecoveryEntry.maskEnvironmentValues(mixed),
-                       "env\nHOST=••••••\n~~~ts\ncount = 42\n~~~\nPORT=••••••\n~~~ts\nOTHER=••••••",
+                       "env\nHOST=******\n~~~ts\ncount = 42\n~~~\nPORT=******\n~~~ts\nOTHER=******",
                        "recovery recognizes complete embedded code blocks in env pages")
                 print("PASS environment block and page, clipboard payloads, Vim Insert reveal and protected Normal edits")
                 testGlobalShortcutToasts()

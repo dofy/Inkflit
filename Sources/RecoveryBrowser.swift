@@ -98,7 +98,7 @@ struct RecoveryEntry {
             let line = lines[index]
             if let prefix = line.range(of: #"^[ \t]*(?:export[ \t]+)?[A-Za-z_][A-Za-z0-9_.\-]*[ \t]*[:=][ \t]*"#, options: .regularExpression),
                prefix.upperBound < line.endIndex {
-                lines[index] = String(line[prefix]) + "••••••"
+                lines[index] = String(line[prefix]) + "******"
             }
         }
         return lines.joined(separator: "\n")

@@ -115,7 +115,7 @@ try:
  format_id=call('create_note',{'content':source})['result']['note']['id']
  old=call('preview_note_format',{'id':format_id})['result']
  assert '-1+2=' in old['diff'] and '+1 + 2 =' in old['diff'] and call('get_note',{'id':format_id})['result']['note']['content']==source
- assert '+const n: number = 3;' in old['diff'] and '+TOKEN=••••••' in old['diff'] and 'sample-format-value' not in old['diff']
+ assert '+const n: number = 3;' in old['diff'] and '+TOKEN=******' in old['diff'] and 'sample-format-value' not in old['diff']
  call('append_note',{'id':format_id,'content':'New text'})
  assert 'changed since preview' in call('apply_note_format',{'id':format_id,'preview_id':old['preview_id']},error=True)['error']
  fresh=call('preview_note_format',{'id':format_id})['result']

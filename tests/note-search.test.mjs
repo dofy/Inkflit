@@ -26,13 +26,13 @@ test('search and previews exclude hidden feature markers but include their conte
 
 test('environment previews mask values and preserve editable search offsets', () => {
   const note = {id:'env', content:':::inkflit env\n  export KEY = demo:a=b  \n:::end\nKEY = public'};
-  assert.equal(notePreview(note.content), '  export KEY = ••••••');
+  assert.equal(notePreview(note.content), '  export KEY = ******');
   const [hit] = searchNotes([note], 'key');
-  assert.equal(hit.snippet, '  export KEY = ••••••');
+  assert.equal(hit.snippet, '  export KEY = ******');
   assert.equal(hit.at, note.content.indexOf('KEY'));
   assert.deepEqual(searchNotes([note], 'demo'), []);
   assert.equal(searchNotes([note], 'public')[0].snippet, 'KEY = public');
-  assert.equal(searchNotes([{id:'page',content:'ENV: Config\nHOST: example.test'}], 'HOST')[0].snippet, 'HOST: ••••••');
+  assert.equal(searchNotes([{id:'page',content:'ENV: Config\nHOST: example.test'}], 'HOST')[0].snippet, 'HOST: ******');
   const mixed = { id:'page', content:'env\nHOST=masked\n~~~ts\ncount = 42\n~~~\nPORT=masked' };
   assert.equal(searchNotes([mixed], '42')[0].snippet, 'count = 42');
   assert.deepEqual(searchNotes([mixed], 'masked'), []);
