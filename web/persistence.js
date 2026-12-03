@@ -1,3 +1,4 @@
+import { sealDraft } from './note-protection.js';
 import { Annotation } from '@codemirror/state';
 import { t } from './i18n.js';
 import { app, $, nativeHandler } from './app.js';
@@ -12,7 +13,9 @@ export const deferAutoSave = Annotation.define();
 export const latestRevision = () => saveRevision;
 
 export function persist(force = false, onResult = null) {
-  const revision = ++saveRevision, json = JSON.stringify(app.state);
+  const revision = ++saveRevision;
+  try { sealDraft(); } catch { saveResult(false, t('protection.saveError'), revision); onResult?.(false, revision); return; }
+  const json = JSON.stringify(app.state);
   if (onResult) saveCallbacks.set(revision, onResult);
   if (nativeHandler()) nativeHandler().postMessage({ type: 'save', json, revision, force });
   else { try { localStorage.setItem('inkflit-test', json); saveResult(true, null, revision); } catch (error) { saveResult(false, error.message, revision); } }
@@ -29,4 +32,4 @@ export function saveResult(ok, error, revision) {
 // Resolves after a forced save, or rejects with a message for automation callers.
 export const persistNow = () => new Promise((resolve, reject) => persist(true, ok => ok ? resolve() : reject(new Error('Save failed; changes remain in the editor'))));
 
-export const snapshotForFlush = () => app.state ? { json: JSON.stringify(app.state), revision: saveRevision } : null;
+export const snapshotForFlush = () => { sealDraft(); return app.state ? { json: JSON.stringify(app.state), revision: saveRevision } : null; };

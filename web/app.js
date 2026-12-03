@@ -28,6 +28,17 @@ export function updateCachedEditor(cached, spec) {
 export const nativeHandler = () => window.webkit?.messageHandlers?.inkflit;
 export function nativeCommand(action, value) { nativeHandler()?.postMessage({ type: 'command', action, ...(value === undefined ? {} : { value }) }); }
 
+export function focusNotePassword() {
+  if ($('note-password-form').hidden) return false;
+  if (nativeHandler()) window.prompt('inkflit-input-mode', 'insert');
+  $('note-password').focus({ preventScroll: true });
+  return true;
+}
+
+export function focusNoteInput() {
+  if (!focusNotePassword()) app.editor?.focus();
+}
+
 const completionMenus = new Set();
 let completionInputRequested = false;
 export function setCompletionInput(menu, open) {

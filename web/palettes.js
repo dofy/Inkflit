@@ -1,16 +1,21 @@
 import { t } from './i18n.js';
-import { app, $, nativeCommand, nativeHandler } from './app.js';
+import { app, $, focusNoteInput, focusNotePassword, nativeCommand, nativeHandler } from './app.js';
 import { createPalette } from './palette.js';
 import { filterCommands, rankCommands } from './command-palette.js';
 import { searchNotes, notePreview } from './note-search.js';
-import { closeBlockMenu } from './block-menu.js';
-import { closeLanguageMenu } from './language-menu.js';
+import { blockMenuOpen, closeBlockMenu } from './block-menu.js';
+import { closeLanguageMenu, languageMenuOpen } from './language-menu.js';
 import { select } from './notes.js';
 import { availableCommands, bindPaletteActions, runCommand, updateCommandState } from './commands.js';
 import { attachmentPalette } from './attachment-palette.js';
 
 export function activePalette() {
   return [commandPalette, searchPalette, attachmentPalette].find(palette => palette.open);
+}
+
+export function restoreLockedNoteFocus() {
+  if ($('note-lock').dataset.locked === 'true' && document.activeElement !== $('note-password') &&
+      !activePalette() && !blockMenuOpen() && !languageMenuOpen()) focusNotePassword();
 }
 
 function showPalette(palette, query) {
@@ -35,11 +40,12 @@ export const searchPalette = createPalette({
   empty: query => t(query.trim() ? 'palette.noMatchingNotes' : 'palette.typeToSearch'),
   choose: result => {
     select(result.id);
+    if (focusNotePassword()) return;
     const doc = app.editor.state.doc;
     const from = Math.min(result.at, doc.length), to = Math.min(from + result.length, doc.length);
     app.editor.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true }); app.editor.focus();
   },
-  closed: () => app.editor?.focus()
+  closed: focusNoteInput
 });
 
 export function openSearch(query = '') { if (app.state) showPalette(searchPalette, query); }
@@ -52,6 +58,7 @@ export function setCommandHistory(history) {
 }
 function chooseCommand(command) {
   if (!runCommand(command)) return;
+  restoreLockedNoteFocus();
   commandHistory = [command.id, ...commandHistory.filter(id => id !== command.id)];
   nativeHandler()?.postMessage({ type: 'commandHistory', ids: commandHistory });
 }
@@ -93,7 +100,7 @@ export const commandPalette = createPalette({
   empty: () => t('palette.noMatchingCommands'),
   levelChanged: parent => { $('command-hint').textContent = parent ? t(parent.children.typed ? 'palette.chooseOrTypeNumber' : 'palette.chooseOption') : t('palette.chooseCommand'); },
   choose: chooseCommand,
-  closed: () => app.editor?.focus()
+  closed: focusNoteInput
 });
 
 export function openCommands() { if (app.state) { nativeCommand('state'); showPalette(commandPalette); } }

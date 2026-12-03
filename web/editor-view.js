@@ -1,3 +1,5 @@
+import { closeDraft, draft, isProtected, protectionRequest, resumeDraft } from './note-protection.js';
+import { displayProtection } from './protected-note-view.js';
 import { EditorSelection, EditorState, Text, Transaction, Compartment, Prec } from '@codemirror/state';
 import { EditorView, keymap, drawSelection, highlightActiveLine } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, selectParentSyntax } from '@codemirror/commands';
@@ -72,8 +74,17 @@ const plainEnter = Prec.highest(keymap.of([{ key: 'Enter', run: view => { const 
 // True when keystrokes insert text: Vim is off, or Vim is in insert mode.
 export const isEditing = () => !app.vimEnabled || !!getCM(app.editor)?.state?.vim?.insertMode;
 
-export function prepareToHide() {
+export function lockNotesForBlur() {
   cancelPageMotion();
+  if (draft) {
+    attachmentPalette.close();
+    remountProtectedNote(undefined, false);
+  } else if (app.state) displayProtection();
+  if (nativeHandler()) protectionRequest('lock-all');
+}
+
+export function prepareToHide() {
+  lockNotesForBlur();
   const editor = app.editor;
   if (!editor) return;
   closeBlockMenu();
@@ -103,15 +114,18 @@ const saveOnChange = EditorView.updateListener.of(update => {
   if (!update.docChanged || !app.state) return;
   const note = current();
   const preserveSeparators = update.transactions.some(tr => tr.isUserEvent('input.format') || tr.isUserEvent('undo') || tr.isUserEvent('redo'));
-  note.content = preserveSeparators ? preserveLineEndings(note.content, update.startState.doc, update.state.doc, update.changes) : update.state.doc.toString();
+  if (isProtected(note.content) && draft?.note !== note) return;
+  const text = preserveSeparators ? preserveLineEndings(draft?.text ?? note.content, update.startState.doc, update.state.doc, update.changes) : update.state.doc.toString();
+  if (draft) { draft.text = text; draft.dirty = true; } else note.content = text;
   note.updated = new Date().toISOString();
   refreshAttachments(update.state);
   refreshInsights(); updateBlockMenu(); if (isEditing()) openMenuAfterInput(update);
   if (!update.transactions.some(transaction => transaction.annotation(deferAutoSave))) persist();
 });
 
-function makeState(content) {
+function makeState(content, locked = false) {
   const initial = EditorState.create({ doc: content, selection: { anchor: nearestEditablePosition(Text.of(content.split('\n')), 0, 0, true) }, extensions: [
+    ...(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorState.changeFilter.of(() => false)] : []),
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
     drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
     syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments,
@@ -132,24 +146,52 @@ function unmountEditor(keepHistory) {
   app.editor = null;
 }
 
-function mountEditor(id) {
+function mountEditor(id, focus = true) {
   app.state.selected = id;
+  const locked = isProtected(current().content) && !draft;
   const cached = app.editorCache.get(id);
-  app.editor = new EditorView({ parent: $('editor'), state: cached?.state ?? makeState(current().content), scrollTo: cached?.scroll });
+  app.editor = new EditorView({ parent: $('editor'), state: cached?.state ?? makeState(locked ? '' : draft?.text ?? current().content, locked), scrollTo: cached?.scroll });
   bindVimMode();
-  refreshNav(); refreshAttachments(app.editor.state); refreshInsights(); app.editor.focus();
+  refreshNav(); refreshAttachments(app.editor.state); refreshInsights(); displayProtection(null, locked && focus);
+  if (locked) $('mode').hidden = true; else if (focus) app.editor.focus();
 }
 
 // Navigation retains each note's undo history and viewport.
 export function changeEditor(id, direction = 0) {
   hideEnvironmentValue(app.editor);
+  const protectedPage = !!draft || isProtected(app.state?.notes.find(n => n.id === app.state.selected)?.content);
+  if (draft) {
+    forgetDraft(!!current());
+    if (direction) displayProtection();
+  }
   replaceNotePage(direction, () => {
-    unmountEditor(true);
+    unmountEditor(!protectedPage);
+    const next = app.state.notes.find(note => note.id === id);
+    if (isProtected(next?.content)) resumeDraft(next);
     mountEditor(id);
-  });
+  }, protectedPage);
+}
+
+function forgetDraft(rememberUnlock = false) {
+  closeDraft(rememberUnlock);
+  app.keyStartDoc = null;
+  app.mergeFirstInsert = false;
+  Vim.resetVimGlobalState_();
+}
+
+export function remountProtectedNote(update, focus = true) {
+  cancelPageMotion();
+  if (draft) forgetDraft();
+  else { app.keyStartDoc = null; app.mergeFirstInsert = false; Vim.resetVimGlobalState_(); }
+  unmountEditor(false);
+  app.editorCache.delete(app.state.selected);
+  update?.();
+  mountEditor(app.state.selected, focus);
 }
 
 export function loadNoteSnapshot(snapshot) {
+  if (draft) forgetDraft();
+  if (app.state && nativeHandler()) protectionRequest('lock-all');
   // Reloaded notes may reuse IDs with different content after rebuilding the index.
   cancelPageMotion();
   unmountEditor(false);

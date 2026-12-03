@@ -46,7 +46,8 @@
   --note-texture:url("textures/coarse-linen.jpg");
   --note-texture-strength:.22;
 }
-main{isolation:isolate}
+/* A sliding page can extend beyond main. Keep its focused field from scrolling the window chrome. */
+main{isolation:isolate;overflow-x:clip}
 /* Composite the paper and texture before applying window opacity. */
 .note-background{
   position:absolute;inset:0;z-index:-1;pointer-events:none;
@@ -338,3 +339,24 @@ footer{position:relative}
 .cm-env-line:is(:hover,:focus-within,.cm-activeLine) .env-copy { opacity:1; }
 .env-copy button:hover,.env-toggle:hover { background:var(--ui-hover); color:var(--accent); }
 .editor .cm-editor.cm-env-mask-cursor .cm-vimCursorLayer .cm-fat-cursor { color:transparent!important; }
+
+#note-lock[hidden],.note-password-form[hidden],#editor[hidden]{display:none}
+#note-lock{width:26px;display:inline-grid;place-items:center}
+@media (max-width:380px){
+  header{padding-inline:6px}
+  .nav,.actions{gap:2px}
+  .nav button,.actions button{min-width:28px;padding-inline:3px}
+}
+#note-lock[data-locked=true] .open-shackle,#note-lock[data-locked=false] .closed-shackle,.note-password-form .open-shackle{display:none}
+.note-password-form{--password-error:#b63e3e;width:min(290px,calc(100% - 36px));margin:auto;display:grid;justify-items:stretch;gap:10px;color:var(--ink)}
+[data-color-scheme="dark"] .note-password-form{--password-error:#ffaaa5}
+.note-password-form>svg{width:32px;height:32px;justify-self:center;color:var(--accent)}
+.note-password-form h2,.note-password-form p{margin:0;text-align:center}
+.note-password-form h2{font-size:16px}
+.note-password-form p{font-size:12px;line-height:1.45}
+.note-password-form p:empty{display:none}
+.note-password-form input{min-width:0;padding:7px 9px;border:1px solid var(--ui-border);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
+.note-password-form input[aria-invalid=true]{border-color:var(--password-error);outline-color:var(--password-error)}
+.note-password-form>div{display:flex;gap:8px;justify-content:center}
+.note-password-form button{padding:5px 12px;border:1px solid var(--ui-border);border-radius:5px;color:var(--ui-button);background:var(--ui-bar)}
+.protection-error{color:var(--password-error)}

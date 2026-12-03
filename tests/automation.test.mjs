@@ -121,3 +121,23 @@ test('MCP discards a preview if the note changes while the formatter is running'
     await assert.rejects(preview, /changed during formatting/);
   } finally { app.state = null; }
 });
+
+test('protected notes expose metadata only and reject automation reads and writes', async () => {
+  const sealed = '\u001eInkflit encrypted note v1\nopaque-fixture';
+  const secret = note('private', sealed);
+  const previous = app.state;
+  app.state = { notes: [secret, note('ordinary', 'public')], selected: secret.id };
+  try {
+    for (const options of [{}, {limit: 10}, {include_content: false}]) {
+      const [result] = (await notesOperation({action:'list', ...options})).notes;
+      assert.equal(result.encrypted, true);
+      assert.equal(result.content, undefined);
+      assert.equal(result.summary, undefined);
+    }
+    assert.deepEqual((await notesOperation({action:'search',query:'opaque-fixture'})).results, []);
+    for (const action of ['current','get','analyze','format-preview','format-apply','append','replace','delete']) {
+      await assert.rejects(notesOperation({action,id:secret.id,content:'replacement'}), /Password-protected/);
+    }
+    assert.equal(secret.content, sealed);
+  } finally { app.state = previous; }
+});

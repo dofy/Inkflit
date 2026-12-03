@@ -1,3 +1,5 @@
+import { isProtected } from './note-protection.js';
+import { t } from './i18n.js';
 import { environmentEntry, environmentMask } from './environment.js';
 import { scopeAt, scopesOf } from './features.js';
 
@@ -32,6 +34,7 @@ function previewSlice(content, from, to, ranges) {
   return text+content.slice(offset,to);
 }
 export function notePreview(content) {
+  if(isProtected(content))return t('protection.locked');
   const markers=hiddenRanges(content), lines=content.split('\n');let offset=0;
   for(const line of lines) {
     if(line.trim() && !markers.some(marker=>marker.from===offset && !marker.mask))return previewSlice(content,offset,offset+line.length,markers);
@@ -48,6 +51,7 @@ export function searchNotes(notes, query) {
   for(let index=0;index<notes.length;index++) {
     // Block markers are only worked out for notes that match at all.
     const note=notes[index];let match, markers=null;
+    if(isProtected(note.content))continue;
     pattern.lastIndex=0;
     while((match=pattern.exec(note.content))) {
       markers??=hiddenRanges(note.content);

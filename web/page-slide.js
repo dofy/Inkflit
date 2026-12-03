@@ -27,17 +27,24 @@ export function nudgePageEdge(direction) {
   animation.onfinish = () => { if (edgeNudge === animation) edgeNudge = null; };
 }
 
-export function replaceNotePage(direction, replace) {
+export function replaceNotePage(direction, replace, fromProtectedNote) {
   cancelPageMotion();
   // CodeMirror applies pending scroll targets during layout. Resolve them
   // before either the outgoing image or the saved viewport reads the scroll.
   app.editor?.lineBlockAtHeight(0);
   if (!direction || !app.editor || reducedMotion?.matches) { replace(); return; }
 
-  // The departing page is a visual copy. Only the new CodeMirror view receives input.
+  // Only copy what is safe to display. A hidden editor can still hold decrypted text.
   const page = $('note-page');
   const { scrollLeft, scrollTop } = app.editor.scrollDOM;
-  const outgoing = page.cloneNode(true);
+  const outgoing = page.cloneNode(false);
+  const form = $('note-password-form');
+  if (fromProtectedNote || !form.hidden) {
+    form.reset();
+    outgoing.append(form.cloneNode(true));
+  } else {
+    outgoing.append($('editor').cloneNode(true), $('insights').cloneNode(true));
+  }
   outgoing.classList.add('note-page-outgoing');
   outgoing.inert = true;
   outgoing.setAttribute('aria-hidden', 'true');
@@ -46,7 +53,7 @@ export function replaceNotePage(direction, replace) {
 
   replace();
   page.after(outgoing);
-  outgoing.querySelector('.cm-scroller').scrollTo(scrollLeft, scrollTop);
+  outgoing.querySelector('.cm-scroller')?.scrollTo(scrollLeft, scrollTop);
 
   const options = { duration, fill: 'both' };
   const leaving = { transform: `translateX(${-direction * 100}%)` };

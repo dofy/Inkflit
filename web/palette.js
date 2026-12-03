@@ -54,7 +54,14 @@ export function createPalette({id, rows, renderRow, empty, choose, closed, level
     // Compute the rows again and draw them, after the query or the data changed.
     render() { items=rows(input.value,parent);draw(); },
     show(query='') { panel.hidden=false;saved=null;setParent(null,query); },
-    close() { if(panel.hidden)return;panel.hidden=true;closed?.(); },
+    close() {
+      if(panel.hidden)return;
+      panel.hidden=true;
+      if(id === 'search' || id === 'attachment') {
+        items=[];list.replaceChildren();input.value='';
+      }
+      closed?.();
+    },
     choose(position=index) {
       const item=items[position];if(!item)return;
       if(item.children) { enter(item);return; }

@@ -2242,5 +2242,83 @@
     "zh-Hans": "未完成的保存无法安全恢复。已保留当前文件，恢复记录已备份至：",
     "zh-Hant": "未完成的儲存無法安全復原。已保留目前檔案，復原記錄已備份至：",
     "ja": "中断された保存を安全に復元できませんでした。現在のファイルは保持されています。復元データの保存先："
+  },
+  "protection.encrypt": {
+    "en": "Encrypt Note",
+    "zh-Hans": "加密笔记",
+    "zh-Hant": "加密筆記",
+    "ja": "ノートを暗号化"
+  },
+  "protection.decrypt": {
+    "en": "Remove Note Encryption",
+    "zh-Hans": "解除笔记加密",
+    "zh-Hant": "解除筆記加密",
+    "ja": "ノートの暗号化を解除"
+  },
+  "protection.lock": {
+    "en": "Lock Note",
+    "zh-Hans": "锁定笔记",
+    "zh-Hant": "鎖定筆記",
+    "ja": "ノートをロック"
+  },
+  "protection.unlock": {
+    "en": "Unlock Note",
+    "zh-Hans": "解锁笔记",
+    "zh-Hant": "解鎖筆記",
+    "ja": "ノートのロックを解除"
+  },
+  "protection.locked": {
+    "en": "Locked note",
+    "zh-Hans": "已锁定的笔记",
+    "zh-Hant": "已鎖定的筆記",
+    "ja": "ロックされたノート"
+  },
+  "protection.password": {
+    "en": "Password",
+    "zh-Hans": "密码",
+    "zh-Hant": "密碼",
+    "ja": "パスワード"
+  },
+  "protection.confirm": {
+    "en": "Confirm password",
+    "zh-Hans": "确认密码",
+    "zh-Hant": "確認密碼",
+    "ja": "パスワードを確認"
+  },
+  "protection.encryptDetail": {
+    "en": "This password protects the text, attachments and saved versions. Keep it somewhere safe. A lost password cannot be reset.",
+    "zh-Hans": "密码将保护正文、附件和历史版本。请妥善保管，遗失后无法重置。",
+    "zh-Hant": "密碼會保護內文、附件及歷史版本。請妥善保管，遺失後無法重設。",
+    "ja": "本文、添付ファイル、保存済みの版を保護します。パスワードは再設定できないため、大切に保管してください。"
+  },
+  "protection.decryptDetail": {
+    "en": "Enter the password to store the text, attachments and saved versions without encryption.",
+    "zh-Hans": "输入密码后，正文、附件和历史版本将恢复为明文存储。",
+    "zh-Hant": "輸入密碼後，內文、附件及歷史版本將恢復為明文儲存。",
+    "ja": "パスワードを入力すると、本文、添付ファイル、保存済みの版を平文で保存します。"
+  },
+  "protection.mismatch": {
+    "en": "Enter the same password twice.",
+    "zh-Hans": "请两次输入相同的密码。",
+    "zh-Hant": "請輸入兩次相同的密碼。",
+    "ja": "同じパスワードを2回入力してください。"
+  },
+  "protection.openError": {
+    "en": "Check the password and try again. The note or an attachment may also be damaged.",
+    "zh-Hans": "请核对密码后重试。笔记或附件损坏也可能导致此错误。",
+    "zh-Hant": "請核對密碼後再試。筆記或附件損毀也可能導致此錯誤。",
+    "ja": "パスワードを確認してください。ノートまたは添付ファイルが破損している可能性もあります。"
+  },
+  "protection.saveError": {
+    "en": "Could not save the encrypted note. Check the storage folder and retry.",
+    "zh-Hans": "加密笔记保存失败，请检查存储目录并重试。",
+    "zh-Hant": "無法儲存加密筆記，請檢查儲存位置並重試。",
+    "ja": "暗号化したノートを保存できません。保存先を確認して再試行してください。"
+  },
+  "protection.exportAttachment": {
+    "en": "Save a decrypted attachment copy",
+    "zh-Hans": "保存已解密的附件副本",
+    "zh-Hant": "儲存已解密的附件副本",
+    "ja": "復号した添付ファイルのコピーを保存"
   }
 }

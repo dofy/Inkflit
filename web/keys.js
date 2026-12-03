@@ -5,7 +5,7 @@ import { app, $ } from './app.js';
 import { t } from './i18n.js';
 import { isEditing } from './editor-view.js';
 import { acceptBestSnippet, backSnippetMenu, snippetMenuIsEmpty } from './snippet-completion.js';
-import { activePalette } from './palettes.js';
+import { activePalette, restoreLockedNoteFocus } from './palettes.js';
 import { commandShortcut, runCommand, runShortcut } from './commands.js';
 import { blockMenuOpen, trySlash, handleBlockMenuKey } from './block-menu.js';
 import { languageMenuOpen, handleLanguageMenuKey } from './language-menu.js';
@@ -50,7 +50,7 @@ function vimEscapeToHide() {
 // An open palette handles its own keys; editor tools at the cursor (⌘⇧L, ⌘O)
 // close it instead of being swallowed. Returns true when the key is done.
 function palettesKey(event) {
-  if (runShortcut(event, 'palette')) { consume(event); return true; }
+  if (runShortcut(event, 'palette')) { consume(event); restoreLockedNoteFocus(); return true; }
   const palette = activePalette();
   if (!palette) return false;
   if (palette.handleKey(event)) { consume(event); return true; }
@@ -137,6 +137,17 @@ function onKeyDown(event) {
   const escape = event.key === 'Escape' && plain(event) && !event.shiftKey;
   if (!escape || event.isComposing || event.keyCode === 229) clearEscapeHint();
   if (!app.state || event.isComposing || event.keyCode === 229) return;
+  if (!activePalette() && !$('note-password-form').hidden) {
+    if (event.key === 'Escape') { if (!$('protection-cancel').hidden) $('protection-cancel').click(); else runCommand('hide-window'); consume(event); return; }
+    if (!event.metaKey) return;
+    const navigation = commandShortcut(event, 'main');
+    if (navigation && (navigation.id.startsWith('note-position-') ||
+        ['previous-note', 'next-note', 'first-note', 'last-note', 'new-note'].includes(navigation.id))) {
+      if (runShortcut(event, 'main')) { consume(event); restoreLockedNoteFocus(); }
+      return;
+    }
+    if (!commandShortcut(event, 'palette')) return;
+  }
   if (palettesKey(event)) { clearEscapeHint(); return; }
   if (languageMenuOpen()) {
     if (handleLanguageMenuKey(event)) { clearEscapeHint(); consume(event); }

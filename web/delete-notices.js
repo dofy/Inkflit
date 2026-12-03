@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
-import { app, $, current, newNote } from './app.js';
+import { app, $, current, nativeHandler, newNote } from './app.js';
+import { isProtected, protectionRequest } from './note-protection.js';
 import { persist, latestRevision } from './persistence.js';
 import { changeEditor } from './editor-view.js';
 import { refreshNav } from './toolbar.js';
@@ -68,7 +69,10 @@ export function removeNote(index) {
   const [note] = app.state.notes.splice(index, 1); let placeholder = null;
   if (!app.state.notes.length) { const empty = newNote(); placeholder = placeholderID = empty.id; app.state.notes.push(empty); }
   if (app.state.selected === note.id) changeEditor(app.state.notes[Math.min(index, app.state.notes.length - 1)].id);
-  else refreshNav();
+  else {
+    if (isProtected(note.content) && nativeHandler()) protectionRequest('lock', note);
+    refreshNav();
+  }
   const savedEditor = app.editorCache.get(note.id); app.editorCache.delete(note.id);
   addDeleteNotice(note, savedEditor, placeholder);
   return note;

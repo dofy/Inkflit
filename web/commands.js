@@ -1,3 +1,5 @@
+import { draft } from './note-protection.js';
+import { displayProtection, lockSelectedNote, noteIsProtected } from './protected-note-view.js';
 import { Vim, getCM } from '@replit/codemirror-vim';
 import { selectParentSyntax, toggleLineComment } from '@codemirror/commands';
 import { app, nativeCommand, nativeHandler, nextWindowPinMode } from './app.js';
@@ -48,6 +50,10 @@ const editorCommands = [
   { id: 'decrease-editor-font-size', label: 'palette.decreaseFontSize', group: setting,
     aliases: ['decrease font size', '减小字号', '縮小字號'], key: '-', phase: 'palette', repeat: true,
     run: () => nativeCommand('editor-font-size', 'decrease') },
+  { id: 'encrypt-note', label: 'protection.encrypt', group: note, aliases: ['encrypt set note password'], when: () => !!app.state && !!globalThis.window?.webkit?.messageHandlers?.inkflit && !noteIsProtected(), run: () => displayProtection('encrypt', true) },
+  { id: 'unlock-note', label: 'protection.unlock', group: note, aliases: ['unlock protected note'], when: () => noteIsProtected() && !draft, run: () => displayProtection('unlock', true) },
+  { id: 'lock-note', label: 'protection.lock', group: note, aliases: ['manual relock note'], when: () => !!draft, run: lockSelectedNote },
+  { id: 'decrypt-note', label: 'protection.decrypt', group: note, aliases: ['decrypt remove password'], when: noteIsProtected, run: () => displayProtection('decrypt', true) },
   { id: 'new-note', label: 'note.new', group: note, aliases: ['new create note'], key: 'n', repeat: true, run: () => createNote() },
   { id: 'find-note', label: 'palette.searchNotes', group: note, aliases: ['search find note'],
     key: 'f', shift: true, phase: 'palette', run: () => paletteActions?.toggleSearch() },

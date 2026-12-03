@@ -3,7 +3,8 @@ import { app, nativeHandler } from './app.js';
 import { visibleCopiedText } from './block-protection.js';
 import { environmentCommandBlocked } from './environment-view.js';
 
-const registers = Vim.getRegisterController();
+// Preserve clipboard integration across protected note sessions.
+const registers = Object.getPrototypeOf(Vim.getRegisterController());
 const defaultClipboard = Symbol('default clipboard');
 const explicitClipboard = Symbol('explicit clipboard');
 let synchronize = false;

@@ -11,6 +11,7 @@
 //   keys.js           keyboard event routing and editor input
 //   automation.js     note operations for MCP and inkflit:// links
 //   bridge.js         the functions the native app calls on window
+import { installProtection } from './protected-note-view.js';
 import { lang } from './i18n.js';
 import { app, $, nativeHandler } from './app.js';
 import { watchToolbarRegions } from './toolbar.js';
@@ -21,6 +22,7 @@ import { installKeys } from './keys.js';
 import { installBridge } from './bridge.js';
 import { initAttachmentPalette } from './attachment-palette.js';
 
+installProtection();
 initAttachmentPalette();
 watchToolbarRegions();
 initBlockMenu($('block-menu'), () => app.editor, commandShortcutLabel('delete-block'));

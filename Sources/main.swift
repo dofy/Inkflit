@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     private var recoveryBrowser: RecoveryBrowser?
     private var updateController: SPUStandardUpdaterController?
     private var imagePreview: ImagePreviewPanel?
-    private var attachmentPicker: NSOpenPanel?
+    private var attachmentPicker: NSSavePanel?
     var reopenLanguageSettings = false
     var activationObserver: NSObjectProtocol?
     let isolatedTest = ProcessInfo.processInfo.environment["INKFLIT_ISOLATED_TEST"] == "1"
@@ -37,6 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var hotKeyDisabled = false
     var testLoginStatus: SMAppService.Status = .notRegistered
     var storageURL: URL!
+    private var noteSession: (id: String, cipher: NoteCipher)?
+    private var inactiveNoteKeys: [String: NoteCipher] = [:]
+    private var lockingNotes = false
     var loadedSnapshot: NoteSnapshot?
     private struct PendingSave { let data: Data; let revision: Int }
     private var pendingSave: PendingSave?
@@ -134,6 +137,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         toolbarDrag = ToolbarDragView(frame: NSRect(x: 0, y: container.bounds.height - 46, width: container.bounds.width, height: 46))
         toolbarDrag.autoresizingMask = [.width, .minYMargin]; container.addSubview(toolbarDrag)
         window.contentView = container; window.delegate = self
+        NotificationCenter.default.addObserver(self, selector: #selector(checkAttachmentSheetFocus(_:)),
+                                               name: NSWindow.didBecomeKeyNotification, object: nil)
         if let size = savedWindowSize() { window.setFrame(NSRect(origin: .zero, size: size), display: false) }
         window.center()
         applyWindowAppearance()
@@ -229,6 +234,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     try NoteFiles.create(snapshot, in: directory)
                     if FileManager.default.fileExists(atPath: NoteFiles.snippetsURL(source).path) { try FileManager.default.copyItem(at: NoteFiles.snippetsURL(source), to: NoteFiles.snippetsURL(directory)) }
                 }
+                self.lockNotesForFocusLoss()
                 self.storageURL = destination; self.requireExistingStorage = true
                 self.syncUserSnippets(); self.settingsController?.reloadSnippets()
                 self.loadedSnapshot = snapshot
@@ -518,7 +524,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         do {
             let id = UUID().uuidString.lowercased()
-            let content = try NoteAttachments.restore(String(decoding: data, as: UTF8.self), from: archive, noteID: id, in: root)
+            let body = String(decoding: data, as: UTF8.self)
+            let content: String
+            if body.hasPrefix(NoteCipher.prefix) {
+                let alert = NSAlert()
+                alert.messageText = L("protection.unlock")
+                let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 245, height: 24))
+                field.placeholderString = L("protection.password"); alert.accessoryView = field
+                alert.addButton(withTitle: L("protection.unlock")); alert.addButton(withTitle: L("app.cancel"))
+                alert.window.initialFirstResponder = field
+                guard alert.runModal() == .alertFirstButtonReturn else { return }
+                let (cipher, plain) = try NoteCipher.unlock(body, password: field.stringValue)
+                field.stringValue = ""
+                content = try cipher.sealNote(NoteAttachments.restore(plain, from: archive, noteID: id, in: root, protectedOwner: archive.deletingLastPathComponent().lastPathComponent))
+            } else {
+                content = try NoteAttachments.restore(body, from: archive, noteID: id, in: root)
+            }
             let encoded = Data(content.utf8).base64EncodedString()
             web.evaluateJavaScript("window.restoreNoteBase64('\(encoded)', '\(id)')") { [weak self] _, error in
                 if let error { self?.showError(L("error.restoreFailed") + error.localizedDescription) }
@@ -681,12 +702,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func applicationDidResignActive(_ notification: Notification) {
         imagePreview?.orderOut(nil); imagePreview = nil
+        if window?.isVisible == true { lockNotesForFocusLoss() }
         if !isolatedTest && window?.isVisible == true { hideWindow(automatically: true) }
     }
-    func windowDidBecomeKey(_ notification: Notification) { updateInputSource() }
+    func windowDidBecomeKey(_ notification: Notification) {
+        updateInputSource()
+        web.evaluateJavaScript("window.restoreLockedNoteFocus?.()", completionHandler: nil)
+    }
     func windowDidResignKey(_ notification: Notification) {
         completionNeedsASCII = false
         restoreInputSource()
+        // File import and export sheets belong to the note window. App deactivation
+        // still revokes its keys while a sheet is open.
+        if attachmentPicker == nil { lockNotesForFocusLoss() }
+    }
+    @objc private func checkAttachmentSheetFocus(_ notification: Notification) {
+        guard let sheet = attachmentPicker, let key = notification.object as? NSWindow,
+              key !== window, key !== sheet, key.sheetParent !== sheet else { return }
+        lockNotesForFocusLoss()
+    }
+    private func lockNotesForFocusLoss() {
+        inactiveNoteKeys.removeAll()
+        guard !lockingNotes else { return }
+        lockingNotes = true
+        // The active key can seal a final edit until WebKit discards the draft.
+        // Reading protected content stays disabled throughout this handoff.
+        web.evaluateJavaScript("window.lockNotesForBlur?.()") { [weak self] _, _ in
+            self?.noteSession = nil
+            self?.lockingNotes = false
+        }
     }
     private func savedWindowAnchor(source: NSRect, size: NSSize) -> WindowPlacement.Anchor? {
         guard let value = UserDefaults.standard.dictionary(forKey: "windowAnchor") else { return nil }
@@ -779,6 +823,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { hideWindow(); return false }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        noteSession = nil
+        inactiveNoteKeys.removeAll()
         syncUserSnippets()
         syncSnippetPreferences()
         syncLanguage()
@@ -834,6 +880,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             self.runNextAutomation()
         }
         #if INKFLIT_NATIVE_TEST
+        if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_PROTECTION_TEST"] == "1" {
+            NativeCodeEditingTest.startCommandPalette(self)
+            return
+        }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_AUTOMATION_EDIT_TEST"] == "1" {
             NativeCodeEditingTest.startAutomationEdit(self)
         }
@@ -1052,6 +1102,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         updateInputSource()
     }
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        if prompt == "inkflit-note-protection" {
+            guard webView === web, frame.isMainFrame, frame.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
+                  let data = defaultText?.data(using: .utf8),
+                  let request = try? JSONDecoder().decode([String:String].self, from: data) else { completionHandler(nil); return }
+            // Tag successful replies because decrypted text can contain any string.
+            do { completionHandler("ok:" + (try protectedNoteRequest(request))) }
+            catch is NotePasswordRejected { completionHandler("password-rejected") }
+            catch { completionHandler(nil) }
+            return
+        }
         if prompt == "inkflit-vim-clipboard-read" || prompt == "inkflit-vim-clipboard-write" {
             guard webView === web, frame.isMainFrame, frame.request.url?.standardizedFileURL == notePageURL.standardizedFileURL else {
                 completionHandler(nil); return
@@ -1079,6 +1139,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         completionHandler(nil)
     }
+    private func protectedNoteRequest(_ request: [String:String]) throws -> String {
+        guard let action = request["action"] else { throw NoteStorageError.invalidSnapshot }
+        if action == "lock-all" {
+            inactiveNoteKeys.removeAll()
+            noteSession = nil
+            return ""
+        }
+        guard let id = request["id"] else { throw NoteStorageError.invalidSnapshot }
+        if action == "lock" || action == "leave" {
+            inactiveNoteKeys.removeValue(forKey: id)
+            if let session = noteSession, session.id == id {
+                if action == "leave" && !lockingNotes && NSApp.isActive && window.isKeyWindow {
+                    inactiveNoteKeys[id] = session.cipher
+                }
+                noteSession = nil
+                if !lockingNotes { imagePreview?.orderOut(nil); imagePreview = nil }
+            }
+            return ""
+        }
+        if action == "seal" {
+            guard let session = noteSession, session.id == id, let text = request["content"] else { throw NoteStorageError.invalidSnapshot }
+            return try session.cipher.sealNote(text)
+        }
+        guard !lockingNotes, NSApp.isActive, window.isKeyWindow else { throw NoteStorageError.invalidSnapshot }
+        if action == "resume" {
+            guard let cipher = inactiveNoteKeys.removeValue(forKey: id), let content = request["content"] else {
+                throw NoteStorageError.invalidSnapshot
+            }
+            let text = try cipher.openNote(content)
+            noteSession = (id, cipher)
+            return text
+        }
+        guard let password = request["password"], let content = request["content"] else { throw NoteStorageError.invalidSnapshot }
+        if action == "unlock" {
+            let (cipher, text) = try NoteCipher.unlock(content, password: password)
+            noteSession = (id, cipher)
+            return text
+        }
+        guard usesNoteFiles, action == "encrypt" || action == "decrypt", pendingSave == nil else { throw NoteStorageError.invalidSnapshot }
+        let root = storageURL.deletingLastPathComponent()
+        var snapshot = try NoteFiles.read(root)
+        guard snapshot == loadedSnapshot, snapshot.selected == id,
+              let i = snapshot.notes.firstIndex(where: { $0.id == id }), snapshot.notes[i].content == content else { throw NoteStorageError.invalidSnapshot }
+        let encrypting = action == "encrypt"
+        let cipher = try encrypting ? NoteCipher(password: password) : NoteCipher.unlock(content, password: password).0
+        let converted = try NoteProtection.convert(snapshot.notes[i], in: root, cipher: cipher, encrypting: encrypting)
+        snapshot.notes[i].content = converted
+        loadedSnapshot = snapshot
+        noteSession = nil
+        inactiveNoteKeys.removeValue(forKey: id)
+        imagePreview?.orderOut(nil); imagePreview = nil
+        NotificationCenter.default.post(name: RecoveryBrowser.protectionChanged, object: root)
+        return converted
+    }
+
     private func queueSave(_ data: Data, revision: Int, force: Bool) {
         guard revision > lastSavedRevision else {
             if force { reportSaveResult(true, error: nil, revision: revision) }
@@ -1188,7 +1303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         case "import-image":
             guard let noteID = body["noteID"] as? String, attachmentStorageIsAvailable(for: noteID),
                   let data = body["data"] as? String, let name = body["name"] as? String,
-                  let attachment = try? NoteAttachments.importImage(data, named: name, noteID: noteID, in: root) else {
+                  let attachment = try? NoteAttachments.importImage(data, named: name, noteID: noteID, in: root, cipher: attachmentCipher(noteID)) else {
                 replyHandler(nil, L("attachment.importFailed")); return
             }
             replyHandler(attachment.message, nil)
@@ -1201,22 +1316,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             guard let path = body["path"] as? String else {
                 replyHandler(nil, L("attachment.openFailed")); return
             }
-            DispatchQueue.global(qos: .userInitiated).async {
-                let preview = (try? NoteAttachments.file(path, in: root)).flatMap(NoteAttachments.hoverThumbnail)
-                DispatchQueue.main.async { replyHandler(preview, preview == nil ? L("attachment.openFailed") : nil) }
-            }
+            do {
+                let url = try NoteAttachments.file(path, in: root)
+                let data = try decryptedAttachment(url, path: path), owner = noteSession?.id
+                DispatchQueue.global(qos: .userInitiated).async {
+                    let preview = NoteAttachments.hoverThumbnail(url, decrypted: data)
+                    DispatchQueue.main.async {
+                        guard data == nil || (!self.lockingNotes && self.noteSession?.id == owner) else { replyHandler(nil, L("attachment.openFailed")); return }
+                        replyHandler(preview, preview == nil ? L("attachment.openFailed") : nil)
+                    }
+                }
+            } catch { replyHandler(nil, L("attachment.openFailed")) }
         case "open":
             guard let path = body["path"] as? String, let image = body["image"] as? Bool,
                   let url = try? NoteAttachments.file(path, in: root) else {
                 replyHandler(nil, L("attachment.openFailed")); return
             }
+            let decrypted: Data?
+            do { decrypted = try decryptedAttachment(url, path: path) }
+            catch { replyHandler(nil, L("attachment.openFailed")); return }
             if image {
                 guard let screen = window.screen ?? NSScreen.main,
-                      let preview = NoteAttachments.preview(url) else {
+                      let preview = NoteAttachments.preview(url, decrypted: decrypted) else {
                     replyHandler(nil, L("attachment.openFailed")); return
                 }
                 showImagePreview(preview, name: body["name"] as? String ?? url.lastPathComponent, screen: screen)
             } else {
+                if decrypted != nil {
+                    guard attachmentPicker == nil else { replyHandler(nil, L("attachment.openFailed")); return }
+                    let panel = NSSavePanel()
+                    attachmentPicker = panel
+                    panel.title = L("protection.exportAttachment")
+                    panel.nameFieldStringValue = (body["name"] as? String).map { ($0 as NSString).lastPathComponent } ?? url.lastPathComponent
+                    panel.beginSheetModal(for: window) { result in
+                        self.attachmentPicker = nil
+                        guard result == .OK, let target = panel.url else { replyHandler(true, nil); return }
+                        do {
+                            guard let data = try self.decryptedAttachment(url, path: path) else { throw NoteStorageError.invalidSnapshot }
+                            try data.write(to: target, options: .atomic)
+                            replyHandler(true, nil)
+                        } catch { replyHandler(nil, L("attachment.openFailed")) }
+                    }
+                    return
+                }
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             }
             replyHandler(true, nil)
@@ -1224,6 +1366,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             replyHandler(nil, L("attachment.importFailed"))
         }
     }
+    private func attachmentCipher(_ id: String) throws -> NoteCipher? {
+        let snapshot = pendingSave.flatMap { try? NoteFiles.decode($0.data) } ?? loadedSnapshot
+        if let session = noteSession, session.id == id {
+            guard !lockingNotes else { throw NoteStorageError.invalidSnapshot }
+            return session.cipher
+        }
+        if snapshot?.notes.first(where: { $0.id == id })?.content.hasPrefix(NoteCipher.prefix) == true { throw NoteStorageError.invalidSnapshot }
+        return nil
+    }
+
+    private func decryptedAttachment(_ url: URL, path: String) throws -> Data? {
+        guard try NoteAttachments.isEncrypted(url) else { return nil }
+        guard !lockingNotes, let session = noteSession, path.hasPrefix(NoteFiles.noteKey(session.id) + "/") else { throw NoteStorageError.invalidSnapshot }
+        return try session.cipher.openAttachment(Data(contentsOf: url, options: .mappedIfSafe))
+    }
+
     private func attachmentStorageIsAvailable(for noteID: String) -> Bool {
         guard !noteID.isEmpty, !requireExistingStorage || FileManager.default.fileExists(atPath: storageURL.path) else { return false }
         let pending = pendingSave.flatMap { try? NoteFiles.decode($0.data) }
@@ -1246,7 +1404,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     reply(nil, L("attachment.importFailed")); return
                 }
                 for url in panel.urls {
-                    if let attachment = try? NoteAttachments.importFile(url, noteID: noteID, in: root) { items.append(attachment.message) }
+                    if let attachment = try? NoteAttachments.importFile(url, noteID: noteID, in: root, cipher: attachmentCipher(noteID)) { items.append(attachment.message) }
                     else { failed = true }
                 }
             }

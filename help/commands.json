@@ -10,6 +10,10 @@
       "title": "note.notes",
       "rows": [
         {"id": "new-note", "keyword": "new note", "labels": ["note.new"]},
+        {"id": "encrypt-note", "keyword": "set note password", "labels": ["protection.encrypt"]},
+        {"id": "unlock-note", "keyword": "unlock protected note", "labels": ["protection.unlock"]},
+        {"id": "lock-note", "keyword": "manual relock note", "labels": ["protection.lock"]},
+        {"id": "decrypt-note", "keyword": "decrypt remove password", "labels": ["protection.decrypt"]},
         {"id": "find-note", "keyword": "search note", "labels": ["palette.searchNotes"]},
         {"id": "list-attachments", "keyword": "list note attachments", "labels": ["attachment.list"]},
         {"id": "previous-note", "keyword": "previous note", "labels": ["note.previous"]},

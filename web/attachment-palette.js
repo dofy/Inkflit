@@ -1,4 +1,4 @@
-import { app, $ } from './app.js';
+import { app, $, focusNoteInput } from './app.js';
 import { attachmentIcon, hasAttachments, noteAttachments, openAttachment } from './attachments.js';
 import { t } from './i18n.js';
 import { createPalette } from './palette.js';
@@ -23,7 +23,7 @@ export function initAttachmentPalette() {
     },
     empty: () => t('attachment.noMatch'),
     choose: openAttachment,
-    closed: () => app.editor?.focus()
+    closed: focusNoteInput
   });
 }
 

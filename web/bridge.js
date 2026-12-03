@@ -1,11 +1,12 @@
+import { refreshProtectionLanguage } from './protected-note-view.js';
 import { t, setLanguage, lang } from './i18n.js';
-import { app, $, newNote, resolveNativeRequest, windowPinModes } from './app.js';
+import { app, $, focusNoteInput, newNote, resolveNativeRequest, windowPinModes } from './app.js';
 import { saveResult, snapshotForFlush } from './persistence.js';
-import { loadNoteSnapshot, setVimEnabled, refreshBlockResults, prepareToHide } from './editor-view.js';
+import { loadNoteSnapshot, setVimEnabled, refreshBlockResults, prepareToHide, lockNotesForBlur } from './editor-view.js';
 import { applyToolbarLanguage, updateWindowPinButton } from './toolbar.js';
 import { addGuideNotes, createNote, select } from './notes.js';
 import { updateDeleteNotices } from './delete-notices.js';
-import { activePalette, applyPaletteLanguage, commandPalette, openCommands, openSearch, setCommandHistory, setCommandState } from './palettes.js';
+import { activePalette, applyPaletteLanguage, commandPalette, openCommands, openSearch, restoreLockedNoteFocus, setCommandHistory, setCommandState } from './palettes.js';
 import { notesOperation } from './automation.js';
 import { setUserSnippets, setSnippetPreferences, settingsSnippetControls, settingsSnippetPlaceholders } from './snippet-completion.js';
 import { closeBlockMenu } from './block-menu.js';
@@ -24,7 +25,7 @@ const decodeBase64 = value => new TextDecoder('utf-8', { fatal: true }).decode(U
 
 function applyLanguage(value) {
   setLanguage(value); document.documentElement.lang = lang();
-  applyToolbarLanguage();
+  applyToolbarLanguage(); refreshProtectionLanguage();
   $('block-menu').setAttribute('aria-label', t('block.menuLabel')); $('language-menu').setAttribute('aria-label', t('editor.codeLanguage'));
   applyPaletteLanguage();
   document.querySelectorAll('.task-checkbox').forEach(box => box.setAttribute('aria-label', t(box.getAttribute('aria-checked') === 'true' ? 'editor.markIncomplete' : 'editor.markComplete')));
@@ -91,8 +92,10 @@ export function installBridge() {
       return addGuideNotes(contents);
     },
     // Window and panels
-    focusEditor: () => { app.editor?.focus(); },
+    focusEditor: () => { if (!activePalette()) focusNoteInput(); },
+    restoreLockedNoteFocus,
     prepareToHide,
+    lockNotesForBlur,
     setWindowPinMode: mode => {
       if (!windowPinModes.includes(mode)) return;
       app.windowPinMode = mode;

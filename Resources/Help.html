@@ -144,6 +144,7 @@
 
 <section id="notes">
   <h2>Notes</h2>
+  <p>Choose <b>Encrypt Note</b> in the command palette (⌘⇧P) and confirm a password to protect the text, imported attachments and saved versions in this storage folder. Enter the password on the locked page to edit. Unlocked notes stay open as you turn pages. Hiding the note window or moving focus to another window locks all of them, even when the note window is pinned. Click the open padlock beside the page counter to lock just the current note. <b>Remove Note Encryption</b> asks for the password before returning the note and attachments to ordinary storage. The password cannot be reset.</p>
   <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>. New notes from the toolbar or keyboard go at the end.</p>
   <ul>
     <li><b>New note:</b> <kbd>⌘N</kbd> or the <b>+</b> button.</li>
@@ -187,6 +188,10 @@
   <table class="command-keywords"><thead><tr><th scope="col">Type in the command palette</th><th scope="col">Command</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">Notes</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>New note</td></tr>
+<tr data-command="encrypt-note"><td><code>set note password</code></td><td>Encrypt Note</td></tr>
+<tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>Unlock Note</td></tr>
+<tr data-command="lock-note"><td><code>manual relock note</code></td><td>Lock Note</td></tr>
+<tr data-command="decrypt-note"><td><code>decrypt remove password</code></td><td>Remove Note Encryption</td></tr>
 <tr data-command="find-note"><td><code>search note</code></td><td>Search Notes</td></tr>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>Note Attachments</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>Previous note</td></tr>
@@ -372,7 +377,7 @@
       <tr><td>Math</td><td>End a line with <code>=</code> to calculate, with variables, functions, units and currencies. See <a href="#math">Math</a>.</td></tr>
       <tr><td>Sum / Average</td><td>Adds up or averages the numbers in the block, without evaluating expressions.<br>Only standalone numbers count: <code>1.2.3.4</code>, IP addresses, dates such as <code>2026-11-19</code>, times such as <code>14:05</code>, and numbering at the start of a line such as <code>1.</code> or <code>1.2.</code> do not.</td></tr>
       <tr><td>Count</td><td>Counts items, words and characters.</td></tr>
-      <tr><td>Environment variables</td><td>Write <code>KEY: value</code> or <code>KEY = value</code>. Click the asterisks to reveal a value. Uppercase letters, lowercase letters, digits and symbols each have their own color. In Vim, Insert shows the current row’s value. Normal protects hidden values from edits and allows whole-line deletion with <kbd>dd</kbd>. Copy the key, value or original line using its buttons. Copy Value removes one matching pair of outer quotes and preserves the text inside verbatim. With no selection, <kbd>⌘C</kbd> copies all entries. Notes and backups store the values as plain text.</td></tr>
+      <tr><td>Environment variables</td><td>Write <code>KEY: value</code> or <code>KEY = value</code>. Click the asterisks to reveal a value. Uppercase letters, lowercase letters, digits and symbols each have their own color. In Vim, Insert shows the current row’s value. Normal protects hidden values from edits and allows whole-line deletion with <kbd>dd</kbd>. Copy the key, value or original line using its buttons. Copy Value removes one matching pair of outer quotes and preserves the text inside verbatim. With no selection, <kbd>⌘C</kbd> copies all entries. Unencrypted notes store the values as plain text.</td></tr>
       <tr><td>Code</td><td>Highlights code by language. See <a href="#code">Code</a>.</td></tr>
     </tbody>
   </table>
@@ -752,6 +757,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 
 <section id="notes">
   <h2>笔记</h2>
+  <p>在命令面板（⌘⇧P）选择<b>加密笔记</b>并确认密码，即可保护当前存储目录中的正文、导入的附件和历史版本。在锁定页输入密码即可编辑。翻页时会保留已解锁的笔记。收起笔记窗口或将焦点切到其他窗口时，所有笔记都会重新锁定，钉住的窗口也一样。点击翻页旁的开锁图标可单独锁定当前笔记。选择<b>解除笔记加密</b>并再次输入密码，可将正文和附件恢复为普通存储。密码遗失后无法重置。</p>
   <p>笔记像本子的书页一样依次排列。工具栏显示当前位置，例如 <code>2 / 5</code>。用工具栏或快捷键新建的笔记会加在最后。</p>
   <ul>
     <li><b>新建：</b><kbd>⌘N</kbd>，或工具栏上的 <b>+</b>。</li>
@@ -795,6 +801,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <table class="command-keywords"><thead><tr><th scope="col">输入关键词</th><th scope="col">对应指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">笔记</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新建笔记</td></tr>
+<tr data-command="encrypt-note"><td><code>set note password</code></td><td>加密笔记</td></tr>
+<tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>解锁笔记</td></tr>
+<tr data-command="lock-note"><td><code>manual relock note</code></td><td>锁定笔记</td></tr>
+<tr data-command="decrypt-note"><td><code>decrypt remove password</code></td><td>解除笔记加密</td></tr>
 <tr data-command="find-note"><td><code>search note</code></td><td>搜索笔记</td></tr>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>查看笔记附件</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>上一条笔记</td></tr>
@@ -980,7 +990,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>计算</td><td>在行尾输入 <code>=</code> 得出结果，支持变量、函数、单位和货币，见<a href="#math">计算</a>。</td></tr>
       <tr><td>求和 / 平均值</td><td>对块里的数字求和或求平均，不计算表达式。<br>只算独立的数字：<code>1.2.3.4</code>、IP、日期 <code>2026-11-19</code>、时间 <code>14:05</code> 不算；行首的编号 <code>1.</code>、<code>1.2.</code> 也不算。</td></tr>
       <tr><td>计数</td><td>统计项目数、词数和字符数。</td></tr>
-      <tr><td>环境变量</td><td>每行写 <code>KEY: value</code> 或 <code>KEY = value</code>。点击星号可查看值，值中的大写字母、小写字母、数字和符号用四种颜色区分。Vim 插入模式会自动显示当前行的值。在普通模式下，隐藏的值受编辑保护，仍可用 <kbd>dd</kbd> 删除整行。行内按钮可复制键、值或原始整行。「复制值」会去掉完整包住值的一层单引号或双引号，引号内的字符原样复制。无选区时按 <kbd>⌘C</kbd> 可复制全部条目。笔记和备份以明文保存这些值。</td></tr>
+      <tr><td>环境变量</td><td>每行写 <code>KEY: value</code> 或 <code>KEY = value</code>。点击星号可查看值，值中的大写字母、小写字母、数字和符号用四种颜色区分。Vim 插入模式会自动显示当前行的值。在普通模式下，隐藏的值受编辑保护，仍可用 <kbd>dd</kbd> 删除整行。行内按钮可复制键、值或原始整行。「复制值」会去掉完整包住值的一层单引号或双引号，引号内的字符原样复制。无选区时按 <kbd>⌘C</kbd> 可复制全部条目。未加密的笔记以明文保存这些值。</td></tr>
       <tr><td>代码</td><td>按语言高亮代码，见<a href="#code">代码</a>。</td></tr>
     </tbody>
   </table>
@@ -1360,6 +1370,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 
 <section id="notes">
   <h2>筆記</h2>
+  <p>在命令面板（⌘⇧P）選擇<b>加密筆記</b>並確認密碼，即可保護目前儲存位置的內文、匯入的附件與歷史版本。在鎖定頁輸入密碼即可編輯。翻頁時會保留已解鎖的筆記。收起筆記視窗或將焦點切到其他視窗時，所有筆記都會重新鎖定，釘選的視窗也一樣。按一下翻頁旁的開鎖圖示可單獨鎖定目前的筆記。選擇<b>解除筆記加密</b>並再次輸入密碼，即可恢復一般儲存。遺失密碼後無法重設。</p>
   <p>筆記像筆記本的書頁一樣依序排列。工具列顯示目前位置，例如 <code>2 / 5</code>。用工具列或快捷鍵新增的筆記會加在最後。</p>
   <ul>
     <li><b>新增：</b><kbd>⌘N</kbd>，或工具列上的 <b>+</b>。</li>
@@ -1403,6 +1414,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <table class="command-keywords"><thead><tr><th scope="col">輸入關鍵詞</th><th scope="col">對應指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">筆記</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新增筆記</td></tr>
+<tr data-command="encrypt-note"><td><code>set note password</code></td><td>加密筆記</td></tr>
+<tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>解鎖筆記</td></tr>
+<tr data-command="lock-note"><td><code>manual relock note</code></td><td>鎖定筆記</td></tr>
+<tr data-command="decrypt-note"><td><code>decrypt remove password</code></td><td>解除筆記加密</td></tr>
 <tr data-command="find-note"><td><code>search note</code></td><td>搜尋筆記</td></tr>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>查看筆記附件</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>上一則筆記</td></tr>
@@ -1588,7 +1603,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>計算</td><td>在行尾輸入 <code>=</code> 得出結果，支援變數、函式、單位和貨幣，見<a href="#math">計算</a>。</td></tr>
       <tr><td>加總 / 平均值</td><td>對區塊裡的數字加總或求平均，不計算運算式。<br>只算獨立的數字：<code>1.2.3.4</code>、IP、日期 <code>2026-11-19</code>、時間 <code>14:05</code> 不算；行首的編號 <code>1.</code>、<code>1.2.</code> 也不算。</td></tr>
       <tr><td>計數</td><td>統計項目數、字數和字元數。</td></tr>
-      <tr><td>環境變數</td><td>每行輸入 <code>KEY: value</code> 或 <code>KEY = value</code>。點一下星號即可查看值，值中的大寫字母、小寫字母、數字和符號以四種顏色區分。Vim 插入模式會自動顯示目前行的值。在一般模式下，隱藏的值受到編輯保護，仍可用 <kbd>dd</kbd> 刪除整行。行內按鈕可複製鍵、值或原始整行。「複製值」會移除完整包住值的一層單引號或雙引號，並原樣複製引號內的字元。沒有選取文字時，按 <kbd>⌘C</kbd> 可複製所有項目。筆記與備份以明文儲存這些值。</td></tr>
+      <tr><td>環境變數</td><td>每行輸入 <code>KEY: value</code> 或 <code>KEY = value</code>。點一下星號即可查看值，值中的大寫字母、小寫字母、數字和符號以四種顏色區分。Vim 插入模式會自動顯示目前行的值。在一般模式下，隱藏的值受到編輯保護，仍可用 <kbd>dd</kbd> 刪除整行。行內按鈕可複製鍵、值或原始整行。「複製值」會移除完整包住值的一層單引號或雙引號，並原樣複製引號內的字元。沒有選取文字時，按 <kbd>⌘C</kbd> 可複製所有項目。未加密的筆記會以明文儲存這些值。</td></tr>
       <tr><td>程式碼</td><td>依語言突顯程式碼，見<a href="#code">程式碼</a>。</td></tr>
     </tbody>
   </table>
@@ -1968,6 +1983,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 
 <section id="notes">
   <h2>ノート</h2>
+  <p>コマンドパレット（⌘⇧P）で<b>ノートを暗号化</b>を選び、パスワードを2回入力します。現在の保存先にある本文、取り込んだ添付ファイル、保存済みの版が保護されます。ロック画面でパスワードを入力すると編集できます。ページを移動してもロック解除は有効です。ノートのウインドウを隠すか、別のウインドウにフォーカスを移すと、解除したすべてのノートが再びロックされます。ウインドウを固定している場合も同様です。ページ番号の横の開いた鍵をクリックすると、現在のノートだけをロックできます。<b>ノートの暗号化を解除</b>でパスワードを入力すると通常の保存に戻ります。パスワードは再設定できません。</p>
   <p>ノートはノートブックのページのように並びます。ツールバーに現在の位置（<code>2 / 5</code> など）が表示されます。ツールバーやショートカットで作成したノートは末尾に追加されます。</p>
   <ul>
     <li><b>新規作成：</b><kbd>⌘N</kbd>、またはツールバーの <b>+</b>。</li>
@@ -2011,6 +2027,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <table class="command-keywords"><thead><tr><th scope="col">入力するキーワード</th><th scope="col">コマンド</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">ノート</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新規ノート</td></tr>
+<tr data-command="encrypt-note"><td><code>set note password</code></td><td>ノートを暗号化</td></tr>
+<tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>ノートのロックを解除</td></tr>
+<tr data-command="lock-note"><td><code>manual relock note</code></td><td>ノートをロック</td></tr>
+<tr data-command="decrypt-note"><td><code>decrypt remove password</code></td><td>ノートの暗号化を解除</td></tr>
 <tr data-command="find-note"><td><code>search note</code></td><td>ノートを検索</td></tr>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>ノートの添付ファイル</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>前のノート</td></tr>
@@ -2196,7 +2216,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>計算</td><td>行末に <code>=</code> を入力すると計算します。変数、関数、単位、通貨に対応します。<a href="#math">計算</a>を参照。</td></tr>
       <tr><td>合計 / 平均</td><td>ブロック内の数値を合計または平均します。式は計算しません。<br>独立した数値だけが対象です：<code>1.2.3.4</code>、IP アドレス、日付 <code>2026-11-19</code>、時刻 <code>14:05</code>、行頭の番号 <code>1.</code>・<code>1.2.</code> は数えません。</td></tr>
       <tr><td>カウント</td><td>項目数、単語数、文字数を数えます。</td></tr>
-      <tr><td>環境変数</td><td>各行に <code>KEY: value</code> または <code>KEY = value</code> を入力します。アスタリスクをクリックすると値が表示され、大文字・小文字・数字・記号が色分けされます。Vim の挿入モードでは現在行の値が自動で表示されます。ノーマルモードでは非表示の値が編集から保護され、<kbd>dd</kbd> で行ごと削除できます。行内のボタンでキー、値、元の行をコピーできます。「値をコピー」は、値全体を囲む一組のシングルクォートまたはダブルクォートを外し、中の文字をそのままコピーします。選択範囲がないときは <kbd>⌘C</kbd> ですべての項目をコピーします。ノートとバックアップには値が平文で保存されます。</td></tr>
+      <tr><td>環境変数</td><td>各行に <code>KEY: value</code> または <code>KEY = value</code> を入力します。アスタリスクをクリックすると値が表示され、大文字・小文字・数字・記号が色分けされます。Vim の挿入モードでは現在行の値が自動で表示されます。ノーマルモードでは非表示の値が編集から保護され、<kbd>dd</kbd> で行ごと削除できます。行内のボタンでキー、値、元の行をコピーできます。「値をコピー」は、値全体を囲む一組のシングルクォートまたはダブルクォートを外し、中の文字をそのままコピーします。選択範囲がないときは <kbd>⌘C</kbd> ですべての項目をコピーします。暗号化していないノートには値が平文で保存されます。</td></tr>
       <tr><td>コード</td><td>言語ごとにコードを色分けします。<a href="#code">コード</a>を参照してください。</td></tr>
     </tbody>
   </table>

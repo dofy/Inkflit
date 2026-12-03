@@ -1,3 +1,4 @@
+import { isProtected } from './note-protection.js';
 import { Transaction } from '@codemirror/state';
 import { app, newNote, updateCachedEditor } from './app.js';
 import { deferAutoSave, persistNow } from './persistence.js';
@@ -10,11 +11,14 @@ import { isChecklistItem, taskMarker } from './tasks.js';
 import { noteFormatTransaction, previewNoteFormat } from './note-format.js';
 
 function metadata(note, index) {
-  return { id: note.id, index, ...(note.created ? { created: note.created } : {}), updated: note.updated };
+  return { id: note.id, index, ...(isProtected(note.content) && { encrypted: true }), ...(note.created ? { created: note.created } : {}), updated: note.updated };
 }
 
 const formatPreviews = new Map();
 const maxFormatPreviews = 16;
+export function forgetFormatPreviews(note) {
+  for (const [id, preview] of formatPreviews) if (preview.note === note) formatPreviews.delete(id);
+}
 
 async function previewFormatting(state, note) {
   const before = note.content;
@@ -58,7 +62,7 @@ async function applyFormatting(state, note, previewID) {
 function listNotes(notes, { limit, cursor, include_content: includeContent }) {
   // Keep the original unpaginated response for existing clients and URL callbacks.
   if (limit === undefined && cursor === undefined && includeContent === undefined) {
-    return { notes: notes.map((note, index) => ({ ...metadata(note, index + 1), content: note.content })) };
+    return { notes: notes.map((note, index) => ({ ...metadata(note, index + 1), ...(!isProtected(note.content) && { content: note.content }) })) };
   }
   const pageSize = limit === undefined ? 50 : limit;
   if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) throw new Error('limit must be an integer from 1 to 100');
@@ -69,6 +73,7 @@ function listNotes(notes, { limit, cursor, include_content: includeContent }) {
   const start = after + 1;
   const page = notes.slice(start, start + pageSize).map((note, offset) => {
     const header = metadata(note, start + offset + 1);
+    if (header.encrypted) return header;
     if (includeContent !== false) return { ...header, content: note.content };
     const preview = notePreview(note.content).trim();
     const characters = Array.from(preview.slice(0, 321));
@@ -122,6 +127,10 @@ export async function notesOperation(request) {
     if (required) throw new Error('A note id or 1-based index is required');
     return null;
   };
+  if (!['list', 'search', 'create'].includes(action)) {
+    const target = action === 'current' ? state.notes.find(n => n.id === state.selected) : resolveNote(false);
+    if (target && isProtected(target.content)) throw new Error('Password-protected note');
+  }
   const header = note => metadata(note, state.notes.indexOf(note) + 1);
   const describe = note => ({ ...header(note), content: note.content });
 

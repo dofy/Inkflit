@@ -67,6 +67,7 @@ struct RecoveryEntry {
     // Recovery reads Markdown directly, before an editor exists. Follow the same
     // page, feature block and Markdown fence boundaries as the editor.
     static func maskEnvironmentValues(_ content: String) -> String {
+        if content.hasPrefix(NoteCipher.prefix) { return L("protection.locked") }
         guard content.range(of: "env", options: .caseInsensitive) != nil else { return content }
         var lines = content.components(separatedBy: "\n")
         let header = lines[0].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -174,6 +175,7 @@ struct RecoveryPreview {
 }
 
 final class RecoveryBrowser: NSWindowController, NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate, NSSearchFieldDelegate {
+    static let protectionChanged = Notification.Name("InkflitNoteProtectionChanged")
     var onClose: (() -> Void)?
     private let root: URL
     private let noteKey: String?
@@ -210,6 +212,7 @@ final class RecoveryBrowser: NSWindowController, NSWindowDelegate, NSTableViewDa
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 516),
                             styleMask: standalone ? [.titled, .closable] : [.titled], backing: .buffered, defer: false)
         super.init(window: panel)
+        NotificationCenter.default.addObserver(self, selector: #selector(protectionChanged(_:)), name: Self.protectionChanged, object: nil)
         panel.title = L("recovery.title")
         if standalone {
             panel.delegate = self
@@ -301,6 +304,10 @@ final class RecoveryBrowser: NSWindowController, NSWindowDelegate, NSTableViewDa
         }
         body.heightAnchor.constraint(greaterThanOrEqualToConstant: 340).isActive = true
         panel.initialFirstResponder = search
+    }
+
+    @objc private func protectionChanged(_ notification: Notification) {
+        if let directory = notification.object as? URL, directory.resolvingSymlinksInPath().standardizedFileURL == root { loadList() }
     }
 
     @objc private func changeSource() { loadList() }
