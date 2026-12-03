@@ -60,6 +60,7 @@
       "title": "settings.title",
       "rows": [
         {"id": "settings", "keyword": "preferences", "labels": ["palette.openSettings"]},
+        {"id": "mcp-settings", "keyword": "mcp", "labels": ["mcp.openSettings"]},
         {"id": "toggle-vim", "keyword": "toggle vim", "labels": ["palette.enableVim", "palette.disableVim"]},
         {"id": "vim-double-escape", "keyword": "vim double esc", "labels": ["settings.vimDoubleEscape"]},
         {"id": "record-shortcut", "keyword": "record shortcut", "labels": ["palette.recordShortcut"]},

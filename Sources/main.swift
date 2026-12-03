@@ -1447,6 +1447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let value = body["value"] as? String ?? ""
             switch action {
             case "settings": showSettings()
+            case "mcp-settings": withSettings(.mcp) { _ in }
             case "hide-window":
                 if let settings = openSettings { bringSettingsForward(settings) }
                 else { hideWindow(automatically: true) }

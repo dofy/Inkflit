@@ -1091,6 +1091,48 @@
     "zh-Hant": "重新產生引導筆記",
     "ja": "ガイドノートを再作成"
   },
+  "mcp.openSettings": {
+    "en": "MCP Connection Settings",
+    "zh-Hans": "MCP 连接设置",
+    "zh-Hant": "MCP 連線設定",
+    "ja": "MCP 接続設定"
+  },
+  "mcp.connection": {
+    "en": "Local stdio connection",
+    "zh-Hans": "本机 stdio 连接",
+    "zh-Hant": "本機 stdio 連線",
+    "ja": "ローカル stdio 接続"
+  },
+  "mcp.connectionDetail": {
+    "en": "Run the command in Terminal or add the JSON to your MCP client’s configuration, then restart the client.",
+    "zh-Hans": "在终端运行命令，或将 JSON 加入 MCP 客户端配置，然后重启客户端。",
+    "zh-Hant": "在終端機執行指令，或將 JSON 加入 MCP 用戶端設定，然後重新啟動用戶端。",
+    "ja": "ターミナルでコマンドを実行するか、MCP クライアントの設定に JSON を追加し、クライアントを再起動します。"
+  },
+  "mcp.client": {
+    "en": "Configuration format",
+    "zh-Hans": "配置格式",
+    "zh-Hant": "設定格式",
+    "ja": "設定形式"
+  },
+  "mcp.copy": {
+    "en": "Copy connection configuration",
+    "zh-Hans": "复制连接配置",
+    "zh-Hant": "複製連線設定",
+    "ja": "接続設定をコピー"
+  },
+  "mcp.tools": {
+    "en": "Available tools (%d)",
+    "zh-Hans": "可用工具（%d）",
+    "zh-Hant": "可用工具（%d）",
+    "ja": "利用可能なツール（%d）"
+  },
+  "mcp.toolsDetail": {
+    "en": "Read, search, edit, analyze, and format notes. Encrypted notes expose only metadata.",
+    "zh-Hans": "支持读取、搜索、编辑、分析和格式化笔记。加密笔记仅提供元数据。",
+    "zh-Hant": "支援讀取、搜尋、編輯、分析及格式化筆記。加密筆記僅提供中繼資料。",
+    "ja": "ノートの閲覧、検索、編集、分析、整形ができます。暗号化したノートではメタデータのみ取得できます。"
+  },
   "settings.data": {
     "en": "Data",
     "zh-Hans": "数据",

@@ -129,7 +129,7 @@ Markdown のチェックボックス（`[ ]`、`[x]`、`- [ ]`）はエディタ
 
 上部の検索ボタン、`⌘⇧F`、またはメニューバーの「ノートを検索」で現在の全ノートを検索できます。矢印キーで選択、Return で開き、Esc で閉じます。バックアップとゴミ箱は検索対象外です。
 
-Inkflit はローカルの stdio MCP サーバーを提供します。Codex では次を実行します。
+**設定 → MCP** で利用可能なツールを確認し、現在のインストール先に合わせた stdio 接続設定をコピーできます。Inkflit が「アプリケーション」にある場合、Codex では次のコマンドを実行します。
 
 ```sh
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp

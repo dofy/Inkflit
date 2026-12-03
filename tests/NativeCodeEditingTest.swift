@@ -980,9 +980,9 @@ final class NativeCodeEditingTest {
         key(53,"\u{1b}"); key(53,"\u{1b}")
         app.showSettings()
         guard let settings = app.settingsController else { fail("settings missing") }
-        guard settings.testTabCount() == 6 else { fail("settings should have six tabs") }
+        guard settings.testTabCount() == SettingsController.Tab.allCases.count else { fail("settings tabs are missing") }
         if let directory = ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_CAPTURE_DIR"], !directory.isEmpty {
-            for tab in [SettingsController.Tab.general, .appearance, .edit, .snippets, .data] {
+            for tab in [SettingsController.Tab.general, .appearance, .edit, .snippets, .data, .mcp] {
                 settings.select(tab); settings.window?.contentView?.layoutSubtreeIfNeeded(); settings.window?.displayIfNeeded()
                 RunLoop.current.run(until: Date().addingTimeInterval(0.3))
                 // screencapture draws the real window, text and controls included.
@@ -1841,9 +1841,51 @@ final class NativeCodeEditingTest {
               && !document.getElementById('command-toast').textContent
             """) { [self] in
             print("PASS command history keeps the last two distinct commands at the top")
-            app.restoreInputSource(); exit(0)
+            if ProcessInfo.processInfo.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
+                chooseTestCommand("mcp") { [self] in
+                    later { [self] in
+                        guard let settings = app.settingsController, settings.window?.isVisible == true else { fail("MCP settings did not open") }
+                        do { try testMCPClientDetection(settings) } catch { fail("MCP client fixtures: \(error)") }
+                        print("PASS MCP menu tracks installed clients, preserves selection and copies working configurations")
+                        app.restoreInputSource(); exit(0)
+                    }
+                }
+            } else {
+                app.restoreInputSource(); exit(0)
+            }
         }
     }
+    private func testMCPClientDetection(_ settings: SettingsController) throws {
+        let files = FileManager.default
+        let home = files.temporaryDirectory.appendingPathComponent("Inkflit's MCP test \(UUID().uuidString)", isDirectory: true)
+        defer { try? files.removeItem(at: home) }
+        let bin = home.appendingPathComponent(".local/bin", isDirectory: true)
+        try files.createDirectory(at: bin, withIntermediateDirectories: true)
+        let dirs = InkflitMCP.Client.searchDirectories(environment: ["PATH": "/usr/bin:/bin"], home: home)
+        guard dirs.contains(where: { $0.path == bin.path }) else { fail("Finder launch missed the user bin directory") }
+        let codex = bin.appendingPathComponent("codex"), claude = bin.appendingPathComponent("claude")
+        let binary = home.appendingPathComponent("cli")
+        try Data().write(to: binary)
+        try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: binary.path)
+        try files.createSymbolicLink(at: claude, withDestinationURL: binary)
+        try files.createDirectory(at: codex, withIntermediateDirectories: false)
+        guard settings.testMCPSettings(in: bin, expected: [.json], selected: "JSON")
+        else { fail("Directories and non-executable files should leave only JSON") }
+        try files.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
+        guard settings.testMCPSettings(in: bin, expected: [.claudeCode(claude), .json], selected: "JSON")
+        else { fail("Claude Code installation should preserve the JSON selection") }
+        try files.removeItem(at: codex)
+        try files.copyItem(at: binary, to: codex)
+        guard settings.testMCPSettings(in: bin, expected: [.codex(codex), .claudeCode(claude), .json], selected: "Claude Code")
+        else { fail("Installing Codex should preserve the selected Claude Code client") }
+        try files.removeItem(at: binary)
+        guard settings.testMCPSettings(in: bin, expected: [.codex(codex), .json], selected: "Codex")
+        else { fail("Removed symlink targets must disappear from the menu") }
+        try files.removeItem(at: codex)
+        guard settings.testMCPSettings(in: bin, expected: [.json], selected: "JSON")
+        else { fail("Removing the selected client should fall back to JSON") }
+    }
+
     static func startDeleteNotices(_ app: AppDelegate) {
         running=NativeCodeEditingTest(app);app.showWindow()
         running?.focusNoteEditor { running?.testDeleteNotices() }

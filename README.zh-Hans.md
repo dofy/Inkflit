@@ -132,7 +132,7 @@ Vim 模式默认开启，可在「设置 → 编辑」关闭。关闭后可直�
 
 点击顶部搜索按钮、按 `⌘⇧F`，或从菜单栏选择“搜索笔记”，可搜索全部当前笔记；方向键选择，回车打开，Esc 关闭。搜索不包含备份和回收站。
 
-Inkflit 提供本机 stdio MCP 服务。Codex 可运行：
+打开 **设置 → MCP** 可查看可用工具，并复制适用于当前安装位置的 stdio 连接配置。以安装在「应用程序」目录下的 Inkflit 为例，Codex 可运行以下命令。
 
 ```sh
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp

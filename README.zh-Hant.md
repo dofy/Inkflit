@@ -133,7 +133,7 @@ Markdown 核取方塊（`[ ]`、`[x]`、`- [ ]`）可在編輯器點擊，原始
 
 點擊頂部搜尋按鈕、按 `⌘⇧F` 或從選單列選擇「搜尋筆記」，可搜尋所有目前筆記；方向鍵選擇，Return 開啟，Esc 關閉。搜尋不包含備份及回收站。
 
-Inkflit 提供本機 stdio MCP 服務。Codex 可執行：
+開啟 **設定 → MCP** 可查看可用工具，並複製適用於目前安裝位置的 stdio 連線設定。以安裝在「應用程式」目錄下的 Inkflit 為例，Codex 可執行以下指令。
 
 ```sh
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp

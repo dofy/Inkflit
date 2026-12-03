@@ -136,7 +136,7 @@ Paste a copied image with `⌘V`, or drag image files into the editor and drop t
 
 Use the search button, `⌘⇧F` or the menu bar's **Search Notes** item to search current notes. Use the arrow keys and Return to open a result; Esc closes the search. Backups and Trash are excluded.
 
-Inkflit provides a local MCP server over stdio. For Codex, run:
+Open **Settings → MCP** to see the available tools and copy the stdio connection configuration for your installation. For example, if Inkflit is in Applications, run this for Codex:
 
 ```sh
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp

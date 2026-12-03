@@ -185,6 +185,67 @@ struct AutomationNoteLink {
 }
 
 enum InkflitMCP {
+    enum Client: Equatable {
+        case codex(URL), claudeCode(URL), json
+
+        var title: String {
+            switch self {
+            case .codex: return "Codex"
+            case .claudeCode: return "Claude Code"
+            case .json: return "JSON"
+            }
+        }
+
+        static func searchDirectories(environment: [String: String] = ProcessInfo.processInfo.environment,
+                                      home: URL = FileManager.default.homeDirectoryForCurrentUser) -> [URL] {
+            var paths = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
+            // Finder-launched apps usually inherit only system paths.
+            paths += ["/opt/homebrew/bin", "/usr/local/bin"]
+            paths += [".local/bin", "bin", ".npm-global/bin", "Library/pnpm", ".volta/bin", ".bun/bin",
+                      ".claude/local", ".codex/packages/standalone/current/bin", ".fnm/aliases/default/bin",
+                      ".local/share/fnm/aliases/default/bin", "Library/Application Support/fnm/aliases/default/bin"]
+                .map { home.appendingPathComponent($0).path }
+            for key in ["PNPM_HOME", "NVM_BIN"] {
+                if let directory = environment[key] { paths.append(directory) }
+            }
+            let nvm = environment["NVM_DIR"] ?? home.appendingPathComponent(".nvm").path
+            let versions = URL(fileURLWithPath: nvm).appendingPathComponent("versions/node")
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: versions.path)) ?? []
+            paths += names.filter { $0.hasPrefix("v") }.sorted { $0.localizedStandardCompare($1) == .orderedDescending }
+                .map { versions.appendingPathComponent($0).appendingPathComponent("bin").path }
+            var seen = Set<String>()
+            return paths.filter { $0.hasPrefix("/") && seen.insert($0).inserted }.map { URL(fileURLWithPath: $0, isDirectory: true) }
+        }
+
+        static func installed(in directories: [URL], codexApp: URL? = nil) -> [Client] {
+            func find(_ name: String, in folders: [URL]) -> URL? {
+                folders.lazy.map { $0.appendingPathComponent(name) }.first { url in
+                    FileManager.default.isExecutableFile(atPath: url.path)
+                        && (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+                }
+            }
+            let bundled = codexApp.map { [$0.appendingPathComponent("Contents/Resources")] } ?? []
+            let codex = find("codex", in: directories + bundled).map(Client.codex)
+            let claude = find("claude", in: directories).map(Client.claudeCode)
+            return [codex, claude].compactMap { $0 } + [.json]
+        }
+
+        func configuration(executable: String) -> String {
+            func quote(_ path: String) -> String { "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'" }
+            switch self {
+            case .codex(let cli):
+                return "\(quote(cli.path)) mcp add inkflit -- \(quote(executable)) --mcp"
+            case .claudeCode(let cli):
+                return "\(quote(cli.path)) mcp add --transport stdio --scope user inkflit -- \(quote(executable)) --mcp"
+            case .json:
+                let server: [String: Any] = ["command": executable, "args": ["--mcp"]]
+                let data = try! JSONSerialization.data(withJSONObject: ["mcpServers": ["inkflit": server]],
+                                                       options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+                return String(decoding: data, as: UTF8.self)
+            }
+        }
+    }
+
     private struct Tool {
         let name: String
         let action: String
@@ -219,6 +280,8 @@ enum InkflitMCP {
                 tool("replace_note","replace","Replace a note's contents; omit index and ID to create a new note.",write,["content"]),
                 tool("delete_note","delete","Delete a note by index or ID; the previous content goes to Trash.",target)]
     }()
+    static var toolNames: [String] { tools.map(\.name) }
+
     static func run() {
         while let line=readLine() {
             guard let data=line.data(using:.utf8), let request=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else { emit(["jsonrpc":"2.0","id":NSNull(),"error":["code":-32700,"message":"Parse error"]]); continue }

@@ -143,6 +143,7 @@ const nativeCommands = [
   } },
   native('quit', 'app.quit', ['quit exit inkflit'], windowGroup, true),
   native('settings', 'palette.openSettings', ['settings preferences'], setting, true),
+  native('mcp-settings', 'mcp.openSettings', ['mcp server configuration stdio codex claude code json']),
   native('toggle-vim', () => app.vimEnabled ? 'palette.disableVim' : 'palette.enableVim', ['vim mode toggle']),
   native('record-shortcut', 'palette.recordShortcut', ['record change global keyboard shortcut']),
   native('clear-shortcut', 'settings.clearGlobalShortcut', ['clear remove global keyboard shortcut']),

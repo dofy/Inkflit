@@ -226,6 +226,7 @@
 <tr data-command="quit"><td><code>quit inkflit</code></td><td>Quit Inkflit</td></tr>
 <tr class="group"><td colspan="2">Settings</td></tr>
 <tr data-command="settings"><td><code>preferences</code></td><td>Open Settings</td></tr>
+<tr data-command="mcp-settings"><td><code>mcp</code></td><td>MCP Connection Settings</td></tr>
 <tr data-command="toggle-vim"><td><code>toggle vim</code></td><td>Enable Vim mode / Disable Vim mode</td></tr>
 <tr data-command="vim-double-escape"><td><code>vim double esc</code></td><td>Double Esc to hide</td></tr>
 <tr data-command="record-shortcut"><td><code>record shortcut</code></td><td>Record global shortcut</td></tr>
@@ -697,7 +698,7 @@ ans / 2 =
   <h2>Automation</h2>
   <p>Other apps and AI agents can read and edit notes through a local MCP server or <code>inkflit://</code> links. Both go through the running app, so saving and backups work as usual.</p>
   <h3>MCP</h3>
-  <p>Add Inkflit to your MCP client, then restart the client:</p>
+  <p>Open Settings → MCP to copy the command or JSON for your installation. Restart your MCP client after adding Inkflit.</p>
   <pre><code># Codex
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp
 
@@ -839,6 +840,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="quit"><td><code>quit inkflit</code></td><td>退出 Inkflit</td></tr>
 <tr class="group"><td colspan="2">设置</td></tr>
 <tr data-command="settings"><td><code>preferences</code></td><td>打开设置</td></tr>
+<tr data-command="mcp-settings"><td><code>mcp</code></td><td>MCP 连接设置</td></tr>
 <tr data-command="toggle-vim"><td><code>toggle vim</code></td><td>开启 Vim 模式 / 关闭 Vim 模式</td></tr>
 <tr data-command="vim-double-escape"><td><code>vim double esc</code></td><td>连按两次 Esc 收起窗口</td></tr>
 <tr data-command="record-shortcut"><td><code>record shortcut</code></td><td>录制全局快捷键</td></tr>
@@ -1310,7 +1312,7 @@ ans / 2 =
   <h2>自动化</h2>
   <p>其他应用和 AI 助手可以通过本机 MCP 服务或 <code>inkflit://</code> 链接读写笔记。两种方式都经过正在运行的 Inkflit，保存和备份照常进行。</p>
   <h3>MCP</h3>
-  <p>把 Inkflit 加进你的 MCP 客户端，然后重启客户端：</p>
+  <p>打开「设置 → MCP」，复制适用于当前安装位置的命令或 JSON 配置。添加 Inkflit 后，重启 MCP 客户端。</p>
   <pre><code># Codex
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp
 
@@ -1452,6 +1454,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="quit"><td><code>quit inkflit</code></td><td>結束 Inkflit</td></tr>
 <tr class="group"><td colspan="2">設定</td></tr>
 <tr data-command="settings"><td><code>preferences</code></td><td>開啟設定</td></tr>
+<tr data-command="mcp-settings"><td><code>mcp</code></td><td>MCP 連線設定</td></tr>
 <tr data-command="toggle-vim"><td><code>toggle vim</code></td><td>開啟 Vim 模式 / 關閉 Vim 模式</td></tr>
 <tr data-command="vim-double-escape"><td><code>vim double esc</code></td><td>連按兩次 Esc 收起視窗</td></tr>
 <tr data-command="record-shortcut"><td><code>record shortcut</code></td><td>錄製全域快捷鍵</td></tr>
@@ -1923,7 +1926,7 @@ ans / 2 =
   <h2>自動化</h2>
   <p>其他應用程式和 AI 助理可以透過本機 MCP 服務或 <code>inkflit://</code> 連結讀寫筆記。兩種方式都經過正在執行的 Inkflit，儲存和備份照常進行。</p>
   <h3>MCP</h3>
-  <p>把 Inkflit 加入你的 MCP 用戶端，然後重新啟動用戶端：</p>
+  <p>開啟「設定 → MCP」，複製適用於目前安裝位置的指令或 JSON 設定。加入 Inkflit 後，重新啟動 MCP 用戶端。</p>
   <pre><code># Codex
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp
 
@@ -2065,6 +2068,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="quit"><td><code>quit inkflit</code></td><td>Inkflit を終了</td></tr>
 <tr class="group"><td colspan="2">設定</td></tr>
 <tr data-command="settings"><td><code>preferences</code></td><td>設定を開く</td></tr>
+<tr data-command="mcp-settings"><td><code>mcp</code></td><td>MCP 接続設定</td></tr>
 <tr data-command="toggle-vim"><td><code>toggle vim</code></td><td>Vim モードをオンにする / Vim モードをオフにする</td></tr>
 <tr data-command="vim-double-escape"><td><code>vim double esc</code></td><td>Esc を 2 回押して隠す</td></tr>
 <tr data-command="record-shortcut"><td><code>record shortcut</code></td><td>グローバルショートカットを登録</td></tr>
@@ -2536,7 +2540,7 @@ ans / 2 =
   <h2>自動化</h2>
   <p>ほかのアプリや AI エージェントは、ローカルの MCP サーバーまたは <code>inkflit://</code> リンクでノートを読み書きできます。どちらも起動中の Inkflit を経由するので、保存とバックアップは通常どおり行われます。</p>
   <h3>MCP</h3>
-  <p>MCP クライアントに Inkflit を追加し、クライアントを再起動します。</p>
+  <p>「設定 → MCP」から現在のインストール先に合わせたコマンドまたは JSON をコピーできます。Inkflit を追加したら、MCP クライアントを再起動します。</p>
   <pre><code># Codex
 codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp
 

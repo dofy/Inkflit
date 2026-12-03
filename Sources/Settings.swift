@@ -280,6 +280,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let loginMessage = NSTextField(wrappingLabelWithString: L("settings.launchManually"))
     private let loginSettings = NSButton(title: L("settings.openSystemSettings"), target: nil, action: nil)
     private let storageMessage = NSTextField(wrappingLabelWithString: "")
+    private let mcpClient = NSPopUpButton(frame: .zero, pullsDown: false)
+    private var mcpClients: [InkflitMCP.Client] = []
+    private let mcpConfiguration = NSTextField(wrappingLabelWithString: "")
+    private let mcpCopy = NSButton()
+    private var mcpPasteboard = NSPasteboard.general
     private let backupMode = NSPopUpButton(frame: .zero, pullsDown: false)
     private let backupCount = NSTextField(string: String(NoteFiles.defaultBackupLimit))
     private let backupMessage = NSTextField(wrappingLabelWithString: L("settings.automaticBackupsHint"))
@@ -304,7 +309,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let snippetsEditor = SnippetsEditor()
     private var snippetsLoaded = false
     enum Tab: Int, CaseIterable {
-        case general, appearance, edit, snippets, data, about
+        case general, appearance, edit, snippets, data, mcp, about
 
         var item: SettingsSidebar.Item {
             switch self {
@@ -313,6 +318,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             case .edit: return .init(title: L("app.edit"), symbol: "square.and.pencil")
             case .snippets: return .init(title: L("settings.snippets"), symbol: "text.badge.plus")
             case .data: return .init(title: L("settings.data"), symbol: "externaldrive")
+            case .mcp: return .init(title: "MCP", symbol: "terminal")
             case .about: return .init(title: L("settings.about"), symbol: "info.circle")
             }
         }
@@ -686,6 +692,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                           group(L("settings.groupCodeEditing"), [indentSection, codeLineNumbers, relativeLineNumbers])])),
             (.snippets, page([group(nil, [snippetsSection]), snippetsEditor])),
             (.data, page([group(nil, [storageSection]), group(L("settings.groupRecovery"), [backupSection, historySection, trashSection, rebuildSection])])),
+            (.mcp, mcpPage()),
             (.about, aboutPage()),
         ]
         for (tab, content) in pages {
@@ -696,6 +703,72 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             tabs.addTabViewItem(item)
         }
         buildNavigation(in: window)
+    }
+
+    private func mcpPage() -> NSView {
+        mcpClient.setAccessibilityLabel(L("mcp.client"))
+        mcpClient.target = self
+        mcpClient.action = #selector(updateMCPConfiguration)
+        NotificationCenter.default.addObserver(self, selector: #selector(detectMCPClients),
+                                               name: NSPopUpButton.willPopUpNotification, object: mcpClient)
+        mcpCopy.bezelStyle = .rounded
+        mcpCopy.imagePosition = .imageOnly
+        mcpCopy.target = self
+        mcpCopy.action = #selector(copyMCPConfigurationPressed)
+        mcpCopy.setAccessibilityLabel(L("mcp.copy"))
+        let controls = NSStackView(views: [mcpClient, mcpCopy])
+        let connection = section(L("mcp.connection"), icon: "terminal", detail: L("mcp.connectionDetail"),
+                                 controls: controls, message: mcpConfiguration)
+        let names = InkflitMCP.toolNames
+        let toolList = NSTextField(wrappingLabelWithString: names.joined(separator: ", "))
+        let tools = section(String(format: L("mcp.tools"), names.count), icon: "wrench.and.screwdriver",
+                            detail: L("mcp.toolsDetail"), message: toolList)
+        for field in [mcpConfiguration, toolList] {
+            field.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
+            field.textColor = .labelColor
+            field.isSelectable = true
+        }
+        mcpConfiguration.lineBreakMode = .byCharWrapping
+        return page([group(nil, [connection]), group(nil, [tools])])
+    }
+
+    @objc private func detectMCPClients() {
+        let codexApp = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex")
+        setMCPClients(InkflitMCP.Client.installed(in: InkflitMCP.Client.searchDirectories(), codexApp: codexApp))
+    }
+
+    private func setMCPClients(_ clients: [InkflitMCP.Client]) {
+        guard clients != mcpClients else { return }
+        let previous = mcpClient.titleOfSelectedItem
+        mcpClients = clients
+        mcpClient.removeAllItems()
+        mcpClient.addItems(withTitles: clients.map(\.title))
+        if let previous {
+            mcpClient.selectItem(withTitle: mcpClient.item(withTitle: previous) == nil ? InkflitMCP.Client.json.title : previous)
+        }
+        updateMCPConfiguration()
+    }
+
+    @objc private func updateMCPConfiguration() {
+        let index = mcpClient.indexOfSelectedItem
+        guard mcpClients.indices.contains(index) else { return }
+        let client = mcpClients[index]
+        let path = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
+        mcpConfiguration.stringValue = client.configuration(executable: path)
+        mcpCopy.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)
+        mcpCopy.toolTip = L("mcp.copy")
+    }
+
+    @objc private func copyMCPConfigurationPressed() {
+        mcpPasteboard.clearContents()
+        if mcpPasteboard.setString(mcpConfiguration.stringValue, forType: .string) {
+            mcpCopy.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
+            mcpCopy.toolTip = L("toast.copied")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                self?.mcpCopy.image = NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: nil)
+                self?.mcpCopy.toolTip = L("mcp.copy")
+            }
+        }
     }
 
     private func buildNavigation(in window: SettingsWindow) {
@@ -831,7 +904,10 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let controls = NSStackView(views: [editorFontPicker, editorSizePicker]); controls.orientation = .horizontal; controls.spacing = 8; controls.alignment = .centerY
         return controls
     }
-    @objc private func windowBecameKey() { refresh() }
+    @objc private func windowBecameKey() {
+        if tabHistory[tabHistoryIndex] == .mcp { detectMCPClients() }
+        refresh()
+    }
     func refresh() {
         if let index = languagePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == Localization.preference }) { languagePicker.selectItem(at: index) }
         shortcut.displayValue = getShortcut()
@@ -900,6 +976,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     }
     private func displaySelectedTab() {
         let tab = tabHistory[tabHistoryIndex]
+        if tab == .mcp { detectMCPClients() }
         tabs.selectTabViewItem(at: tab.rawValue)
         sidebar.select(tab.rawValue)
         pageTitle.stringValue = tab.item.title
@@ -1140,6 +1217,40 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     func testToggleVimClipboard() { vimClipboardSwitch.performClick(nil) }
     func testSnippetsEditor() -> SnippetsEditor { snippetsEditor }
     func testTabCount() -> Int { tabs.numberOfTabViewItems }
+    func testMCPSettings(in directory: URL, expected: [InkflitMCP.Client], selected: String? = nil) -> Bool {
+        guard tabs.selectedTabViewItem?.label == "MCP", let page = tabs.selectedTabViewItem?.view,
+              let path = Bundle.main.executableURL?.path, mcpClient.itemTitles.last == "JSON" else { return false }
+        setMCPClients(InkflitMCP.Client.installed(in: [directory]))
+        guard mcpClients == expected, mcpClient.itemTitles == expected.map(\.title),
+              selected == nil || mcpClient.titleOfSelectedItem == selected else { return false }
+        let pasteboard = NSPasteboard.withUniqueName()
+        mcpPasteboard = pasteboard
+        defer { mcpPasteboard = .general; pasteboard.releaseGlobally() }
+        for client in expected.reversed() {
+            mcpClient.selectItem(withTitle: client.title)
+            guard mcpClient.sendAction(mcpClient.action, to: mcpClient.target) else { return false }
+            window?.contentView?.layoutSubtreeIfNeeded()
+            let preview = mcpConfiguration.stringValue
+            mcpCopy.performClick(nil)
+            guard !preview.isEmpty, pasteboard.string(forType: .string) == preview,
+                  [mcpClient, mcpCopy, mcpConfiguration].allSatisfy({ $0.isDescendant(of: page) && !$0.bounds.isEmpty })
+            else { return false }
+            if client == .json {
+                guard let object = try? JSONSerialization.jsonObject(with: Data(preview.utf8)) as? [String: Any],
+                      let servers = object["mcpServers"] as? [String: [String: Any]],
+                      servers["inkflit"]?["command"] as? String == path,
+                      servers["inkflit"]?["args"] as? [String] == ["--mcp"] else { return false }
+            } else {
+                let isCodex = client.title == "Codex"
+                let cli = directory.appendingPathComponent(isCodex ? "codex" : "claude").path
+                let quotedCLI = "'" + cli.replacingOccurrences(of: "'", with: "'\\''") + "'"
+                let registration = isCodex ? "mcp add inkflit" : "mcp add --transport stdio --scope user inkflit"
+                let quoted = "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
+                guard preview == "\(quotedCLI) \(registration) -- \(quoted) --mcp" else { return false }
+            }
+        }
+        return true
+    }
     func testSettingsNavigation() -> Bool {
         func shows(_ tab: Tab) -> Bool {
             sidebar.selectedIndex == tab.rawValue
