@@ -103,6 +103,13 @@ function completionKey(event) {
   const editor = app.editor, run = completionKeys[event.key];
   if (!editor || !run || !plain(event) || event.shiftKey) return false;
   const status = completionStatus(editor.state);
+  // Environment entries have no snippet completions. A pending lookup from
+  // the last character must not consume Escape before Vim leaves Insert.
+  if (status === 'pending' && event.key === 'Escape' &&
+      scopeAt(editor.state.doc, editor.state.doc.lineAt(editor.state.selection.main.head).number)?.mode === 'env') {
+    closeCompletion(editor);
+    return false;
+  }
   // 'pending': the list is still updating for the last keystroke.
   if (status === 'pending' && run === acceptCompletion) { if (!acceptBestSnippet(editor)) return false; consume(event); return true; }
   if (status !== 'active' && !(status === 'pending' && event.key === 'Escape')) return false;

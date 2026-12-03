@@ -1,15 +1,43 @@
-import { StateEffect, StateField } from '@codemirror/state';
+import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
+import { Vim } from '@replit/codemirror-vim';
 import { environmentEntry, environmentMask } from './environment.js';
 import { scopeAt, scopesOf } from './features.js';
 import { lang, t } from './i18n.js';
 import { copyText } from './clipboard.js';
 
 const reveal = StateEffect.define();
+const changeMode = StateEffect.define();
+const vimMode = StateField.define({
+  create: () => 'off',
+  update: (mode, tr) => tr.effects.find(effect => effect.is(changeMode))?.value ?? mode
+});
+
+export function syncEnvironmentVimMode(view, mode) {
+  const next = mode === 'visual' ? 'normal' : mode === 'replace' ? 'insert' : mode;
+  if (view.state.field(vimMode) !== next) view.dispatch({ effects: changeMode.of(next) });
+}
+
+function environmentLineAt(doc, pos) {
+  const line = doc.lineAt(pos);
+  return scopeAt(doc, line.number)?.mode === 'env' ? line.from : null;
+}
+
 const revealedLine = StateField.define({
   create: () => null,
   update(position, tr) {
-    for (const effect of tr.effects) if (effect.is(reveal)) return effect.value;
+    const currentLine = () => environmentLineAt(tr.newDoc, tr.newSelection.main.head);
+    for (const effect of tr.effects) {
+      if (effect.is(reveal)) return effect.value;
+      if (effect.is(changeMode)) return effect.value === 'insert' ? currentLine() : null;
+    }
+    if (tr.startState.field(vimMode) === 'insert') {
+      // An explicit hide lasts until the caret enters another line.
+      const current = currentLine();
+      if (current === null || position !== null) return current;
+      const previous = environmentLineAt(tr.startState.doc, tr.startState.selection.main.head);
+      return previous !== null && tr.changes.mapPos(previous) === current ? null : current;
+    }
     if (position === null || !tr.docChanged) return position;
     // Only edits within the revealed value retain visibility. A replacement
     // or a line split must never transfer the reveal to another entry.
@@ -25,6 +53,53 @@ const revealedLine = StateField.define({
 export function hideEnvironmentValue(view) {
   if (view && view.state.field(revealedLine) !== null) view.dispatch({ effects: reveal.of(null) });
 }
+
+// Vim writes deleted text to its registers and can enter Insert even when
+// CodeMirror rejects the edit. Keep that bookkeeping with the actual command.
+let activeCommand;
+export const environmentCommandBlocked = view => activeCommand?.blocked && activeCommand.view === view;
+export function runEnvironmentCommand(cm, run) {
+  const view = cm.cm6;
+  if (activeCommand || cm.state.vim?.insertMode || !scopesOf(view.state.doc).some(scope => scope.mode === 'env')) return run();
+  const { selection, doc } = view.state;
+  activeCommand = { view, blocked: false };
+  try {
+    const result = run();
+    if (activeCommand.blocked) {
+      if (cm.state.vim?.insertMode) Vim.exitInsertMode(cm, true);
+      if (view.state.doc === doc && !view.state.selection.eq(selection)) view.dispatch({ selection });
+    }
+    return result;
+  } finally { activeCommand = null; }
+}
+
+// Check the whole transaction, including edits that start in a key or on the
+// previous line. Removing a delimiter or joining lines can expose a value
+// without directly replacing any of its characters.
+const protectHiddenValues = EditorState.changeFilter.of(tr => {
+  const state = tr.startState;
+  if (!tr.docChanged || state.field(vimMode) === 'off' || tr.isUserEvent('input.block') ||
+      tr.isUserEvent('undo') || tr.isUserEvent('redo')) return true;
+  if (activeCommand?.view.state === state && activeCommand.blocked) return false;
+  const doc = state.doc, shown = state.field(revealedLine);
+  let allowed = true;
+  tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    const last = doc.lineAt(to).number;
+    for (let n = doc.lineAt(from).number; allowed && n <= last; n++) {
+      if (scopeAt(doc, n)?.mode !== 'env') continue;
+      const line = doc.line(n), entry = environmentEntry(line.text);
+      if (!entry || shown === line.from) continue;
+      // dd includes the following separator, or the preceding one at EOF.
+      if (!inserted.length && from <= line.from && to >= line.to && (from < line.from || to > line.to)) continue;
+      const after = tr.newDoc.lineAt(tr.changes.mapPos(line.from + entry.valueFrom, -1));
+      const next = environmentEntry(after.text);
+      allowed = !!next && scopeAt(tr.newDoc, after.number)?.mode === 'env' &&
+        after.text.slice(next.valueFrom) === line.text.slice(entry.valueFrom);
+    }
+  });
+  if (!allowed && activeCommand?.view.state === state) activeCommand.blocked = true;
+  return allowed;
+});
 
 function button(label, content, action) {
   const element = document.createElement('button');
@@ -125,12 +200,18 @@ const cursorMask = EditorView.editorAttributes.compute(['selection', 'doc', reve
   return hidden ? { class: 'cm-env-mask-cursor' } : {};
 });
 
-export const environmentEditor = [revealedLine, cursorMask, ViewPlugin.fromClass(class {
+export const environmentEditor = [vimMode, revealedLine, protectHiddenValues, cursorMask, ViewPlugin.fromClass(class {
   constructor(view) {
     this.language = lang();
     this.decorations = decorate(view);
     this.hide = () => hideEnvironmentValue(view);
+    this.focus = () => {
+      if (view.state.field(vimMode) === 'insert') {
+        view.dispatch({ effects: reveal.of(environmentLineAt(view.state.doc, view.state.selection.main.head)) });
+      }
+    };
     window.addEventListener('blur', this.hide);
+    window.addEventListener('focus', this.focus);
   }
   update(update) {
     if (update.docChanged || this.language !== lang() || update.startState.field(revealedLine) !== update.state.field(revealedLine)) {
@@ -140,5 +221,6 @@ export const environmentEditor = [revealedLine, cursorMask, ViewPlugin.fromClass
   }
   destroy() {
     window.removeEventListener('blur', this.hide);
+    window.removeEventListener('focus', this.focus);
   }
 }, { decorations: plugin => plugin.decorations })];

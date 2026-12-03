@@ -1,6 +1,7 @@
 import { Vim } from '@replit/codemirror-vim';
 import { app, nativeHandler } from './app.js';
 import { visibleCopiedText } from './block-protection.js';
+import { environmentCommandBlocked } from './environment-view.js';
 
 const registers = Vim.getRegisterController();
 const defaultClipboard = Symbol('default clipboard');
@@ -44,6 +45,7 @@ registers.getRegister = function (name) {
 
 const pushText = registers.pushText;
 registers.pushText = function (name, operator, text, linewise, blockwise) {
+  if ((operator === 'delete' || operator === 'change') && environmentCommandBlocked(app.editor)) return;
   if (app.editor && typeof text === 'string') text = visibleCopiedText(text, app.editor.state);
   const native = (name === '+' || synchronize) && nativeHandler();
   if (name === '+' && native) {

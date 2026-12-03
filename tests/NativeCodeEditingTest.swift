@@ -1440,6 +1440,67 @@ final class NativeCodeEditingTest {
                     if (row.textContent.includes('other-valuexy')) throw Error('hide window leaves value visible');
                     window.setVimEnabled(vim);
                     """, arguments: ["vim":vim], contentWorld: .page)
+                _ = try await app.web.callAsyncJavaScript(#"""
+                    const id = JSON.parse(window.exportNotesJSON()).selected;
+                    window.setVimEnabled(true);
+                    window.focusEditor();
+                    const editor = document.querySelector('#editor .cm-content'), view = editor.cmTile.root.view;
+                    const doc = () => view.state.doc.toString();
+                    const move = pos => view.dispatch({selection:{anchor:pos}});
+                    const key = key => editor.dispatchEvent(new KeyboardEvent('keydown', {key,bubbles:true,cancelable:true}));
+                    const assert = (ok, why) => { if (!ok) throw Error(why); };
+                    const visible = text => editor.textContent.includes(text);
+                    const mixed = 'env\nBEFORE=sample-before\n~~~ts\ncount = 42\n~~~\nAFTER=sample-after';
+                    await window.inkflitNotesOperation({action:'replace',id,content:mixed});
+                    assert(visible('count = 42') && !visible('sample-before') && !visible('sample-after'), 'only env entries are masked around code');
+                    const first = 'FIRST = alpha beta', second = 'SECOND: bravo';
+                    for (const [header, footer] of [['env: Test',''], [':::inkflit env','\n:::end']]) {
+                      const original = [header, first, second].join('\n') + footer;
+                      await window.inkflitNotesOperation({action:'replace',id,content:original});
+                      const at = original.indexOf('alpha');
+                      move(original.indexOf('FIRST'));
+                      for (const ch of '"ayiw') key(ch);
+                      move(at);
+                      for (const command of ['"ax','dw','cw','rz','D','J']) {
+                        for (const ch of command) key(ch);
+                        assert(doc() === original && !visible('alpha beta') && !view.cm.state.vim.insertMode, 'hidden value edited by ' + command);
+                      }
+                      move(original.indexOf('FIRST'));
+                      for (const ch of '"aP') key(ch);
+                      assert(doc().includes('FIRSTFIRST = alpha beta'), 'blocked delete preserves named register');
+                      key('u');
+                      move(original.indexOf('='));
+                      key('x');
+                      assert(doc() === original && !visible('alpha beta'), 'deleting delimiter exposed value');
+                      move(original.indexOf('FIRST'));
+                      key('i');
+                      assert(visible('alpha beta') && !visible('bravo'), 'Insert reveals current entry from key');
+                      move(original.indexOf('bravo'));
+                      assert(!visible('alpha beta') && visible('bravo'), 'Insert reveal follows caret');
+                      view.dispatch({changes:{from:view.state.selection.main.head,insert:'X'},userEvent:'input.type'});
+                      assert(visible('Xbravo'), 'Insert edits revealed value');
+                      key('Escape');
+                      assert(!visible('Xbravo') && !view.cm.state.vim.insertMode, 'Escape immediately after typing conceals the value');
+                      move(at);
+                      key('d'); key('d');
+                      assert(doc() === header + '\nSECOND: Xbravo' + footer, 'dd removes first entry');
+                      key('u');
+                      assert(doc().includes(first), 'undo restores full entry');
+                      move(doc().indexOf('Xbravo'));
+                      key('d'); key('d');
+                      assert(!doc().includes('SECOND') && doc().includes(first) && doc().endsWith(footer), 'dd removes last entry');
+                      editor.querySelector('.env-toggle').click();
+                      move(doc().indexOf('alpha'));
+                      key('x');
+                      assert(doc().includes('lpha beta') && !doc().includes('alpha beta'), 'Normal edits explicitly revealed value');
+                    }
+                    key('i');
+                    document.querySelector('#previous').click();
+                    document.querySelector('#next').click();
+                    assert(!document.querySelector('#editor .cm-content').textContent.includes('lpha beta'), 'reopening a note clears Insert reveal');
+                    window.setVimEnabled(vim);
+                    return true;
+                    """#, arguments: ["vim":vim], contentWorld: .page)
                 let source = ":::inkflit env\n" + body + "\n:::end\nORDINARY=visible"
                 expect(RecoveryEntry.maskEnvironmentValues(source),
                        ":::inkflit env\n  export DEMO_KEY = ••••••\nSECOND: ••••••\n:::end\nORDINARY=visible",
@@ -1448,7 +1509,7 @@ final class NativeCodeEditingTest {
                 expect(RecoveryEntry.maskEnvironmentValues(mixed),
                        "env\nHOST=••••••\n~~~ts\ncount = 42\n~~~\nPORT=••••••\n~~~ts\nOTHER=••••••",
                        "recovery recognizes complete embedded code blocks in env pages")
-                print("PASS environment block and page, clipboard payloads and masked previews")
+                print("PASS environment block and page, clipboard payloads, Vim Insert reveal and protected Normal edits")
                 testGlobalShortcutToasts()
             } catch { fail("environment editor: \(error)") }
         }

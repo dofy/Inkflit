@@ -16,7 +16,7 @@ import { closeBlockMenu, updateBlockMenu, openMenuAfterInput } from './block-men
 import { languageMenuOpen, closeLanguageMenu } from './language-menu.js';
 import { tasks, taskContentPosition } from './tasks.js';
 import { features, analyzeCurrent, setRateListener, rateEffect } from './feature-view.js';
-import { environmentEditor, hideEnvironmentValue } from './environment-view.js';
+import { environmentEditor, hideEnvironmentValue, runEnvironmentCommand, syncEnvironmentVimMode } from './environment-view.js';
 import { codeLineNumbers } from './code-line-numbers.js';
 import { scopeAt, calculationModes, markdownBlockMarkers } from './features.js';
 import { noteComments, isCodeAt } from './comments.js';
@@ -156,15 +156,18 @@ export function loadNoteSnapshot(snapshot) {
 
 function bindVimMode() {
   $('mode').hidden = !app.vimEnabled;
-  const cm = getCM(app.editor);
+  const view = app.editor, cm = getCM(view);
+  syncEnvironmentVimMode(view, cm?.state.vim?.insertMode ? 'insert' : app.vimEnabled ? 'normal' : 'off');
   if (!app.vimEnabled || !cm) {
     if (nativeHandler()) window.prompt('inkflit-input-mode', 'insert');
     return;
   }
   cm.on('vim-mode-change', event => {
+    if (view !== app.editor || !app.vimEnabled) return;
     if (event.mode === 'insert') app.mergeFirstInsert = !!app.keyStartDoc && app.editor.state.doc !== app.keyStartDoc;
     else app.mergeFirstInsert = false;
     const mode = event.mode || 'normal';
+    syncEnvironmentVimMode(view, mode);
     $('mode').textContent = String(mode).toUpperCase();
     // Wait for the native input source switch before the next keystroke can
     // reach the IME; a queued message can race with fast Vim/pinyin input.
@@ -203,12 +206,13 @@ Vim.findKey = function (cm, key, origin) {
   const mode = cm.state.vim;
   const wordMotion = !mode?.insertMode && !mode?.expectLiteralNext && /^[wWebBE]$/.test(key);
   const command = findVimKey.call(this, cm, key, origin);
-  if (!wordMotion || !command) return command;
-  return () => {
+  if (!command) return command;
+  return () => runEnvironmentCommand(cm, () => {
+    if (!wordMotion) return command();
     const getLine = cm.getLine;
     cm.getLine = line => attachmentMotionLine(cm.cm6.state, line, getLine.call(cm, line));
     try { return command(); } finally { cm.getLine = getLine; }
-  };
+  });
 };
 const setVimSelections = CodeMirror.prototype.setSelections;
 CodeMirror.prototype.setSelections = function (ranges, primary) {

@@ -372,7 +372,7 @@
       <tr><td>Math</td><td>End a line with <code>=</code> to calculate, with variables, functions, units and currencies. See <a href="#math">Math</a>.</td></tr>
       <tr><td>Sum / Average</td><td>Adds up or averages the numbers in the block, without evaluating expressions.<br>Only standalone numbers count: <code>1.2.3.4</code>, IP addresses, dates such as <code>2026-11-19</code>, times such as <code>14:05</code>, and numbering at the start of a line such as <code>1.</code> or <code>1.2.</code> do not.</td></tr>
       <tr><td>Count</td><td>Counts items, words and characters.</td></tr>
-      <tr><td>Environment variables</td><td>Write <code>KEY: value</code> or <code>KEY = value</code>. Click the dots to reveal a value. Copy the key, value or original line using its buttons. With no selection, <kbd>⌘C</kbd> copies all entries. Notes and backups store the values as plain text.</td></tr>
+      <tr><td>Environment variables</td><td>Write <code>KEY: value</code> or <code>KEY = value</code>. Click the dots to reveal a value. In Vim, Insert shows the current row’s value. Normal protects hidden values from edits and allows whole-line deletion with <kbd>dd</kbd>. Copy the key, value or original line using its buttons. With no selection, <kbd>⌘C</kbd> copies all entries. Notes and backups store the values as plain text.</td></tr>
       <tr><td>Code</td><td>Highlights code by language. See <a href="#code">Code</a>.</td></tr>
     </tbody>
   </table>
@@ -980,7 +980,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>计算</td><td>在行尾输入 <code>=</code> 得出结果，支持变量、函数、单位和货币，见<a href="#math">计算</a>。</td></tr>
       <tr><td>求和 / 平均值</td><td>对块里的数字求和或求平均，不计算表达式。<br>只算独立的数字：<code>1.2.3.4</code>、IP、日期 <code>2026-11-19</code>、时间 <code>14:05</code> 不算；行首的编号 <code>1.</code>、<code>1.2.</code> 也不算。</td></tr>
       <tr><td>计数</td><td>统计项目数、词数和字符数。</td></tr>
-      <tr><td>环境变量</td><td>每行写 <code>KEY: value</code> 或 <code>KEY = value</code>。点击圆点可查看值。行内按钮可复制键、值或原始整行。无选区时按 <kbd>⌘C</kbd> 可复制全部条目。笔记和备份以明文保存这些值。</td></tr>
+      <tr><td>环境变量</td><td>每行写 <code>KEY: value</code> 或 <code>KEY = value</code>。点击圆点可查看值。Vim 插入模式会自动显示当前行的值。在普通模式下，隐藏的值受编辑保护，仍可用 <kbd>dd</kbd> 删除整行。行内按钮可复制键、值或原始整行。无选区时按 <kbd>⌘C</kbd> 可复制全部条目。笔记和备份以明文保存这些值。</td></tr>
       <tr><td>代码</td><td>按语言高亮代码，见<a href="#code">代码</a>。</td></tr>
     </tbody>
   </table>
@@ -1588,7 +1588,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>計算</td><td>在行尾輸入 <code>=</code> 得出結果，支援變數、函式、單位和貨幣，見<a href="#math">計算</a>。</td></tr>
       <tr><td>加總 / 平均值</td><td>對區塊裡的數字加總或求平均，不計算運算式。<br>只算獨立的數字：<code>1.2.3.4</code>、IP、日期 <code>2026-11-19</code>、時間 <code>14:05</code> 不算；行首的編號 <code>1.</code>、<code>1.2.</code> 也不算。</td></tr>
       <tr><td>計數</td><td>統計項目數、字數和字元數。</td></tr>
-      <tr><td>環境變數</td><td>每行輸入 <code>KEY: value</code> 或 <code>KEY = value</code>。點一下圓點即可查看值。行內按鈕可複製鍵、值或原始整行。沒有選取文字時，按 <kbd>⌘C</kbd> 可複製所有項目。筆記與備份以明文儲存這些值。</td></tr>
+      <tr><td>環境變數</td><td>每行輸入 <code>KEY: value</code> 或 <code>KEY = value</code>。點一下圓點即可查看值。Vim 插入模式會自動顯示目前行的值。在一般模式下，隱藏的值受到編輯保護，仍可用 <kbd>dd</kbd> 刪除整行。行內按鈕可複製鍵、值或原始整行。沒有選取文字時，按 <kbd>⌘C</kbd> 可複製所有項目。筆記與備份以明文儲存這些值。</td></tr>
       <tr><td>程式碼</td><td>依語言突顯程式碼，見<a href="#code">程式碼</a>。</td></tr>
     </tbody>
   </table>
@@ -2196,7 +2196,7 @@ open 'inkflit://note/get?index=1'</code></pre>
       <tr><td>計算</td><td>行末に <code>=</code> を入力すると計算します。変数、関数、単位、通貨に対応します。<a href="#math">計算</a>を参照。</td></tr>
       <tr><td>合計 / 平均</td><td>ブロック内の数値を合計または平均します。式は計算しません。<br>独立した数値だけが対象です：<code>1.2.3.4</code>、IP アドレス、日付 <code>2026-11-19</code>、時刻 <code>14:05</code>、行頭の番号 <code>1.</code>・<code>1.2.</code> は数えません。</td></tr>
       <tr><td>カウント</td><td>項目数、単語数、文字数を数えます。</td></tr>
-      <tr><td>環境変数</td><td>各行に <code>KEY: value</code> または <code>KEY = value</code> を入力します。点をクリックすると値が表示されます。行内のボタンでキー、値、元の行をコピーできます。選択範囲がないときは <kbd>⌘C</kbd> ですべての項目をコピーします。ノートとバックアップには値が平文で保存されます。</td></tr>
+      <tr><td>環境変数</td><td>各行に <code>KEY: value</code> または <code>KEY = value</code> を入力します。点をクリックすると値が表示されます。Vim の挿入モードでは現在行の値が自動で表示されます。ノーマルモードでは非表示の値が編集から保護され、<kbd>dd</kbd> で行ごと削除できます。行内のボタンでキー、値、元の行をコピーできます。選択範囲がないときは <kbd>⌘C</kbd> ですべての項目をコピーします。ノートとバックアップには値が平文で保存されます。</td></tr>
       <tr><td>コード</td><td>言語ごとにコードを色分けします。<a href="#code">コード</a>を参照してください。</td></tr>
     </tbody>
   </table>
