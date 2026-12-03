@@ -2,9 +2,18 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
 ### Added
 
-- Record environment variables in an `env` block or whole note. Reveal a value on click, copy its key, value or original line, or use `⌘C` to copy all entries. Copy Value removes a single enclosing pair of quotes. Format Note normalizes entries to `KEY=value`, masks values in the preview, and uses the same formatting rules as MCP for whole notes and closed blocks.
+- Protect individual notes with a password. Inkflit encrypts the body, imported attachments and saved versions. Unlocked notes stay available while paging. Lock a note from the toolbar or remove encryption with its password.
+- Store environment variables in an `env` block or whole note. Values are masked by default. Click to reveal a value or copy a key, value or original line. Copy Value strips one matching pair of outer quotes. Vim Insert reveals the active row, and Normal mode protects hidden values while allowing whole-line deletion.
+- Open Settings → MCP to see the available tools and copy a connection command for a locally detected Codex or Claude Code installation. The JSON configuration is always available.
+
+### Changed
+
+- Format Note and MCP format embedded code, math and environment entries consistently, including fenced code inside an environment note. Formatting preserves imported line endings and masks environment values in previews.
+- Code line numbers use Space Mono. Code and calculation blocks have rounded corners.
 
 ## [0.6.3] - 2026-12-01
 
