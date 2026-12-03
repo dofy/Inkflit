@@ -314,6 +314,17 @@ footer{position:relative}
 .editor .cm-tooltip-autocomplete .cm-completionDetail{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .editor .cm-line .cm-env-key { color:var(--accent)!important; font-weight:600; }
+.cm-env-line {
+  --env-upper:#733da2; --env-lower:#226544; --env-digit:#15539d; --env-symbol:#983d19;
+}
+[data-color-scheme="dark"] .cm-env-line {
+  --env-upper:#d7a6ff; --env-lower:#8bd6a4; --env-digit:#86c5ff; --env-symbol:#ffb480;
+}
+.editor .cm-line .cm-env-upper { color:var(--env-upper)!important; }
+.editor .cm-line .cm-env-lower { color:var(--env-lower)!important; }
+.editor .cm-line .cm-env-digit { color:var(--env-digit)!important; }
+.editor .cm-line .cm-env-symbol { color:var(--env-symbol)!important; }
+.editor .cm-line .cm-env-value span { color:inherit!important; }
 .env-toggle,.env-copy button {
   vertical-align:baseline; padding:1px 5px; border:0; border-radius:4px;
   font:11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; color:var(--ui-button); user-select:none;

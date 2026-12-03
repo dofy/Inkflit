@@ -169,6 +169,14 @@ class CopyEntry extends WidgetType {
 
 const keyMark = Decoration.mark({ class: 'cm-env-key' });
 const envLine = Decoration.line({ class: 'cm-env-line' });
+// Keep combining marks and joined emoji in the same span as their base characters.
+const valueHighlights = [
+  { pattern: /[\p{Lu}\p{Lt}][\p{Lu}\p{Lt}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-upper' }) },
+  { pattern: /\p{Ll}[\p{Ll}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-lower' }) },
+  { pattern: /\p{Nd}[\p{Nd}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-digit' }) },
+  { pattern: /[\p{P}\p{S}][\p{P}\p{S}\p{M}\u200d]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-symbol' }) },
+];
+
 function decorate(view) {
   const { state } = view, doc = state.doc, shown = state.field(revealedLine), ranges = [];
   const copy = Decoration.widget({ widget: new CopyEntry(), side: 2 });
@@ -181,6 +189,15 @@ function decorate(view) {
       const keyFrom = line.from + entry.keyFrom, valueFrom = line.from + entry.valueFrom;
       ranges.push(envLine.range(line.from), keyMark.range(keyFrom, keyFrom + entry.key.length), copy.range(line.to));
       const visible = shown === line.from, widget = new ValueToggle(visible, valueFrom === line.to);
+      if (visible) {
+        const value = line.text.slice(entry.valueFrom);
+        for (const { pattern, mark } of valueHighlights) {
+          for (const match of value.matchAll(pattern)) {
+            const from = valueFrom + match.index;
+            ranges.push(mark.range(from, from + match[0].length));
+          }
+        }
+      }
       if (!visible && valueFrom < line.to) ranges.push(Decoration.replace({ widget }).range(valueFrom, line.to));
       else ranges.push(Decoration.widget({ widget, side: 1 }).range(line.to));
     }

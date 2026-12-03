@@ -1372,7 +1372,7 @@ final class NativeCodeEditingTest {
             app.testCodePasteboard = pasteboard
             defer { app.testCodePasteboard = nil; pasteboard.releaseGlobally() }
             do {
-                let copyValue = #"  sample:a=b\n$NAME\"ok\"  "#
+                let copyValue = #"  sample:a=b\n$NAME𐐀42７\"oké\"👩‍💻  "#
                 let pair = "  export DEMO_KEY = \"\(copyValue)\""
                 let body = pair + "\nEMPTY: ''\nSECOND: other-value"
                 _ = try await app.web.callAsyncJavaScript(#"""
@@ -1388,17 +1388,31 @@ final class NativeCodeEditingTest {
                     view.dispatch({changes:{from:at,insert:body}});
                     const row = document.querySelector('.cm-env-line');
                     if (row.querySelector('.cm-env-key')?.textContent !== 'DEMO_KEY' || row.textContent.includes('sample:a=b')) throw Error('initial highlight and mask');
-                    if (row.querySelector('.env-toggle')?.textContent !== '******') throw Error('expected six mask asterisks');
+                    if (row.querySelector('.env-toggle')?.textContent !== '******' || document.querySelector('.cm-env-value')) throw Error('expected only the mask');
                     const buttons = [...row.querySelectorAll('.env-copy button')];
                     if (buttons.length !== 3 || buttons.some(b => b.textContent || !b.title || b.title !== b.getAttribute('aria-label') ||
                         !b.querySelector('svg[aria-hidden="true"] path') || !b.querySelector('svg').getBoundingClientRect().width)) throw Error('labelled copy icons');
                     row.querySelector('.env-toggle').click();
                     if (!row.textContent.includes('sample:a=b') || document.querySelector('.cm-content').textContent.includes('other-value')) throw Error('reveal only selected entry');
+                    const samples = {upper:'NAME𐐀', lower:'oké', digit:'42７', symbol:'👩‍💻'};
+                    const marks = Object.entries(samples).map(([kind, sample]) => {
+                      const mark = [...row.querySelectorAll('.cm-env-' + kind)].find(el => el.textContent.includes(sample));
+                      if (!mark) throw Error('missing value highlight for ' + kind);
+                      return mark;
+                    });
+                    const root = document.documentElement, originalScheme = root.dataset.colorScheme;
+                    try {
+                      for (const scheme of ['light', 'dark']) {
+                        root.dataset.colorScheme = scheme;
+                        const colors = marks.map(mark => getComputedStyle(mark).color);
+                        if (new Set(colors).size !== 4) throw Error('value colors overlap in ' + scheme);
+                      }
+                    } finally { root.dataset.colorScheme = originalScheme; }
                     const hide = row.querySelector('.env-toggle[aria-expanded="true"]');
                     const icon = hide?.querySelector('svg[aria-hidden="true"]');
                     if (!icon?.getBoundingClientRect().width || hide.textContent || !hide.title || hide.title !== hide.getAttribute('aria-label')) throw Error('labelled hide icon');
                     icon.dispatchEvent(new MouseEvent('click', {bubbles:true}));
-                    if (row.textContent.includes('sample:a=b')) throw Error('hide again');
+                    if (row.textContent.includes('sample:a=b') || document.querySelector('.cm-env-value')) throw Error('hide again');
                     window.setVimEnabled(vim);
                     return true;
                     """#, arguments: ["body": body], contentWorld: .page)
@@ -1491,9 +1505,10 @@ final class NativeCodeEditingTest {
                       move(original.indexOf('bravo'));
                       assert(!visible('alpha beta') && visible('bravo'), 'Insert reveal follows caret');
                       view.dispatch({changes:{from:view.state.selection.main.head,insert:'X'},userEvent:'input.type'});
-                      assert(visible('Xbravo'), 'Insert edits revealed value');
+                      assert(visible('Xbravo') && editor.querySelector('.cm-env-upper')?.textContent === 'X' &&
+                        editor.querySelector('.cm-env-lower')?.textContent === 'bravo', 'Insert highlights edited value on current row');
                       key('Escape');
-                      assert(!visible('Xbravo') && !view.cm.state.vim.insertMode, 'Escape immediately after typing conceals the value');
+                      assert(!visible('Xbravo') && !editor.querySelector('.cm-env-value') && !view.cm.state.vim.insertMode, 'Escape immediately after typing conceals the value');
                       move(at);
                       key('d'); key('d');
                       assert(doc() === header + '\nSECOND: Xbravo' + footer, 'dd removes first entry');
