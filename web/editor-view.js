@@ -8,6 +8,7 @@ import { Strikethrough } from '@lezer/markdown';
 import { vim, Vim, getCM, CodeMirror } from '@replit/codemirror-vim';
 import { app, $, current, nativeHandler } from './app.js';
 import { deferAutoSave, persist } from './persistence.js';
+import { preserveLineEndings } from './note-format.js';
 import { refreshNav } from './toolbar.js';
 import { codeLanguage } from './code-languages.js';
 import { blockProtection, nearestEditablePosition, visibleCopiedText, markerRanges } from './block-protection.js';
@@ -100,7 +101,10 @@ const mergeFirstInsert = EditorState.transactionFilter.of(tr => {
 const saveOnChange = EditorView.updateListener.of(update => {
   if (languageMenuOpen() && (update.docChanged || update.selectionSet)) closeLanguageMenu();
   if (!update.docChanged || !app.state) return;
-  current().content = update.state.doc.toString(); current().updated = new Date().toISOString();
+  const note = current();
+  const preserveSeparators = update.transactions.some(tr => tr.isUserEvent('input.format') || tr.isUserEvent('undo') || tr.isUserEvent('redo'));
+  note.content = preserveSeparators ? preserveLineEndings(note.content, update.startState.doc, update.state.doc, update.changes) : update.state.doc.toString();
+  note.updated = new Date().toISOString();
   refreshAttachments(update.state);
   refreshInsights(); updateBlockMenu(); if (isEditing()) openMenuAfterInput(update);
   if (!update.transactions.some(transaction => transaction.annotation(deferAutoSave))) persist();

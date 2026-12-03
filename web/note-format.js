@@ -153,7 +153,7 @@ function formatDiff(before, after, changes) {
 
 // CodeMirror uses LF internally. Preserve the stored separators outside the
 // changed ranges, including CRLF notes imported without opening them first.
-function preserveLineEndings(source, doc, after, changes) {
+export function preserveLineEndings(source, doc, after, changes) {
   if (!source.includes('\r')) return after.toString();
   const separators = source.match(/\r\n?|\n/g) ?? [], offsets = [0];
   for (let i = 0; i < separators.length; i++) offsets.push(offsets[i] + (separators[i].length - 1));

@@ -170,9 +170,17 @@ export async function notesOperation(request) {
     const separator = action === 'append' && note.content && request.content && !note.content.endsWith('\n') && !request.content.startsWith('\n') ? '\n' : '';
     const text = action === 'append' ? note.content + separator + request.content : request.content;
     if (text !== note.content) {
-      const spec = { changes: { from: 0, to: note.content.length, insert: text }, annotations: Transaction.userEvent.of('input.external'), filter: false };
-      if (note.id === state.selected) app.editor.dispatch(spec);
-      else { const cached = app.editorCache.get(note.id); if (cached) updateCachedEditor(cached, spec); note.content = text; note.updated = new Date().toISOString(); }
+      const selected = note.id === state.selected;
+      const editor = selected ? app.editor : app.editorCache.get(note.id);
+      if (editor) {
+        // CodeMirror counts CRLF as one character, even in an imported note.
+        const spec = { changes: { from: 0, to: editor.state.doc.length, insert: text },
+          annotations: [Transaction.userEvent.of('input.external'), deferAutoSave.of(true)], filter: false };
+        if (selected) editor.dispatch(spec);
+        else updateCachedEditor(editor, spec);
+      }
+      note.content = text;
+      note.updated = new Date().toISOString();
     }
   }
   await persistNow();
