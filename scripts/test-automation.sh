@@ -111,15 +111,17 @@ try:
  assert 'error' in call('get_note',{'index':999},error=True)
  assert 'error' in call('delete_note',{},error=True)
  assert 'error' in call('append_note',{'id':'first','index':1,'content':'bad'},error=True)
- source='Title  stays\n:::inkflit math\n1+2=\n:::end'
+ source='env: Config\nTOKEN : sample-format-value\n:::inkflit math\n1+2=\n:::end\n~~~code:ts\nconst  n:number=3\n~~~'
  format_id=call('create_note',{'content':source})['result']['note']['id']
  old=call('preview_note_format',{'id':format_id})['result']
  assert '-1+2=' in old['diff'] and '+1 + 2 =' in old['diff'] and call('get_note',{'id':format_id})['result']['note']['content']==source
+ assert '+const n: number = 3;' in old['diff'] and '+TOKEN=••••••' in old['diff'] and 'sample-format-value' not in old['diff']
  call('append_note',{'id':format_id,'content':'New text'})
  assert 'changed since preview' in call('apply_note_format',{'id':format_id,'preview_id':old['preview_id']},error=True)['error']
  fresh=call('preview_note_format',{'id':format_id})['result']
  assert call('apply_note_format',{'id':format_id,'preview_id':fresh['preview_id']})['result']['changed']
- assert (store/'notes'/filename(format_id)).read_text()==source.replace('1+2=','1 + 2 =')+'\nNew text'
+ expected=source.replace('TOKEN : ', 'TOKEN=').replace('1+2=', '1 + 2 =').replace('const  n:number=3', 'const n: number = 3;')+'\nNew text'
+ assert (store/'notes'/filename(format_id)).read_text()==expected
  external=store/'notes'/filename('first'); external.write_text('external change')
  assert 'error' in call('append_note',{'id':'first','content':'must not overwrite'},error=True)
  assert external.read_text()=='external change'

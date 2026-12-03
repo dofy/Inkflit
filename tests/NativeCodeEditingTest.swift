@@ -1275,8 +1275,17 @@ final class NativeCodeEditingTest {
         }
     }
     private func testFormatCommand() {
-        let original = "```math\nsin( 30 deg )=\n```\n:::inkflit code js\nif(true){f(1)}\n:::end"
-        let expected = "```math\nsin(30 deg) =\n```\n:::inkflit code js\nif (true) {\n  f(1);\n}\n:::end"
+        let original = "```math\nsin( 30 deg )=\n```\n:::inkflit code js\nif(true){f(1)}\n:::end\n:::inkflit env\nENDPOINT : https://example.test/?a=b\nEMPTY = \n:::end"
+        let expected = "```math\nsin(30 deg) =\n```\n:::inkflit code js\nif (true) {\n  f(1);\n}\n:::end\n:::inkflit env\nENDPOINT=https://example.test/?a=b\nEMPTY=\n:::end"
+        verifyFormatCommand(original, expected, "Format Note updates math, code and env in WKWebView") { [self] in
+            let page = "env\nBEFORE : sample:a=b\n~~~math\nsubtotal : 2+3\n~~~\n```ts\nconst    dasdf=83\ncount =  42\n```\nAFTER = sample"
+            let formatted = "env\nBEFORE=sample:a=b\n~~~math\nsubtotal: 2 + 3\n~~~\n```ts\nconst dasdf = 83;\ncount = 42;\n```\nAFTER=sample"
+            verifyFormatCommand(page, formatted, "Format Note formats math, TypeScript and env in the same note") { [self] in
+                testCopyCodeToast()
+            }
+        }
+    }
+    private func verifyFormatCommand(_ original: String, _ expected: String, _ message: String, then completion: @escaping () -> Void) {
         let script = """
         const id = JSON.parse(window.exportNotesJSON()).selected;
         await window.inkflitNotesOperation({ action: 'replace', id, content: original });
@@ -1293,13 +1302,13 @@ final class NativeCodeEditingTest {
             if case .failure(let error) = result { fail("run Format Note: \(error)") }
             waitForCommandToast(L("toast.noteFormatted")) { [self] in
                 content { [self] text in
-                    expect(text, expected, "Format Note updates math and code in WKWebView")
+                    expect(text, expected, message)
                     chooseTestCommand("format note") { [self] in
                         waitForCommandToast(L("toast.noFormattingChanges")) { [self] in
                             key(6, "z", "z", .command)
                             later { [self] in content { [self] restored in
                                 expect(restored, original, "Format Note undo restores the full note")
-                                testCopyCodeToast()
+                                completion()
                             } }
                         }
                     }

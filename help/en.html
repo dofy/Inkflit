@@ -46,7 +46,7 @@
   </ul>
   <h3>Command palette <kbd>⌘⇧P</kbd></h3>
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
-  <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
+  <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>
     <li>Commands marked <b>›</b> open a second list, such as accent colors or languages. The current value has a <b>✓</b>.</li>
     <li>Open the setting first, then type an exact value for opacity, blur, texture strength or backup count, such as <code>75%</code> for opacity.</li>
@@ -201,7 +201,7 @@
   <ul>
     <li>A colon and a title may follow: <code>sum: Monthly spending</code>, <code>code py: Backup script</code>.</li>
     <li>Case does not matter.</li>
-    <li>Other blocks in the note keep their own type; in a whole-note code mode everything is code.</li>
+    <li>Code notes treat their entire body as code. In other notes, Format Note handles each closed block by its type. It formats supported code, math expressions, and env entries.</li>
   </ul>
 </section>
 

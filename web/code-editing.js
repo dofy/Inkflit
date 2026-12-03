@@ -43,8 +43,7 @@ export function planCodeEdit(state, key, options={}) {
   if(!start || start.mode!=='code' || !end || start.start!==end.start || start.end!==end.end)return null;
   const line=doc.lineAt(selection.head), pos=selection.head, empty=selection.empty;
   const scopeStart=doc.line(start.start+1).from;
-  const fenceLanguage=start.kind==='fence' ? /^\s*(?:`{3,}|~{3,})\s*([\w+.-]+)/.exec(doc.line(start.start).text)?.[1]?.toLowerCase() : '';
-  const language=start.language||fenceLanguage||'';
+  const language=start.language.toLowerCase();
   const context=lexicalContext(doc.sliceString(scopeStart,selection.from),language);
   const next=doc.sliceString(selection.to,Math.min(doc.length,selection.to+1));
   const before=doc.sliceString(line.from,pos), after=doc.sliceString(pos,line.to);

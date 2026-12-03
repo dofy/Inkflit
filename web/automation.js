@@ -40,7 +40,6 @@ async function applyFormatting(state, note, previewID) {
   if (note.content !== preview.before) throw new Error('Note content changed since preview; preview it again');
 
   const spec = noteFormatTransaction(preview.changes);
-  spec.filter = false; // Apply exactly the formatter's validated ranges.
   spec.annotations.push(deferAutoSave.of(true));
   if (state.selected === note.id) {
     const editor = app.editor;

@@ -169,7 +169,7 @@
   </ul>
   <h3>Command palette <kbd>⌘⇧P</kbd></h3>
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
-  <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
+  <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>
     <li>Commands marked <b>›</b> open a second list, such as accent colors or languages. The current value has a <b>✓</b>.</li>
     <li>Open the setting first, then type an exact value for opacity, blur, texture strength or backup count, such as <code>75%</code> for opacity.</li>
@@ -393,7 +393,7 @@
   <ul>
     <li>A colon and a title may follow: <code>sum: Monthly spending</code>, <code>code py: Backup script</code>.</li>
     <li>Case does not matter.</li>
-    <li>Other blocks in the note keep their own type; in a whole-note code mode everything is code.</li>
+    <li>Code notes treat their entire body as code. In other notes, Format Note handles each closed block by its type. It formats supported code, math expressions, and env entries.</li>
   </ul>
 </section>
 
@@ -776,7 +776,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>不搜索备份和回收站。</li>
   </ul>
   <h3>命令面板 <kbd>⌘⇧P</kbd></h3>
-  <p>搜索 <code>format</code> 并选择「格式化笔记」，可整理当前笔记里数学公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 代码块。代码沿用「代码缩进」设置，整次操作可以一步撤销。</p>
+  <p>搜索 <code>format</code> 并选择「格式化笔记」，可整理当前笔记里数学公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 代码块。在环境变量块和整页环境变量笔记中，条目会统一为 <code>KEY=value</code>，保留原值。代码沿用「代码缩进」设置，整次操作可以一步撤销。</p>
   <p>在命令面板可以执行笔记操作、修改设置。用过的命令按最后一次执行的先后排序，最近执行的排在最前。</p>
   <ul>
     <li>带 <b>›</b> 的命令会打开第二级列表，比如界面主色、语言。当前生效的选项带 <b>✓</b>。</li>
@@ -1001,7 +1001,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <ul>
     <li>关键词后可以加冒号和标题：<code>sum: 本月开销</code>、<code>code py: 备份脚本</code>。</li>
     <li>不区分大小写。</li>
-    <li>笔记里的其他功能块各算各的；整篇代码笔记里的一切都当作代码。</li>
+    <li>整篇代码笔记的正文都按代码处理。其他笔记中的块闭合后，「格式化笔记」按块类型整理受支持的代码、数学表达式和环境变量。</li>
   </ul>
 </section>
 
@@ -1384,7 +1384,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>不搜尋備份和垃圾桶。</li>
   </ul>
   <h3>命令面板 <kbd>⌘⇧P</kbd></h3>
-  <p>搜尋 <code>format</code> 並選擇「格式化筆記」，可整理目前筆記中數學公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 程式碼區塊。程式碼沿用「程式碼縮排」設定，整次操作可以一步復原。</p>
+  <p>搜尋 <code>format</code> 並選擇「格式化筆記」，可整理目前筆記中數學公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 程式碼區塊。在環境變數區塊和整頁環境變數筆記中，各項會統一為 <code>KEY=value</code>，保留原值。程式碼沿用「程式碼縮排」設定，整次操作可以一步復原。</p>
   <p>在命令面板可執行筆記操作、修改設定。用過的命令依最後一次執行的先後排序，最近執行的排在最前。</p>
   <ul>
     <li>帶 <b>›</b> 的命令會開啟第二層清單，例如介面主色、語言。目前生效的選項帶 <b>✓</b>。</li>
@@ -1609,7 +1609,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <ul>
     <li>關鍵詞後可以加冒號和標題：<code>sum: 本月開銷</code>、<code>code py: 備份腳本</code>。</li>
     <li>不區分大小寫。</li>
-    <li>筆記中的其他功能區塊各算各的；整篇程式碼筆記中的一切都當作程式碼。</li>
+    <li>整篇程式碼筆記的內文都以程式碼處理。其他筆記中的區塊閉合後，「格式化筆記」會依區塊類型整理支援的程式碼、數學運算式和環境變數。</li>
   </ul>
 </section>
 
@@ -1992,7 +1992,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>バックアップとゴミ箱は検索しません。</li>
   </ul>
   <h3>コマンドパレット <kbd>⌘⇧P</kbd></h3>
-  <p><code>format</code> で検索して「ノートを整形」を選ぶと、現在のノートの数式の空白と、JavaScript、TypeScript、JSON、HTML、CSS、Markdown、YAML のコードブロックを整形できます。コードにはインデント設定が適用され、操作全体を一度で取り消せます。</p>
+  <p><code>format</code> で検索して「ノートを整形」を選ぶと、現在のノートの数式の空白と、JavaScript、TypeScript、JSON、HTML、CSS、Markdown、YAML のコードブロックを整形できます。環境変数のブロックとノートでは、値を保持したまま各行を <code>KEY=value</code> 形式に揃えます。コードにはインデント設定が適用され、操作全体を一度で取り消せます。</p>
   <p>コマンドパレットからノートを操作したり、設定を変更したりできます。使ったコマンドを最終実行順に新しいものから表示します。</p>
   <ul>
     <li><b>›</b> の付いたコマンドは、アクセントカラーや言語などの 2 段目の一覧を開きます。現在の値には <b>✓</b> が付きます。</li>
@@ -2217,7 +2217,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <ul>
     <li>コロンとタイトルを続けられます：<code>sum: 今月の支出</code>、<code>code py: バックアップ</code>。</li>
     <li>大文字と小文字は区別しません。</li>
-    <li>ノート内のほかのブロックはそれぞれの種類のままです。ノート全体のコードでは、すべてがコードになります。</li>
+    <li>コードノートの本文はすべてコードとして扱います。そのほかのノートでは「ノートを整形」で、閉じた各ブロックの種類に応じて、対応するコード、数式、環境変数を整形できます。</li>
   </ul>
 </section>
 

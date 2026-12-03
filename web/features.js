@@ -77,7 +77,8 @@ function parseScopes(text) {
     const open=/^\s*(`{3,}|~{3,})([^`]*)$/.exec(line);
     if(open) {
       const info=open[2].trim().toLowerCase(), keyword=fenceModes.has(info);
-      active={kind:'fence',marker:open[1],mode:keyword ? info : 'code',line:i+1};
+      const language = keyword ? '' : info.split(/\s+/, 1)[0].replace(/^code:/, '');
+      active={kind:'fence',marker:open[1],mode:keyword ? info : 'code',language,line:i+1};
     }
   }
   if(active) scopes.push({...active,start:active.line,end:lines.length+1,last:lines.length,global:false,closed:false});
@@ -122,6 +123,20 @@ export { scopesOf as featureScopes };
 // Include the delimiters and unfinished blocks when placing a new block.
 export function enclosingBlock(source, line) {
   return infoOf(source).parsed.find(s => !s.global && s.start <= line && line <= s.end);
+}
+// Yield each editable body once. Outer note modes resume after each block.
+// An unfinished child owns the remaining lines but is still being written.
+export function* formatRegions(doc) {
+  const scopes = infoOf(doc).parsed;
+  const page = scopes[0]?.global ? scopes[0] : null;
+  let first = 2;
+  for (const scope of scopes) {
+    if (scope.global) continue;
+    if (page && first < scope.start) yield {scope:page, first, last:scope.start - 1};
+    if (scope.closed && scope.start < scope.last) yield {scope, first:scope.start + 1, last:scope.last};
+    first = scope.end + 1;
+  }
+  if (page && first <= page.last) yield {scope:page, first, last:page.last};
 }
 // The scope a line's content belongs to, for a document (state.doc) or text.
 export function scopeAt(source, line) {

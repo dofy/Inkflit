@@ -2,7 +2,8 @@ import { isolateHistory } from '@codemirror/commands';
 import { ChangeSet, Text } from '@codemirror/state';
 import { app } from './app.js';
 import { normalizeIndentation } from './code-editing.js';
-import { sameMathExpression, scopeAt, scopesOf } from './features.js';
+import { environmentEntry, environmentMask } from './environment.js';
+import { formatRegions, sameMathExpression, scopeAt } from './features.js';
 
 const expressionToken = /(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|[+\-*/^×÷%(),]|\s+/giu;
 const name = /^[\p{L}_]/u;
@@ -40,7 +41,7 @@ const languageParsers = new Map([
   ['typescript', 'typescript'], ['ts', 'typescript'], ['tsx', 'typescript'],
   ['json', 'json'], ['jsonc', 'jsonc'],
   ['html', 'html'], ['css', 'css'], ['scss', 'scss'], ['less', 'less'],
-  ['markdown', 'markdown'], ['md', 'markdown'], ['yaml', 'yaml'], ['yml', 'yaml'],
+  ['markdown', 'markdown'], ['md', 'markdown'], ['mkd', 'markdown'], ['yaml', 'yaml'], ['yml', 'yaml'],
 ]);
 const babel = () => import('prettier/plugins/babel');
 const estree = () => import('prettier/plugins/estree');
@@ -59,12 +60,9 @@ const parserPlugins = {
 };
 
 async function formatCodeBlock(doc, scope, indentation) {
-  if (!scope.global && !scope.closed) return null;
   const opening = doc.line(scope.start).text;
   const fence = scope.kind === 'fence';
-  const info = fence ? opening.trimStart().slice(scope.marker.length).trim().split(/\s+/, 1)[0] : '';
-  const language = scope.language || info.replace(/^code:/i, '');
-  const parser = languageParsers.get(language.toLowerCase());
+  const parser = languageParsers.get(scope.language.toLowerCase());
   if (!parser) return null;
 
   // Indentation outside a Markdown fence belongs to the surrounding document.
@@ -92,13 +90,20 @@ async function formatCodeBlock(doc, scope, indentation) {
 
 export async function planNoteFormat(doc, codeIndentation) {
   const changes = [], code = [], indentation = normalizeIndentation(codeIndentation);
-  for (const scope of scopesOf(doc)) {
-    if (scope.start >= scope.last) continue;
+  for (const {scope, first, last} of formatRegions(doc)) {
     if (scope.mode === 'code') {
       code.push(formatCodeBlock(doc, scope, indentation));
+    } else if (scope.mode === 'env') {
+      for (let n = first; n <= last; n++) {
+        const line = doc.line(n), entry = environmentEntry(line.text);
+        if (!entry) continue;
+        const keyEnd = entry.keyFrom + entry.key.length;
+        if (line.text.slice(keyEnd, entry.valueFrom) !== '=') {
+          changes.push({ from: line.from + keyEnd, to: line.from + entry.valueFrom, insert: '=' });
+        }
+      }
     } else if (scope.mode === 'math') {
-      for (let n = scope.start + 1; n <= scope.last; n++) {
-        if (scopeAt(doc, n) !== scope) continue;
+      for (let n = first; n <= last; n++) {
         const line = doc.line(n), insert = formatMathLine(line.text);
         if (insert !== line.text) changes.push({ from: line.from, to: line.to, insert });
       }
@@ -110,7 +115,11 @@ export async function planNoteFormat(doc, codeIndentation) {
 function diffLines(doc, first, last) {
   const rows = [];
   for (let number = first; number <= last; number++) {
-    const { text } = doc.line(number);
+    let { text } = doc.line(number);
+    if (scopeAt(doc, number)?.mode === 'env') {
+      const entry = environmentEntry(text);
+      if (entry && entry.valueFrom < text.length) text = text.slice(0, entry.valueFrom) + environmentMask;
+    }
     const newline = number < doc.lines;
     if (text || newline) rows.push({ text, newline });
   }
@@ -170,12 +179,13 @@ export async function previewNoteFormat(content, indentation) {
 }
 
 export function noteFormatTransaction(changes) {
-  return { changes, userEvent: 'input.format', annotations: [isolateHistory.of('full')] };
+  // Both the palette and MCP apply exactly the formatter's validated body edits.
+  return { changes, filter: false, userEvent: 'input.format', annotations: [isolateHistory.of('full')] };
 }
 
 export async function formatCurrentNote() {
   const editor = app.editor;
-  if (!editor) return;
+  if (!editor || editor.state.readOnly) return;
   const doc = editor.state.doc;
   const changes = await planNoteFormat(doc, app.codeIndentation);
   // The user may have edited the note or switched away while formatting code.

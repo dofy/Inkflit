@@ -56,11 +56,6 @@ function codeChanges(state, scope, lines, language, unit) {
   return indentationChanges(code, from);
 }
 
-function scopeLanguage(doc, scope) {
-  const fence = scope.kind === 'fence' ? /^\s*(?:`{3,}|~{3,})\s*(\S+)/.exec(doc.line(scope.start).text) : null;
-  return codeLanguage(scope.language || fence?.[1] || '');
-}
-
 // Vim selects the operator's line range before invoking indentAuto. Use the
 // note's scopes so Markdown indentation never rewrites a checklist or a code block.
 export function indentVimSelection(view) {
@@ -72,7 +67,7 @@ export function indentVimSelection(view) {
     if (scope?.mode === 'list') lists.add(line.number);
     else {
       const group = code.get(scope);
-      const language = group?.language ?? (scope?.mode === 'code' ? scopeLanguage(state.doc, scope) : null);
+      const language = group?.language ?? (scope?.mode === 'code' ? codeLanguage(scope.language) : null);
       if (group) group.lines.push(line);
       else if (language) code.set(scope, {language, lines: [line]});
       else other.add(line.from);

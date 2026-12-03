@@ -212,7 +212,7 @@ enum InkflitMCP {
                 tool("get_note","get","Read a note by its 1-based index or ID.",target),
                 tool("get_current_note","current","Read the note currently selected in Inkflit, including its stable ID.",[:]),
                 tool("analyze_note","analyze","Analyze math, sum, average, count, and checklist blocks in a note. Returns structured results without editing the note. Provide either id or index.",target),
-                tool("preview_note_format","format-preview","Preview a unified diff for formatting existing supported code blocks and math expressions in the specified note. Returns preview_id for apply_note_format when there are changes.",formatTarget,["id"]),
+                tool("preview_note_format","format-preview","Preview a unified diff for formatting supported code, math expressions, and environment variable entries in the specified note. Environment values are masked in the diff. Returns preview_id for apply_note_format when there are changes.",formatTarget,["id"]),
                 tool("apply_note_format","format-apply","Apply a previously previewed diff to the same note by id. Fails if the note content changed since the preview.",formatApply,["id","preview_id"]),
                 tool("create_note","create","Create a new note at the end (default), beginning, or a 1-based position.",["content":content,"position":["description":"first, last, or 1-based insertion position (up to note count + 1)","anyOf":[["type":"string","enum":["first","last"]],["type":"integer","minimum":1]]]], ["content"]),
                 tool("append_note","append","Append to a note by index or ID; omit both to create a new note.",write,["content"]),

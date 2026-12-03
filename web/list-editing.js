@@ -178,7 +178,7 @@ function exposedChecklistSpaces(tr) {
 }
 export const listPasteRules = EditorState.transactionFilter.of(tr => {
   const event=tr.annotation(Transaction.userEvent);
-  // Formatting affects code/math only, even if edits span a checklist.
+  // Formatter edits already respect the boundaries of each checklist.
   if(!tr.docChanged || !event || event==='undo' || event==='redo' || event==='input.list.indent' || event==='input.format') return tr;
   const range = indentRepairRange(tr, event);
   const changes = range ? listIndentFixes(tr.state, range.from, range.to) : exposedChecklistSpaces(tr);

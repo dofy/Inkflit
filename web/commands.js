@@ -58,7 +58,7 @@ const editorCommands = [
   { id: 'first-note', label: 'note.first', group: note, aliases: ['first note top start'], key: '[', code: 'BracketLeft', shift: true, run: () => selectFirst() },
   { id: 'restore-last-note', label: 'note.restoreLastDeleted', group: note, aliases: ['restore undo deleted note'], key: 'u', phase: 'early', when: () => hasDeleteNotices(), run: () => restoreLastDeleted() },
   { id: 'last-note', label: 'note.last', group: note, aliases: ['last note bottom end'], key: ']', code: 'BracketRight', shift: true, run: () => selectLast() },
-  { id: 'format-note', label: 'palette.formatNote', group: note, aliases: ['format note code math beautify'], run: async () => {
+  { id: 'format-note', label: 'palette.formatNote', group: note, aliases: ['format note code math env beautify'], run: async () => {
     const changed = await formatCurrentNote();
     if (changed !== undefined) showToast(changed ? 'toast.noteFormatted' : 'toast.noFormattingChanges');
   } },

@@ -86,7 +86,7 @@ Vim is provided by CodeMirror and `@replit/codemirror-vim`; it is not Neovim and
 
 The command palette accepts command names and keywords. Commands you have used are ordered by last use, most recent first. Use ↑ / ↓ to select, Return to run, and Esc to close. It includes note actions and settings for Vim, interface and code colors, indentation, and language. After a deletion, each notice has its own 12-second timer; `⌘U` restores the highlighted most recently deleted note, or you can click a specific notice.
 
-Search `format note` to format supported code blocks and math expressions in the current note. Find all searchable commands under **Settings → About → Open help → Command keywords**.
+Search `format note` to format supported code blocks, math expressions, and env entries in the current note. Env entries use `KEY=value`. Find all searchable commands under **Settings → About → Open help → Command keywords**.
 
 ## Feature blocks
 
@@ -102,7 +102,7 @@ In Vim insert mode, or with Vim turned off, type `/` on an empty line to choose 
 - **env** — Write `KEY: value` or `KEY = value`. Click the dots to reveal a value. In Vim, Insert shows the current row’s value. Normal protects hidden values from edits and allows whole-line deletion with `dd`. Copy the key, value or original line using its buttons. With no selection, `⌘C` copies all entries. Notes and backups store the values as plain text.
 - **code:** Select a language for highlighting. Preview GitHub, Solarized or One Light / One Dark in Settings → Appearance. Choose Follow System, Light, or Dark in the same settings to control Inkflit’s appearance and its code theme. Indent with 2 spaces, 4 spaces or tabs. Brackets and quotes are paired, Return auto-indents, Tab indents and Shift-Tab outdents. `⌘C` copies the block content when nothing is selected. Use `⌘⇧L` to search languages by name or alias. Select Markdown to highlight headings, lists, emphasis, links and inline code.
 
-Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, `env`, or `code` with an optional language such as `code js`) sets the note’s default mode. A whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
+Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, `env`, or `code` with an optional language such as `code js`) sets the note’s default mode. Format Note and MCP format each closed block by its type, including code, math, and env blocks inside env notes. A whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
 
 
 ## Snippets
@@ -146,7 +146,7 @@ Restart the MCP client after configuring it. The tools are `list_notes`, `search
 
 `get_current_note` returns the selected note. `analyze_note` accepts `id` or `index` and returns structured math, checklist, sum, average, and count results. Currency calculations use the app’s cached rates.
 
-`preview_note_format` takes a note `id` and returns a unified `diff` and `preview_id` if there are changes. After reviewing the diff, call `apply_note_format` with the same `id` and `preview_id`. Apply uses the previewed edits and rejects the request if the text has changed. Formatting covers supported code blocks and math expressions.
+`preview_note_format` takes a note `id` and returns a unified `diff` and `preview_id` if there are changes. After reviewing the diff, call `apply_note_format` with the same `id` and `preview_id`. Apply uses the previewed edits and rejects the request if the text has changed. The diff masks env values and shows the updated separators.
 
 Other MCP clients can use `{"mcpServers":{"inkflit":{"command":"/Applications/Inkflit.app/Contents/MacOS/Inkflit","args":["--mcp"]}}}`. Each write accepts at most 1,000,000 UTF-16 code units of content.
 

@@ -83,7 +83,7 @@ Vim 由 CodeMirror 和 `@replit/codemirror-vim` 提供，並非 Neovim，也不�
 
 命令面板依每項命令最後一次執行的先後排序，最近執行的排在最前。支援按名稱或關鍵字搜尋，用 ↑ / ↓ 選擇、Return 執行、Esc 關閉。面板包含筆記操作，以及 Vim、介面與程式碼配色、縮排和語言設定。每條刪除提示各自倒數 12 秒；`⌘U` 復原高亮的最近一條，也可以點擊指定提示復原。
 
-在命令面板輸入 `format note`，可以格式化目前筆記中支援的程式碼區塊和數學算式。在 **設定 → 關於 → 開啟使用說明 → 指令關鍵詞** 提供完整對照表。
+在命令面板輸入 `format note`，可以格式化目前筆記中支援的程式碼區塊、數學算式和環境變數。環境變數統一為 `KEY=value`。在 **設定 → 關於 → 開啟使用說明 → 指令關鍵詞** 提供完整對照表。
 
 ## 功能區塊
 
@@ -99,7 +99,7 @@ Vim 由 CodeMirror 和 `@replit/codemirror-vim` 提供，並非 Neovim，也不�
 - **env** — 每行輸入 `KEY: value` 或 `KEY = value`。點一下圓點即可查看值。Vim 插入模式會自動顯示目前行的值。在一般模式下，隱藏的值受到編輯保護，仍可用 `dd` 刪除整行。行內按鈕可複製鍵、值或原始整行。沒有選取文字時，按 `⌘C` 可複製所有項目。筆記與備份以明文儲存這些值。
 - **code**：選擇語言突顯程式碼。可在設定的外觀頁預覽 GitHub、Solarized 或 One Light / One Dark，同一頁的「顯示模式」可選跟隨系統、淺色或深色，程式碼配色會一起切換。可選 2 空格、4 空格或 Tab 縮排。括號與引號自動配對，Return 自動縮排，Tab 縮排、Shift-Tab 減少縮排。無選區時 `⌘C` 複製區塊內容。 按 `⌘⇧L` 可依語言名稱或別名搜尋。選擇 Markdown 可突顯標題、清單、強調、連結和行內程式碼。
 
-區塊以 `:::inkflit math`、`:::end` 等 Inkflit 標記儲存在正文，不是程式碼圍欄；舊格式仍可讀取；第一行寫 `list`、`math`、`sum`、`avg`、`count`、`env` 或 `code`（可帶語言，例如 `code js`）時，該類型是筆記的預設模式。整篇程式碼筆記的內文都以程式碼處理。匯率由 [Frankfurter](https://frankfurter.dev/) 提供，只取得公開匯率，不上傳筆記；服務無法使用時不會虛構匯率。
+區塊以 `:::inkflit math`、`:::end` 等 Inkflit 標記儲存在正文，不是程式碼圍欄；舊格式仍可讀取；第一行寫 `list`、`math`、`sum`、`avg`、`count`、`env` 或 `code`（可帶語言，例如 `code js`）時，該類型是筆記的預設模式。命令面板和 MCP 都會依已閉合區塊的類型格式化，環境變數筆記中的程式碼、數學和環境變數區塊也適用。整篇程式碼筆記的內文都以程式碼處理。匯率由 [Frankfurter](https://frankfurter.dev/) 提供，只取得公開匯率，不上傳筆記；服務無法使用時不會虛構匯率。
 
 
 ## 片段
@@ -143,7 +143,7 @@ codex mcp add inkflit -- /Applications/Inkflit.app/Contents/MacOS/Inkflit --mcp
 
 `get_current_note` 讀取目前選取的筆記。`analyze_note` 依 `id` 或 `index` 傳回數學、清單、加總、平均值與計數的結構化結果。貨幣換算使用應用程式快取的匯率。
 
-`preview_note_format` 依筆記的 `id` 產生格式化預覽。有變更時會傳回統一格式的 `diff` 和 `preview_id`。檢視差異後，把同一個 `id` 和 `preview_id` 傳給 `apply_note_format`。若正文已變更，需要重新預覽。格式化只處理支援的程式碼區塊和數學運算式。
+`preview_note_format` 依筆記的 `id` 產生格式化預覽。有變更時會傳回統一格式的 `diff` 和 `preview_id`。檢視差異後，把同一個 `id` 和 `preview_id` 傳給 `apply_note_format`。若正文已變更，需要重新預覽。差異預覽會顯示環境變數的分隔符變更，並隱藏變數值。
 
 其他 MCP 用戶端可使用 `{"mcpServers":{"inkflit":{"command":"/Applications/Inkflit.app/Contents/MacOS/Inkflit","args":["--mcp"]}}}`。每次寫入最多 1,000,000 個 UTF-16 程式碼單元。
 

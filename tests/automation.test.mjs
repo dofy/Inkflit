@@ -62,7 +62,7 @@ test('current note and structured analysis preserve the selected note and conten
 });
 
 test('MCP format applies exactly the reviewed changes by ID, once, without switching notes', async () => {
-  const before = 'Title  stays\n:::inkflit code js\nif(true){f(1)}\n:::end';
+  const before = 'Title  stays\n:::inkflit code js\nif(true){f(1)}\n:::end\n~~~env\nTOKEN : test-format-value==\n~~~';
   const notes = [note('current', 'stay here'), note('format', before)];
   app.state = { notes, selected: 'current' };
   app.editorCache.set('format', { state: EditorState.create({ doc: before, extensions: history() }) });
@@ -86,6 +86,8 @@ test('MCP format applies exactly the reviewed changes by ID, once, without switc
     const review = await preview();
     assert.equal(review.changed, true);
     assert.match(review.diff, /\+    f\(1\);/);
+    assert.match(review.diff, /-TOKEN : •+\n\+TOKEN=•+/);
+    assert.doesNotMatch(JSON.stringify(review), /test-format-value/);
     assert.equal(saved.length, 0);
     await assert.rejects(apply(review.preview_id, 'current'), /unavailable for this note/);
     await assert.rejects(apply(undefined), /preview_id/);
@@ -96,7 +98,7 @@ test('MCP format applies exactly the reviewed changes by ID, once, without switc
     assert.equal(result.changed, true);
     assert.equal(saved.length, 1);
     assert.equal(saved[0].selected, 'current');
-    const expected = 'Title  stays\n:::inkflit code js\nif (true) {\n    f(1);\n}\n:::end';
+    const expected = 'Title  stays\n:::inkflit code js\nif (true) {\n    f(1);\n}\n:::end\n~~~env\nTOKEN=test-format-value==\n~~~';
     assert.equal(saved[0].notes[1].content, expected);
     assert.equal(app.editorCache.get('format').state.doc.toString(), expected);
     assert.equal(undoDepth(app.editorCache.get('format').state), 1);
