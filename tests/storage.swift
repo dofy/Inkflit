@@ -8,6 +8,69 @@ import Darwin
         try files.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: root) }
         func check(_ condition: Bool, line: Int = #line) { if !condition { fatalError("check failed at storage.swift:\(line)") } }
+        let secureRoot = root.appendingPathComponent("password-protection")
+        var protectedNote = StoredNote(id: "private", content: "private fixture body 🔐", updated: "1")
+        let ordinary = StoredNote(id: "other", content: "ordinary fixture", updated: "1")
+        let originalText = protectedNote.content, passphrase = "fixture-only 鍵"
+        try NoteFiles.create(.init(notes: [protectedNote, ordinary], selected: protectedNote.id), in: secureRoot)
+        let cipher = try NoteCipher(password: passphrase)
+        let key = NoteFiles.noteKey(protectedNote.id)
+        let conflict = secureRoot.appendingPathComponent("inkflit-save-conflict-\(UUID()).json")
+        try JSONSerialization.data(withJSONObject: ["bodies": [["id": protectedNote.id, "before": originalText, "after": originalText],
+                                                                ["id": ordinary.id, "after": ordinary.content]]]).write(to: conflict)
+        let backed = secureRoot.appendingPathComponent("backups/\(key)/1.md")
+        let trashBody = secureRoot.appendingPathComponent("trash/\(key)/2.md")
+        let attachment = secureRoot.appendingPathComponent("attachments/\(key)/file.bin")
+        let oldAttachment = secureRoot.appendingPathComponent("trash/\(key)/2.attachments/file.bin")
+        let binary = Data([0, 255, 128]) + Data("private attachment".utf8)
+        for (url, data) in [(backed, Data(originalText.utf8)), (trashBody, Data(originalText.utf8)), (attachment, binary), (oldAttachment, binary)] {
+            try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try data.write(to: url)
+        }
+        // Interrupt the final replacement. A fresh read must replay the staged ciphertext.
+        let live = NoteFiles.noteURL(secureRoot, protectedNote.id)
+        check(chflags(live.path, UInt32(UF_IMMUTABLE)) == 0)
+        defer { _ = chflags(live.path, 0) }
+        do {
+            _ = try NoteProtection.convert(protectedNote, in: secureRoot, cipher: cipher, encrypting: true)
+            fatalError("expected interrupted protection change")
+        } catch {}
+        check(chflags(live.path, 0) == 0)
+        let protectedSnapshot = try NoteFiles.read(secureRoot)
+        protectedNote = protectedSnapshot.notes[0]
+        check(protectedSnapshot.notes[1] == ordinary && !protectedNote.content.contains(originalText))
+        let protectedRecord = try Data(contentsOf: conflict)
+        check(protectedRecord.range(of: Data(originalText.utf8)) == nil && protectedRecord.range(of: Data(ordinary.content.utf8)) != nil)
+        let transported = root.appendingPathComponent("copied-protected-store")
+        try NoteFiles.copy(protectedSnapshot, from: secureRoot, to: transported)
+        let transportedNote = try NoteFiles.read(transported).notes[0]
+        let (transportedKey, transportedText) = try NoteCipher.unlock(transportedNote.content, password: passphrase)
+        let transportedFile = transported.appendingPathComponent("attachments/\(key)/file.bin")
+        check(transportedText == originalText && (try? transportedKey.openAttachment(Data(contentsOf: transportedFile))) == binary)
+        let (session, clear) = try NoteCipher.unlock(protectedNote.content, password: passphrase)
+        check(clear == originalText)
+        for file in [backed, trashBody] {
+            let sealed = try String(contentsOf: file, encoding: .utf8)
+            check(sealed != protectedNote.content && !sealed.contains(passphrase) && !sealed.contains(originalText))
+            check(try session.openNote(sealed) == originalText)
+        }
+        for file in [attachment, oldAttachment] {
+            let sealed = try Data(contentsOf: file)
+            check(sealed.range(of: binary) == nil && sealed.starts(with: NoteCipher.attachmentHeader))
+            check(try session.openAttachment(sealed) == binary)
+            var tampered = sealed; tampered[tampered.count - 1] ^= 1
+            do { _ = try session.openAttachment(tampered); fatalError("modified ciphertext opened") } catch {}
+        }
+        do { _ = try NoteCipher.unlock(protectedNote.content, password: "incorrect"); fatalError("wrong password opened note") } catch {}
+        let edited = try session.sealNote(originalText + " edited")
+        var editedNote = protectedNote; editedNote.content = edited
+        try NoteFiles.save(.init(notes: [editedNote, ordinary], selected: editedNote.id), directory: secureRoot, backupLimit: -1)
+        check(try NoteProtection.convert(editedNote, in: secureRoot, cipher: session, encrypting: false) == originalText + " edited")
+        check(try String(contentsOf: conflict, encoding: .utf8).contains(originalText))
+        check(try String(contentsOf: backed, encoding: .utf8) == originalText)
+        check(try String(contentsOf: trashBody, encoding: .utf8) == originalText)
+        check(try Data(contentsOf: attachment) == binary && Data(contentsOf: oldAttachment) == binary)
+        print("PASS protected note, backups and attachments, crash recovery, authentication and removal")
         let directory = root.appendingPathComponent("notes-root")
         let recovery = root.appendingPathComponent("recovery")
         let before = NoteSnapshot(notes: [.init(id: "edited", content: "old", updated: "1"),

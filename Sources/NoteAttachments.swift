@@ -38,7 +38,7 @@ enum NoteAttachments {
         }
     }
 
-    static func importImage(_ encoded: String, named name: String, noteID: String, in root: URL) throws -> NoteAttachment {
+    static func importImage(_ encoded: String, named name: String, noteID: String, in root: URL, cipher: NoteCipher? = nil) throws -> NoteAttachment {
         guard encoded.utf8.count <= ((maxImageBytes + 2) / 3) * 4,
               let data = Data(base64Encoded: encoded), data.count <= maxImageBytes,
               let source = CGImageSourceCreateWithData(data as CFData, sourceOptions),
@@ -46,11 +46,11 @@ enum NoteAttachments {
         let key = NoteFiles.noteKey(noteID)
         let saved = attachment(named: name.isEmpty ? "Image.\(suffix)" : name, suffix: suffix, isImage: true, key: key)
         let folder = try prepareFolder(in: root, key: key)
-        try NoteFiles.installNewFile(data, at: folder.appendingPathComponent(saved.filename), privateRecord: true)
+        try NoteFiles.installNewFile(cipher?.sealAttachment(data) ?? data, at: folder.appendingPathComponent(saved.filename), privateRecord: true)
         return saved
     }
 
-    static func importFile(_ original: URL, noteID: String, in root: URL) throws -> NoteAttachment {
+    static func importFile(_ original: URL, noteID: String, in root: URL, cipher: NoteCipher? = nil) throws -> NoteAttachment {
         let source = original.resolvingSymlinksInPath()
         guard try source.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw CocoaError(.fileReadUnsupportedScheme)
@@ -59,6 +59,11 @@ enum NoteAttachments {
         let key = NoteFiles.noteKey(noteID)
         let saved = attachment(named: original.lastPathComponent, suffix: suffix ?? source.pathExtension, isImage: suffix != nil, key: key)
         let folder = try prepareFolder(in: root, key: key)
+        if let cipher {
+            let data = try Data(contentsOf: source, options: .mappedIfSafe)
+            try NoteFiles.installNewFile(cipher.sealAttachment(data), at: folder.appendingPathComponent(saved.filename), privateRecord: true)
+            return saved
+        }
         let stage = folder.appendingPathComponent(".inkflit-attachment-\(UUID())")
         defer { try? files.removeItem(at: stage) }
         try files.copyItem(at: source, to: stage)
@@ -118,7 +123,7 @@ enum NoteAttachments {
         return try file(path, in: root)
     }
 
-    static func restore(_ content: String, from archive: URL, noteID: String, in root: URL) throws -> String {
+    static func restore(_ content: String, from archive: URL, noteID: String, in root: URL, protectedOwner: String? = nil) throws -> String {
         let matches = references(in: content)
         let sourceParent = archive.deletingLastPathComponent()
         let inTrash = sourceParent.deletingLastPathComponent().path == root.appendingPathComponent("trash").path
@@ -135,6 +140,8 @@ enum NoteAttachments {
         let result = NSMutableString(string: content)
         for match in matches.reversed() {
             let range = match.pathRange, path = match.path
+            // A pasted link to another note retains the protection of its owner.
+            if let protectedOwner, !path.hasPrefix(protectedOwner + "/") { continue }
             if let previous = restored[path] {
                 result.replaceCharacters(in: range, with: previous)
                 continue
@@ -162,14 +169,20 @@ enum NoteAttachments {
         return result as String
     }
 
-    static func preview(_ url: URL, maxPixels: Int = 8192) -> NSImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
+    static func isEncrypted(_ url: URL) throws -> Bool {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        return try file.read(upToCount: NoteCipher.attachmentHeader.count) == NoteCipher.attachmentHeader
+    }
+
+    static func preview(_ url: URL, maxPixels: Int = 8192, decrypted: Data? = nil) -> NSImage? {
+        guard let source = decrypted.map({ CGImageSourceCreateWithData($0 as CFData, sourceOptions) }) ?? CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
               let image = thumbnail(source, maxPixels: maxPixels) else { return nil }
         return NSImage(cgImage: image, size: .zero)
     }
 
-    static func hoverThumbnail(_ url: URL) -> String? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
+    static func hoverThumbnail(_ url: URL, decrypted: Data? = nil) -> String? {
+        guard let source = decrypted.map({ CGImageSourceCreateWithData($0 as CFData, sourceOptions) }) ?? CGImageSourceCreateWithURL(url as CFURL, sourceOptions),
               let image = thumbnail(source, maxPixels: 480) else { return nil }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil) else { return nil }

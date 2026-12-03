@@ -151,6 +151,7 @@ enum NoteFiles {
         try snapshot.validate(); return snapshot
     }
     static func read(_ directory: URL) throws -> NoteSnapshot {
+        try NoteProtection.recover(in: directory)
         try recoverSave(in: directory)
         let index = try JSONDecoder().decode(NoteIndex.self, from: Data(contentsOf: index(directory)))
         guard index.version == 1 else { throw NoteStorageError.invalidSnapshot }
@@ -209,6 +210,7 @@ enum NoteFiles {
         try install(stage, in: destination)
     }
     static func rebuildIndex(_ directory: URL) throws -> NoteSnapshot {
+        try NoteProtection.recover(in: directory)
         try recoverSave(in: directory)
         let root = directory, folder = root.appendingPathComponent("notes", isDirectory: true)
         let entries = try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .isRegularFileKey], options: [.skipsHiddenFiles]).filter { $0.pathExtension == "md" }
@@ -348,9 +350,14 @@ enum NoteFiles {
     static func save(_ snapshot: NoteSnapshot, directory: URL, backupLimit: Int, now: Date = Date(), current: NoteSnapshot? = nil) throws {
         try snapshot.validate()
         let root = directory
+        try NoteProtection.recover(in: root)
         try recoverSave(in: root)
         let old = try current ?? read(root)
         let oldByID = Dictionary(uniqueKeysWithValues: old.notes.map { ($0.id, $0) })
+        // Only the authenticated protection transaction may remove encryption.
+        for note in snapshot.notes where oldByID[note.id]?.content.hasPrefix(NoteCipher.prefix) == true {
+            guard note.content.hasPrefix(NoteCipher.prefix) else { throw NoteStorageError.invalidSnapshot }
+        }
         let newIDs = Set(snapshot.notes.map(\.id))
         let beforeIndex = try Data(contentsOf: index(root))
         let afterIndex = try JSONEncoder().encode(NoteIndex(snapshot: snapshot, saveID: UUID()))
