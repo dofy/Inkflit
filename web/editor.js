@@ -21,6 +21,7 @@ import { commandShortcutLabel, runCommand } from './commands.js';
 import { installKeys } from './keys.js';
 import { installBridge } from './bridge.js';
 import { initAttachmentPalette } from './attachment-palette.js';
+import { installNoteLinkCursor } from './note-links.js';
 
 installProtection();
 initAttachmentPalette();
@@ -39,6 +40,7 @@ $('pin-window').onclick = () => {
 };
 
 installKeys();
+installNoteLinkCursor();
 installBridge();
 window.setLanguage(lang());
 

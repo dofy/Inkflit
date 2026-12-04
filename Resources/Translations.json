@@ -509,6 +509,12 @@
     "zh-Hant": "複製程式碼失敗",
     "ja": "コードをコピーできませんでした"
   },
+  "toast.linkOpenFailed": {
+    "en": "Could not open the link.",
+    "zh-Hans": "无法打开链接。",
+    "zh-Hant": "無法開啟連結。",
+    "ja": "リンクを開けませんでした。"
+  },
   "toast.noteFormatted": {
     "en": "Note formatted",
     "zh-Hans": "笔记已格式化",

@@ -24,11 +24,13 @@ import { codeLineNumbers } from './code-line-numbers.js';
 import { scopeAt, calculationModes, markdownBlockMarkers } from './features.js';
 import { noteComments, isCodeAt } from './comments.js';
 import { noteHeadings, noteInlineCode, noteListIndent } from './typography.js';
+import { noteLinks } from './note-links.js';
 import { snippets } from './snippet-completion.js';
 import { closeCompletion, completionStatus } from '@codemirror/autocomplete';
 import { cancelPageMotion, replaceNotePage } from './page-slide.js';
 import { noteScrollCues } from './scroll-cues.js';
 import { indentVimSelection, shiftVimListSelection } from './vim-indent.js';
+import { finishVimColumnMotion, vimColumnSelection } from './vim-column.js';
 import { attachments, attachmentCharMotion, attachmentMotionLine, expandAttachmentSelection } from './attachments.js';
 import { attachmentPalette, refreshAttachments } from './attachment-palette.js';
 
@@ -128,8 +130,8 @@ function makeState(content, locked = false) {
     ...(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorState.changeFilter.of(() => false)] : []),
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
     drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
-    syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments,
-    plainEnter, keymap.of([...editorKeymap, ...historyKeymap]),
+    syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments, noteLinks,
+    plainEnter, keymap.of([...editorKeymap, ...historyKeymap]), vimColumnSelection,
     saveOnChange
   ] });
   const position = taskContentPosition(initial, initial.selection.main.head);
@@ -254,7 +256,9 @@ Vim.findKey = function (cm, key, origin) {
   const command = findVimKey.call(this, cm, key, origin);
   if (!command) return command;
   return () => runEnvironmentCommand(cm, () => {
-    if (!wordMotion) return command();
+    if (!wordMotion) {
+      try { return command(); } finally { finishVimColumnMotion(cm); }
+    }
     const getLine = cm.getLine;
     cm.getLine = line => attachmentMotionLine(cm.cm6.state, line, getLine.call(cm, line));
     try { return command(); } finally { cm.getLine = getLine; }

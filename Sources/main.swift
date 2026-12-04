@@ -65,6 +65,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var testSaveRetryScheduled: Bool { saveWork != nil && pendingSave != nil }
     var testSaveTimes: [TimeInterval] = []
     var testAutomationCallbacks: [URL] = []
+    var testOpenedNoteURLs: [URL] = []
     var testCodePasteboard: NSPasteboard?
     var testVimPasteboard: NSPasteboard?
     var testRecoveryBrowser: RecoveryBrowser? { recoveryBrowser }
@@ -1446,6 +1447,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if type == "command", let action = body["action"] as? String {
             let value = body["value"] as? String ?? ""
             switch action {
+            case "open-note-url":
+                guard message.webView === web, message.frameInfo.isMainFrame,
+                      message.frameInfo.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
+                      let url = URL(string: value), let scheme = url.scheme?.lowercased(),
+                      !["about", "blob", "data", "file", "javascript", "vbscript", "webkit"].contains(scheme),
+                      value.dropFirst(scheme.count).hasPrefix("://") ||
+                        ["mailto", "tel", "sms", "facetime", "facetime-audio", "x-apple.systempreferences"].contains(scheme) else { return }
+                #if INKFLIT_NATIVE_TEST
+                if isolatedTest { testOpenedNoteURLs.append(url); return }
+                #endif
+                if !NSWorkspace.shared.open(url) { showCommandToast("toast.linkOpenFailed") }
             case "settings": showSettings()
             case "mcp-settings": withSettings(.mcp) { _ in }
             case "hide-window":

@@ -2043,10 +2043,102 @@ final class NativeCodeEditingTest {
                 key(15,"\u{12}","r",.control); later { [self] in content { [self] text in
                     expect(text,deleted,"Vim redo trailing empty line in \(mode)")
                     if mode == "list" { key(30,"]","]",.command); later { [self] in testTrailingBlank("code json") } }
-                    else { print("PASS Vim Tab and block-boundary deletion"); app.restoreInputSource(); exit(0) }
+                    else { print("PASS Vim Tab and block-boundary deletion"); testNoteNavigationAndLinks() }
                 } }
             } }
         } }
+    }
+    private func testNoteNavigationAndLinks() {
+        Task { @MainActor in
+            do {
+                _ = try await app.web.callAsyncJavaScript(#"""
+                    const check = (ok, message) => { if (!ok) throw Error(message); };
+                    const attachment = '[report](../attachments/cGxhaW4/4e700609-377e-4204-af43-0cd967670770.txt)';
+                    const content = [
+                      'abcdefghijklmnopqrstuv', 'x', 'abcdefghijklmnopqrstuv',
+                      ':::inkflit code js', 'abcdefghijklmnopqrstuv', ':::end',
+                      'left ' + attachment + ' right abcdefghijklmnop', 'abcdefghijklmnopqrstuv',
+                      'https://example.invalid/a_(b). shortcuts://run-shortcut?name=Demo',
+                      'javascript://example.invalid', ':::inkflit env', 'HIDDEN=https://private.invalid', ':::end',
+                    ].join('\n');
+                    await window.inkflitNotesOperation({action:'replace',id:'plain',content});
+                    window.inkflitSelectNote('plain', true);
+                    window.setCodeLineNumbers(true, false);
+                    const editor = document.querySelector('.cm-content');
+                    const view = editor.cmTile.root.view;
+                    const doc = view.state.doc;
+                    const move = pos => view.dispatch({selection:{anchor:pos}});
+                    const key = value => editor.dispatchEvent(new KeyboardEvent('keydown', {key:value,bubbles:true,cancelable:true}));
+                    const current = () => view.state.selection.main.head;
+                    const line = () => doc.lineAt(current()).number;
+                    const x = pos => view.coordsAtPos(pos, 1).left;
+                    const near = expected => Math.abs(x(current()) - expected) <= view.defaultCharacterWidth * .55 + .5;
+                    move(doc.line(1).from + 10);
+                    const goal = x(current());
+                    key('j'); check(line() === 2 && current() === doc.line(2).from, 'short line did not clamp');
+                    key('j'); check(line() === 3 && near(goal), 'short line lost the preferred column');
+                    key('j'); check(line() === 5 && near(goal), 'code gutter shifted the preferred column');
+                    key('k'); check(line() === 3 && near(goal), 'moving out of the code block lost the column');
+                    move(doc.line(1).from + 6);
+                    const mouseGoal = x(current());
+                    key('2'); key('j');
+                    check(line() === 3 && near(mouseGoal), 'counted movement reused a column set before the caret moved');
+
+                    const attachmentStart = content.indexOf(attachment);
+                    const attachmentEnd = attachmentStart + attachment.length;
+                    check(editor.querySelector('.cm-attachment-link'), 'attachment icon did not render');
+                    for (const pos of [attachmentStart, attachmentEnd + 4]) {
+                      move(pos);
+                      const iconLineGoal = x(current());
+                      key('j'); check(line() === 8 && near(iconLineGoal), 'leaving an attachment row used source text width');
+                      key('k'); check(line() === 7 && near(iconLineGoal) &&
+                        (current() <= attachmentStart || current() >= attachmentEnd), 'returning to an attachment row entered its Markdown source');
+                    }
+
+                    const links = new Map([...editor.querySelectorAll('.cm-note-url')].map(element => [element.dataset.noteUrl, element]));
+                    const https = 'https://example.invalid/a_(b)', scheme = 'shortcuts://run-shortcut?name=Demo';
+                    check(links.size === 2 && links.has(https) && links.has(scheme), 'wrong URL markup or a private value was exposed');
+                    const link = links.get(https), pointing = () => getComputedStyle(link).cursor === 'pointer';
+                    check(!pointing(), 'a plain link used the hand cursor');
+                    window.dispatchEvent(new KeyboardEvent('keydown', {key:'Meta',metaKey:true}));
+                    check(pointing() && getComputedStyle(editor).cursor !== 'pointer', 'Command did not apply the hand only to links');
+                    window.dispatchEvent(new KeyboardEvent('keyup', {key:'Meta'}));
+                    check(!pointing(), 'releasing Command kept the hand cursor');
+                    link.dispatchEvent(new PointerEvent('pointermove', {bubbles:true,metaKey:true}));
+                    check(pointing(), 'entering a link with Command already held did not use the hand');
+                    window.dispatchEvent(new Event('blur'));
+                    check(!pointing(), 'losing focus kept the hand cursor');
+                    const click = (element, metaKey) => element.dispatchEvent(new MouseEvent('click', {button:0,metaKey,bubbles:true,cancelable:true}));
+                    click(links.get(https), false);
+                    click(links.get(https), true);
+                    click(links.get(scheme), true);
+                    check(view.state.doc.toString() === content, 'link decoration or activation edited the note');
+
+                    const wrapped = 'ordinary text '.repeat(16) + '\nnext logical line';
+                    await window.inkflitNotesOperation({action:'replace',id:'plain',content:wrapped});
+                    move(4);
+                    const firstRow = view.coordsAtPos(current(), 1).top;
+                    key('g'); key('j');
+                    check(view.state.doc.lineAt(current()).number === 1 && view.coordsAtPos(current(), 1).top > firstRow,
+                          'gj did not stay in the wrapped logical line');
+                    key('g'); key('k'); key('j');
+                    check(view.state.doc.lineAt(current()).number === 2, 'j did not skip the wrapped continuation');
+
+                    const list = ['list', 'abcdefghijklmnopqrstuv', '    abcdefghijklmnopqrstuv'].join('\n');
+                    await window.inkflitNotesOperation({action:'replace',id:'plain',content:list});
+                    move(view.state.doc.line(2).from + 9);
+                    const listGoal = x(current());
+                    key('j');
+                    check(view.state.doc.lineAt(current()).number === 3 && near(listGoal), 'list indentation shifted the column');
+                    """#, contentWorld: .page)
+                for _ in 0..<100 where app.testOpenedNoteURLs.count < 2 { try await Task.sleep(for: .milliseconds(15)) }
+                guard app.testOpenedNoteURLs.map(\.absoluteString) == ["https://example.invalid/a_(b)", "shortcuts://run-shortcut?name=Demo"] else {
+                    fail("note links did not send exactly the two Command-click targets to AppKit")
+                }
+                print("PASS Vim visual column with short lines, code gutters and attachments, and Command-click note links")
+                app.restoreInputSource(); exit(0)
+            } catch { fail("Vim columns and note links: \(error)") }
+        }
     }
     static func startVimToggle(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
