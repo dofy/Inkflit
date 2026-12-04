@@ -1588,9 +1588,14 @@ final class NativeCodeEditingTest {
                     check(!palette('decrypt remove password'), 'ordinary note has remove encryption command');
                     palette('set note password', true);
                     const password = el('note-password'), confirm = el('confirm-password');
+                    const expectFieldError = (field, message) => {
+                      check(field.getAttribute('aria-invalid') === 'true' && document.activeElement === field &&
+                            el('protection-error').textContent === message, 'expected password feedback: ' + message);
+                    };
+                    enter(''); expectFieldError(password, 'Enter a password.');
+                    enter(pw); expectFieldError(confirm, 'Re-enter the password.');
                     confirm.value = 'does not match'; enter(pw);
-                    check(confirm.getAttribute('aria-invalid') === 'true' && document.activeElement === confirm,
-                          'mismatched confirmation did not focus the confirmation field');
+                    expectFieldError(confirm, 'Enter the same password twice.');
                     enter(pw, true);
                     await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-lock').hidden);
                     check(!el('note-password-form').hidden && !el('editor').textContent.includes(secret), 'locked page exposed editor');
@@ -1598,6 +1603,16 @@ final class NativeCodeEditingTest {
                     check(await blocked(preview(firstImage)) && await blocked(addImage()), 'locked attachment accessible');
                     check(!palette('set note password'), 'locked note has encrypt command');
                     check(palette('unlock protected note') && !palette('manual relock note'), 'locked commands');
+                    for (const [language, message] of [
+                      ['en', 'Enter a password.'], ['zh-Hans', '请输入密码。'],
+                      ['zh-Hant', '請輸入密碼。'], ['ja', 'パスワードを入力してください。'],
+                    ]) {
+                      window.setLanguage(language);
+                      el('protection-submit').click();
+                      expectFieldError(password, message);
+                      check(el('note-lock').dataset.locked === 'true', 'empty password unlocked note');
+                    }
+                    window.setLanguage('en');
                     const chooseWithEnter = query => {
                       window.openCommands();
                       const input = el('command-input');
@@ -1715,8 +1730,10 @@ final class NativeCodeEditingTest {
                     el('next').click();
                     await turn('previous', false);
                     check(el('note-lock').dataset.locked === 'false' && el('editor').textContent.includes(secret), 'rapid navigation lost the unlock');
-                    palette('decrypt remove password', true); enter('incorrect');
-                    await wait(() => el('protection-error').textContent);
+                    palette('decrypt remove password', true);
+                    enter(''); expectFieldError(password, 'Enter a password.');
+                    enter('incorrect');
+                    await wait(() => el('protection-error').textContent.startsWith('Check the password'));
                     check(password.getAttribute('aria-invalid') === 'true', 'remove encryption did not mark the rejected password');
                     check(!window.exportNotesJSON().includes(secret), 'wrong password removed encryption');
                     enter(pw);
@@ -1768,10 +1785,21 @@ final class NativeCodeEditingTest {
                 guard app.window.isVisible, !app.window.isKeyWindow else { fail("pinned note did not stay visible in the background") }
                 app.window.makeKeyAndOrderFront(nil)
                 other.orderOut(nil)
+                key(36, "\r")
+                _ = try await app.web.callAsyncJavaScript("""
+                    const error = document.getElementById('protection-error');
+                    for (let i = 0; i < 50 && !error.textContent; i++) await new Promise(resolve => setTimeout(resolve, 15));
+                    if (error.textContent !== 'Enter a password.' || document.activeElement.id !== 'note-password')
+                      throw Error('Return on an empty password did not show inline validation');
+                    """, contentWorld: .page)
                 key(7, "x")
                 _ = try await app.web.callAsyncJavaScript("""
-                    if (document.activeElement.id !== 'note-password' || document.activeElement.value !== 'x')
-                      throw Error('returning to the locked note window did not accept typing');
+                    const field = document.getElementById('note-password');
+                    const error = document.getElementById('protection-error');
+                    const cleared = () => document.activeElement === field && field.value === 'x' && !error.textContent;
+                    for (let i = 0; i < 50 && !cleared(); i++) await new Promise(resolve => setTimeout(resolve, 15));
+                    if (!cleared()) throw Error('typing after Return: focus=' + document.activeElement.id +
+                      ', length=' + field.value.length + ', hasError=' + !!error.textContent);
                     """, contentWorld: .page)
                 _ = try await app.web.callAsyncJavaScript("window.testOtherNoteAfterBlur()", contentWorld: .page)
                 UserDefaults.standard.set(WindowPinMode.off.rawValue, forKey: "windowPinMode")

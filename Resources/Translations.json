@@ -2327,6 +2327,18 @@
     "zh-Hant": "確認密碼",
     "ja": "パスワードを確認"
   },
+  "protection.passwordRequired": {
+    "en": "Enter a password.",
+    "zh-Hans": "请输入密码。",
+    "zh-Hant": "請輸入密碼。",
+    "ja": "パスワードを入力してください。"
+  },
+  "protection.confirmRequired": {
+    "en": "Re-enter the password.",
+    "zh-Hans": "请再次输入密码。",
+    "zh-Hant": "請再次輸入密碼。",
+    "ja": "パスワードをもう一度入力してください。"
+  },
   "protection.encryptDetail": {
     "en": "This password protects the text, attachments and saved versions. Keep it somewhere safe. A lost password cannot be reset.",
     "zh-Hans": "密码将保护正文、附件和历史版本。请妥善保管，遗失后无法重置。",

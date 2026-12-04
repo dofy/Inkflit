@@ -75,11 +75,14 @@ export function installProtection() {
     event.preventDefault();
     const note = selected(), operation = action, ticket = generation;
     if (!note || !operation || $('protection-submit').disabled) return;
-    const password = $('note-password').value;
-    if (!password || (operation === 'encrypt' && password !== $('confirm-password').value)) {
-      showPasswordError($(password ? 'confirm-password' : 'note-password'), 'protection.mismatch');
-      return;
+    const field = $('note-password'), password = field.value;
+    if (!password) return showPasswordError(field, 'protection.passwordRequired');
+    if (operation === 'encrypt') {
+      const confirm = $('confirm-password');
+      if (!confirm.value) return showPasswordError(confirm, 'protection.confirmRequired');
+      if (password !== confirm.value) return showPasswordError(confirm, 'protection.mismatch');
     }
+    clearPasswordFeedback();
     $('protection-submit').disabled = true;
     try {
       if (operation !== 'unlock') await persistNow();
@@ -93,7 +96,7 @@ export function installProtection() {
       }
     } catch (error) {
       if (ticket === generation) {
-        if (error instanceof NotePasswordRejected) showPasswordError($('note-password'), 'protection.openError');
+        if (error instanceof NotePasswordRejected) showPasswordError(field, 'protection.openError');
         else {
           clearPasswordFeedback();
           $('protection-error').textContent = t(operation === 'encrypt' ? 'protection.saveError' : 'protection.openError');
