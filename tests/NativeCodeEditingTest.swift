@@ -2353,7 +2353,10 @@ final class NativeCodeEditingTest {
     }
     private func checkCursorReopen() {
         app.hideWindow()
-        let hiddenCursor = "document.querySelector('.cm-editor:not(.cm-focused) .cm-fat-cursor')?.getClientRects().length === 0"
+        let hiddenCursor = """
+        document.querySelector('.cm-editor:not(.cm-focused) .cm-fat-cursor')?.getClientRects().length === 0 &&
+        getComputedStyle(document.querySelector('.cm-editor:not(.cm-focused) .cm-activeLine'), '::before').backgroundColor === 'rgba(0, 0, 0, 0)'
+        """
         waitForJavaScript(hiddenCursor) { [self] in
             guard !app.window.isVisible else { fail("note window did not hide") }
             focusNoteEditor { [self] in
@@ -2362,7 +2365,8 @@ final class NativeCodeEditingTest {
                         const cursor = document.querySelector('.cm-editor.cm-focused .cm-fat-cursor');
                         return !!cursor && cursor.textContent === 'h' && cursor.getBoundingClientRect().width > 0
                             && getComputedStyle(cursor).outlineStyle === 'none'
-                            && getComputedStyle(cursor.parentElement).animationName.startsWith('cm-blink');
+                            && getComputedStyle(cursor.parentElement).animationName.startsWith('cm-blink')
+                            && getComputedStyle(document.querySelector('.cm-editor.cm-focused .cm-activeLine'), '::before').backgroundColor !== 'rgba(0, 0, 0, 0)';
                     })()
                     """) { [self] in
                     print("PASS reopening restores the blinking Vim cursor without an outline or movement")

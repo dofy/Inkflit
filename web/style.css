@@ -141,7 +141,7 @@ header :is(.nav,.actions) button:is(:hover,[aria-pressed=true]){background:var(-
   content:""; position:absolute; inset:0; z-index:-10; pointer-events:none;
   background:var(--line-background); border-radius:inherit;
 }
-.cm-line.cm-activeLine { --line-background:rgba(var(--ui-active-rgb,255,245,236),var(--ui-opacity,1)); }
+.cm-editor.cm-focused .cm-line.cm-activeLine { --line-background:rgba(var(--ui-active-rgb,255,245,236),var(--ui-opacity,1)); }
 .editor .cm-content .cm-code-line { --line-background:var(--syntax-background); color:var(--syntax-foreground); }
 .editor .cm-content .cm-code-line.cm-activeLine { --line-background:var(--syntax-active); }
 .editor .cm-content .cm-line.cm-code-line {
