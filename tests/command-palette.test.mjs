@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {filterCommands, rankCommands} from '../web/command-palette.js';
 import { app } from '../web/app.js';
-import { availableCommands, commandShortcut, commandShortcutLabel } from '../web/commands.js';
+import { availableCommands, commandShortcut, commandShortcutLabel, runCommand, updateCommandState } from '../web/commands.js';
 import { lang, setLanguage } from '../web/i18n.js';
 
 test('command search matches localized text, aliases and multiple terms',()=>{
@@ -21,6 +21,27 @@ test('commands rank by their most recent use even with repeated entries in older
   assert.deepEqual(rankCommands(commands, ['older', ...history]).map(command => command.id),
     ['older', 'latest', 'second-latest', 'frequent', 'unused-a', 'unused-b']);
   assert.deepEqual(rankCommands(commands, []), commands);
+});
+
+test('the update command sends one native check when Sparkle is ready', async () => {
+  const { EditorState } = await import('@codemirror/state');
+  const messages = [];
+  app.editor = { state: EditorState.create() };
+  globalThis.window = { webkit: { messageHandlers: { inkflit: { postMessage: message => messages.push(message) } } } };
+  try {
+    updateCommandState({ 'check-for-updates': 'on' });
+    const [command] = filterCommands(availableCommands(), 'check update');
+    assert.equal(command.id, 'check-for-updates');
+    assert.equal(runCommand(command), true);
+    updateCommandState({ 'check-for-updates': 'off' });
+    assert.deepEqual(filterCommands(availableCommands(), 'check update'), []);
+    assert.equal(runCommand(command), false);
+    assert.deepEqual(messages, [{ type: 'command', action: 'check-for-updates' }]);
+  } finally {
+    updateCommandState({});
+    app.editor = null;
+    delete globalThis.window;
+  }
 });
 
 test('palette labels and keyboard lookup share command bindings', () => {

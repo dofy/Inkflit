@@ -1459,6 +1459,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 #endif
                 if !NSWorkspace.shared.open(url) { showCommandToast("toast.linkOpenFailed") }
             case "settings": showSettings()
+            case "check-for-updates":
+                guard let updater = updateController?.updater, updater.canCheckForUpdates else { return }
+                updater.checkForUpdates()
             case "mcp-settings": withSettings(.mcp) { _ in }
             case "hide-window":
                 if let settings = openSettings { bringSettingsForward(settings) }
@@ -1562,6 +1565,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 let limit = NoteFiles.backupVersionLimit(defaults)
                 let login = loginItemStatus()
                 let state: [String: String] = [
+                    "check-for-updates": updateController?.updater.canCheckForUpdates == true ? "on" : "off",
                     "settings-shortcut": menuShortcut(#selector(showSettings)),
                     "hide-window-shortcut": menuShortcut(#selector(closeActiveWindow)),
                     "quit-shortcut": menuShortcut(#selector(NSApplication.terminate(_:))),

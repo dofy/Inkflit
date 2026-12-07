@@ -1577,6 +1577,12 @@
     "zh-Hant": "開啟設定",
     "ja": "設定を開く"
   },
+  "palette.checkForUpdates": {
+    "en": "Check for Updates",
+    "zh-Hans": "检查更新",
+    "zh-Hant": "檢查更新",
+    "ja": "アップデートを確認"
+  },
   "palette.disableVim": {
     "en": "Disable Vim mode",
     "zh-Hans": "关闭 Vim 模式",

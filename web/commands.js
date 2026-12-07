@@ -143,6 +143,8 @@ const nativeCommands = [
   } },
   native('quit', 'app.quit', ['quit exit inkflit'], windowGroup, true),
   native('settings', 'palette.openSettings', ['settings preferences'], setting, true),
+  { ...native('check-for-updates', 'palette.checkForUpdates', ['check for updates', '检查更新', '檢查更新']),
+    when: () => commandState['check-for-updates'] === 'on' },
   native('mcp-settings', 'mcp.openSettings', ['mcp server configuration stdio codex claude code json']),
   native('toggle-vim', () => app.vimEnabled ? 'palette.disableVim' : 'palette.enableVim', ['vim mode toggle']),
   native('record-shortcut', 'palette.recordShortcut', ['record change global keyboard shortcut']),
