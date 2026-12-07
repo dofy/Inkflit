@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-07
+
+### Changed
+
+- One theme now covers the toolbar, note, footer and syntax highlighting. Choose GitHub Light Default, Ayu Light or Catppuccin Latte for a light appearance. Dark options are GitHub Dark Default, One Dark Pro, Dracula and Night Owl.
+- Choose a theme in Settings → Appearance or search for its name with ⌘⇧P. The choice persists across restarts. Upgrades start with GitHub Light Default. This replaces separate interface and code palettes, paper textures, window opacity, blur and automatic light/dark switching.
+- The note footer displays each key in the global shortcut with the same keycap style as the command palette.
+- Vim Normal mode keeps the visual column when moving with `j` and `k` across lines with narrow and wide characters.
+
+### Added
+
+- Command-click an underlined URL in a note to open it. Use **Check for Updates** in the command palette to check for a new version.
+
+### Fixed
+
+- Show note password validation messages in the selected interface language.
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
@@ -217,7 +234,9 @@ The DMG requires Apple Silicon and macOS 13 or later. It is ad hoc signed and wa
 
 - Historical build with the previous bundle ID. Its installer was retired in favor of [0.1.3], which includes settings migration.
 
-[Unreleased]: https://github.com/dofy/Inkflit/compare/v0.6.3...main
+[Unreleased]: https://github.com/dofy/Inkflit/compare/v0.8.0...main
+[0.8.0]: https://github.com/dofy/Inkflit/releases/tag/v0.8.0
+[0.7.0]: https://github.com/dofy/Inkflit/releases/tag/v0.7.0
 [0.6.3]: https://github.com/dofy/Inkflit/releases/tag/v0.6.3
 [0.2.2]: https://github.com/dofy/Inkflit/releases/tag/v0.2.2
 [0.2.1]: https://github.com/dofy/Inkflit/releases/tag/v0.2.1

@@ -11,7 +11,7 @@ private final class SettingsSidebarRow: NSTableRowView {
     }
 }
 
-final class SettingsSidebar: NSVisualEffectView, NSTableViewDataSource, NSTableViewDelegate {
+final class SettingsSidebar: NSView, NSTableViewDataSource, NSTableViewDelegate {
     struct Item {
         let title: String
         let symbol: String
@@ -36,9 +36,8 @@ final class SettingsSidebar: NSVisualEffectView, NSTableViewDataSource, NSTableV
     init(items: [Item]) {
         self.items = items
         super.init(frame: .zero)
-        material = .sidebar
-        blendingMode = .behindWindow
-        state = .followsWindowActiveState
+        wantsLayer = true
+        layer?.backgroundColor = EditorColorTheme.current.paper.cgColor
 
         let scroll = NSScrollView()
         scroll.drawsBackground = false

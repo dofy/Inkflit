@@ -6,7 +6,7 @@ APP="$PWD/build/Inkflit.app"
 # The version lives in package.json only.
 VERSION="$(node -p "require('./package.json').version")"
 SPARKLE="$(bash scripts/sparkle.sh)"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources/web/"{fonts,textures}
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources/web/fonts"
 rsync -a --delete "$SPARKLE/Sparkle.framework/" "$APP/Contents/Frameworks/Sparkle.framework/"
 swiftc -target arm64-apple-macos13.0 -O -whole-module-optimization Sources/*.swift \
   -o "$APP/Contents/MacOS/Inkflit" -framework Cocoa -framework WebKit -framework Carbon -framework ServiceManagement \
@@ -16,14 +16,14 @@ cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 python3 scripts/build-help.py
 rm -f "$APP/Contents/Resources/"Help*.html
 cp Resources/Help.html "$APP/Contents/Resources/Help.html"
-cp Resources/CodeThemes.json "$APP/Contents/Resources/CodeThemes.json"
+rm -f "$APP/Contents/Resources/"{UIThemes,CodeThemes}.json
+cp Resources/EditorThemes.json "$APP/Contents/Resources/EditorThemes.json"
 cp Resources/CodeThemes-NOTICES.txt "$APP/Contents/Resources/CodeThemes-NOTICES.txt"
 cp Resources/Translations.json "$APP/Contents/Resources/Translations.json"
-cp Resources/UIThemes.json "$APP/Contents/Resources/UIThemes.json"
 cp Resources/Onboarding.*.json "$APP/Contents/Resources/"
-cp web/index.html web/style.css "$APP/Contents/Resources/web/"
+cp web/index.html web/style.css web/palette.css "$APP/Contents/Resources/web/"
 rsync -r --delete web/fonts/ "$APP/Contents/Resources/web/fonts/"
-rsync -r --delete web/textures/ "$APP/Contents/Resources/web/textures/"
+rm -rf "$APP/Contents/Resources/web/textures"
 cp web/dist/editor.js "$APP/Contents/Resources/web/editor.js"
 cp node_modules/prettier/LICENSE "$APP/Contents/Resources/Prettier-LICENSE.txt"
 cp node_modules/prettier/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/Prettier-THIRD-PARTY-NOTICES.md"

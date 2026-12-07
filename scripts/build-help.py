@@ -55,22 +55,6 @@ def section_ids(text):
     return re.findall(r'<section id="([^"]+)"', text)
 
 
-def ui_theme_styles():
-    """Embed the same light and dark palettes the editor loads."""
-    themes = json.loads(Path('Resources/UIThemes.json').read_text())
-    rules = []
-    for scheme, key in (('light', 'colors'), ('dark', 'darkColors')):
-        for index, theme in enumerate(themes):
-            selector = ':root'
-            if index:
-                selector += f'[data-ui-theme="{theme["id"]}"]'
-            if scheme == 'dark':
-                selector += '[data-color-scheme="dark"]'
-            colors = ' '.join(f'--ui-{name}: {value};' for name, value in theme[key].items())
-            rules.append(f'  {selector} {{ {colors} }}')
-    return '\n'.join(rules)
-
-
 def app_icon_url():
     """Embed the app icon at twice the 64 pt title size when available."""
     icon = Path('Resources/Inkflit.icns').read_bytes()
@@ -115,11 +99,27 @@ for language in LANGUAGES:
         text = text.replace(placeholder, table)
     blocks.append(f'<template data-lang="{language}">\n{text.strip()}\n</template>')
 
+# The editor and offline help use identical CSS, including before JavaScript loads.
+themes = json.loads(Path('Resources/EditorThemes.json').read_text())
+rules = []
+for i, theme in enumerate(themes):
+    selector = ':root' if i == 0 else f':root[data-editor-theme="{theme["id"]}"]'
+    declarations = [f'  color-scheme: only {theme["appearance"]};']
+    for group in ('ui', 'syntax'):
+        declarations.extend(f'  --{group}-{key}: {value};' for key, value in theme[group].items())
+    for key in ('accent', 'bar'):
+        color = theme['ui'][key]
+        channels = ','.join(str(int(color[i:i+2], 16)) for i in (1, 3, 5))
+        declarations.append(f'  --ui-{key}-rgb: {channels};')
+    rules.append(selector + ' {\n' + '\n'.join(declarations) + '\n}')
+palette_css = '\n\n'.join(rules) + '\n'
+Path('web/palette.css').write_text(palette_css)
+
 page = (root / 'template.html').read_text()
 for placeholder, value in {
     '%APP_VERSION%': version,
     '%APP_ICON%': app_icon_url(),
-    '%UI_THEME_STYLES%': ui_theme_styles(),
+    '%UI_THEME_STYLES%': palette_css,
     '%LANGUAGES%': '\n'.join(blocks),
 }.items():
     assert placeholder in page, f'missing {placeholder}'

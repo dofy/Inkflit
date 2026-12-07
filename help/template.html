@@ -9,10 +9,9 @@
   :root {
     --mono: "SF Mono", ui-monospace, Menlo, "PingFang SC", monospace;
     --reading: -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", sans-serif;
-    color-scheme: light;
+    color-scheme: only light;
     accent-color: var(--ui-accent);
   }
-  :root[data-color-scheme="dark"] { color-scheme: dark; }
 %UI_THEME_STYLES%
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 20px; }
@@ -69,24 +68,7 @@
   footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 12px; }
   @media (max-width: 720px) { nav { display: none; } main { padding: 24px 18px 60px; } }
 </style>
-<script>
-  // Apply the palette before the page renders, including when opened offline.
-  const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  const root = document.documentElement;
-  let appearance;
-  function applyColorScheme() {
-    const dark = appearance === 'dark' || (appearance !== 'light' && systemDark.matches);
-    root.dataset.colorScheme = dark ? 'dark' : 'light';
-  }
-  window.setHelpAppearance = (theme, scheme) => {
-    root.dataset.uiTheme = theme || '';
-    appearance = scheme;
-    applyColorScheme();
-  };
-  const params = new URLSearchParams(location.search);
-  window.setHelpAppearance(params.get('theme'), params.get('appearance'));
-  systemDark.addEventListener('change', applyColorScheme);
-</script>
+<script>document.documentElement.dataset.editorTheme = new URLSearchParams(location.search).get("theme") || "";</script>
 </head>
 <body>
 <div class="layout">
@@ -109,7 +91,7 @@
 <script>
   const languages = [...document.querySelectorAll('template[data-lang]')].map(t => t.dataset.lang);
   function pickLanguage() {
-    const asked = params.get('lang');
+    const asked = new URLSearchParams(location.search).get('lang');
     if (languages.includes(asked)) return asked;
     for (const tag of navigator.languages.map(value => value.toLowerCase())) {
       if (tag.startsWith('zh')) return /hant|tw|hk|mo/.test(tag) ? 'zh-Hant' : 'zh-Hans';

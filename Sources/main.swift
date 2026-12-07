@@ -7,7 +7,6 @@ import Sparkle
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply, WKNavigationDelegate, WKUIDelegate {
     var window: NotePanel!
     var web: WKWebView!
-    var backdrop: NSVisualEffectView!
     var toolbarDrag: ToolbarDragView!
     var status: NSStatusItem!
     var hotKey: EventHotKeyRef?
@@ -85,7 +84,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             UserDefaults.standard.set(value, forKey: "language")
         }
         #endif
-        applyAppColorScheme(windowAppearance().colorScheme)
+        NSApp.appearance = EditorColorTheme.current.nativeAppearance
         configureStorage()
         // Accessory apps still need the standard edit responder actions for WKWebView.
         let mainMenu = NSMenu()
@@ -109,14 +108,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         closeItem.target = self
         windowRoot.submenu = windowMenu; mainMenu.addItem(windowRoot); NSApp.mainMenu = mainMenu
         let config = WKWebViewConfiguration()
+        if let theme = javaScriptJSON([EditorColorTheme.current.id]) {
+            config.userContentController.addUserScript(WKUserScript(source: "document.documentElement.dataset.editorTheme = \(theme)[0]",
+                                                                    injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         config.userContentController.add(self, name: "inkflit")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "inkflitAttachment")
         web = DragWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self; web.uiDelegate = self
-        web.underPageBackgroundColor = .clear
-        // WebKit's transparent drawing switch is not public on macOS; probe it
-        // first so a future WebKit without it does not fail at startup.
-        if web.responds(to: NSSelectorFromString("_setDrawsBackground:")) { web.setValue(false, forKey: "drawsBackground") }
+        web.underPageBackgroundColor = EditorColorTheme.current.paper
         web.wantsLayer = true; web.layer?.cornerRadius = 12; web.layer?.masksToBounds = true
         let visible = NSScreen.main?.visibleFrame.size ?? NSSize(width: 800, height: 832)
         let defaultSize = WindowPlacement.defaultSize(in: visible)
@@ -127,14 +127,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         // Join the active Space of the display it is shown on instead of pulling
         // the user back to the Space where the note was last open.
         windowPinMode.apply(to: window)
+        // Only the pixels outside the rounded note are transparent.
         window.isOpaque = false; window.backgroundColor = .clear
-        // The system shadow adds a rectangular rim around this rounded, transparent panel.
         window.hasShadow = false
         let container = NSView(frame: NSRect(origin: .zero, size: window.frame.size))
         container.wantsLayer = true; container.layer?.cornerRadius = 12; container.layer?.masksToBounds = true
-        backdrop = NSVisualEffectView(frame: container.bounds); backdrop.blendingMode = .behindWindow; backdrop.material = .underWindowBackground; backdrop.state = .active
-        backdrop.autoresizingMask = [.width, .height]; web.frame = container.bounds; web.autoresizingMask = [.width, .height]
-        container.addSubview(backdrop); container.addSubview(web)
+        container.layer?.backgroundColor = EditorColorTheme.current.paper.cgColor
+        web.frame = container.bounds; web.autoresizingMask = [.width, .height]
+        container.addSubview(web)
         toolbarDrag = ToolbarDragView(frame: NSRect(x: 0, y: container.bounds.height - 46, width: container.bounds.width, height: 46))
         toolbarDrag.autoresizingMask = [.width, .minYMargin]; container.addSubview(toolbarDrag)
         window.contentView = container; window.delegate = self
@@ -142,7 +142,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                                                name: NSWindow.didBecomeKeyNotification, object: nil)
         if let size = savedWindowSize() { window.setFrame(NSRect(origin: .zero, size: size), display: false) }
         window.center()
-        applyWindowAppearance()
+        applyEditorTypography(editorTypography())
         activationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] notification in
@@ -287,20 +287,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         hotKey = candidate; hotKeyCode = code; hotKeyModifiers = modifiers
         updateHotKeyLabel(); return true
     }
-    func shortcutLabel() -> String {
-        var text = ""
-        if hotKeyModifiers & UInt32(controlKey) != 0 { text += "⌃" }
-        if hotKeyModifiers & UInt32(optionKey) != 0 { text += "⌥" }
-        if hotKeyModifiers & UInt32(shiftKey) != 0 { text += "⇧" }
-        if hotKeyModifiers & UInt32(cmdKey) != 0 { text += "⌘" }
+    private func shortcutKeys() -> [String] {
+        var modifiers: [String] = []
+        if hotKeyModifiers & UInt32(controlKey) != 0 { modifiers.append("⌃") }
+        if hotKeyModifiers & UInt32(optionKey) != 0 { modifiers.append("⌥") }
+        if hotKeyModifiers & UInt32(shiftKey) != 0 { modifiers.append("⇧") }
+        if hotKeyModifiers & UInt32(cmdKey) != 0 { modifiers.append("⌘") }
         let keys: [UInt32: String] = [0:"A",1:"S",2:"D",3:"F",4:"H",5:"G",6:"Z",7:"X",8:"C",9:"V",11:"B",12:"Q",13:"W",14:"E",15:"R",16:"Y",17:"T",18:"1",19:"2",20:"3",21:"4",22:"6",23:"5",24:"=",25:"9",26:"7",27:"-",28:"8",29:"0",30:"]",31:"O",32:"U",33:"[",34:"I",35:"P",36:"Return",37:"L",38:"J",39:"'",40:"K",41:";",42:"\\",43:",",44:"/",45:"N",46:"M",47:".",48:"Tab",49:"Space",50:"`",51:"Delete",53:"Esc",96:"F5",97:"F6",98:"F7",99:"F3",100:"F8",101:"F9",103:"F11",109:"F10",111:"F12",118:"F4",120:"F2",122:"F1",123:"←",124:"→",125:"↓",126:"↑"]
-        return text + (keys[hotKeyCode] ?? "Key \(hotKeyCode)")
+        return modifiers + [keys[hotKeyCode] ?? "Key \(hotKeyCode)"]
     }
+    func shortcutLabel() -> String { shortcutKeys().joined() }
     func updateHotKeyLabel() {
-        let label = hotKeyDisabled ? L("app.notSet") : shortcutLabel()
+        let keys = hotKeyDisabled ? [] : shortcutKeys()
+        let label = hotKeyDisabled ? L("app.notSet") : keys.joined()
         status?.button?.toolTip = hotKeyDisabled ? L("app.globalShortcutNotSet") : L("settings.globalShortcut") + " " + label
         hotKeyItem?.title = L("app.settingsMenu")
-        if let json = javaScriptJSON([label]) { web.evaluateJavaScript("window.setShortcutLabel?.(\(json)[0])", completionHandler: nil) }
+        web?.callAsyncJavaScript("window.setShortcutLabel?.(label, keys)", arguments: ["label": label, "keys": keys],
+                                 in: nil, in: .page, completionHandler: nil)
     }
     func reportHotKeyFailure() {
         status?.button?.toolTip = L("app.shortcutUnavailableInSettings")
@@ -379,69 +382,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let preferences = codeLineNumbers()
         web.evaluateJavaScript("window.setCodeLineNumbers?.(\(preferences.enabled), \(preferences.relative))", completionHandler: nil)
     }
-    func codeTheme() -> String { CodeThemes.validID(UserDefaults.standard.string(forKey: "codeTheme")) }
-    func updateCodeTheme(_ value: String) {
-        guard CodeThemes.all.contains(where: { $0.id == value }) else { return }
-        UserDefaults.standard.set(value, forKey: "codeTheme"); syncCodeTheme()
+    func selectEditorTheme(_ id: String) {
+        guard let theme = EditorColorTheme.all.first(where: { $0.id == id }) else { return }
+        UserDefaults.standard.set(theme.id, forKey: "editorColorTheme")
+        NSApp.appearance = theme.nativeAppearance
+        web.underPageBackgroundColor = theme.paper
+        window.contentView?.layer?.backgroundColor = theme.paper.cgColor
+        imagePreview?.backgroundColor = theme.paper
+        syncEditorTheme()
+        settingsController?.refreshTheme()
     }
-    func syncCodeTheme() {
-        guard let json = javaScriptJSON([codeTheme()]) else { return }
-        web.evaluateJavaScript("window.setCodeTheme?.(\(json)[0])", completionHandler: nil)
+
+    private func syncEditorTheme() {
+        web.callAsyncJavaScript("window.setEditorTheme?.(id)", arguments: ["id": EditorColorTheme.current.id],
+                                in: nil, in: .page, completionHandler: nil)
     }
-    func windowAppearance() -> WindowAppearance {
+
+    func editorTypography() -> EditorTypography {
         let defaults = UserDefaults.standard
-        let opacity = defaults.object(forKey: "windowOpacity") == nil ? 100 : defaults.integer(forKey: "windowOpacity")
-        let blur = defaults.object(forKey: "windowBlur") == nil ? 0 : defaults.integer(forKey: "windowBlur")
-        let scheme = defaults.string(forKey: "windowColorScheme").flatMap(WindowColorScheme.init(rawValue:)) ?? .system
-        let paper = defaults.string(forKey: "notePaper").flatMap(NotePaper.init(rawValue:)) ?? .plain
-        let strength = defaults.object(forKey: "noteTextureStrength") as? Int ?? WindowAppearance.defaultTextureStrength
-        let typography = EditorTypography(family: defaults.string(forKey: "editorFontFamily") ?? "",
-                                          size: defaults.integer(forKey: "editorFontSize"))
-        return WindowAppearance(theme: UIThemes.validID(defaults.string(forKey: "uiTheme")), opacity: max(50, min(100, opacity)),
-                                blur: max(0, min(100, blur)), colorScheme: scheme, typography: typography, paper: paper,
-                                textureStrength: max(0, min(100, strength)))
+        return EditorTypography(family: defaults.string(forKey: "editorFontFamily") ?? "",
+                                size: defaults.integer(forKey: "editorFontSize"))
     }
-    func updateWindowAppearance(_ appearance: WindowAppearance) {
-        let defaults = UserDefaults.standard
-        defaults.set(UIThemes.validID(appearance.theme), forKey: "uiTheme")
-        defaults.set(max(50, min(100, appearance.opacity)), forKey: "windowOpacity")
-        defaults.set(max(0, min(100, appearance.blur)), forKey: "windowBlur")
-        defaults.set(appearance.colorScheme.rawValue, forKey: "windowColorScheme")
-        defaults.set(appearance.typography.family, forKey: "editorFontFamily")
-        defaults.set(appearance.typography.size, forKey: "editorFontSize")
-        defaults.set(appearance.paper.rawValue, forKey: "notePaper")
-        defaults.set(appearance.textureStrength, forKey: "noteTextureStrength")
-        applyAppColorScheme(appearance.colorScheme)
-        applyWindowAppearance()
-        settingsController?.syncHelpAppearance()
-    }
-    private func applyAppColorScheme(_ scheme: WindowColorScheme) {
-        var name = scheme.appearanceName
-        #if INKFLIT_NATIVE_TEST
-        if isolatedTest && scheme == .system,
-           let value = ProcessInfo.processInfo.environment["INKFLIT_TEST_APPEARANCE"],
-           let system = WindowColorScheme(rawValue: value) {
-            name = system.appearanceName
-        }
-        #endif
-        if NSApp.appearance?.name != name {
-            NSApp.appearance = name.flatMap { NSAppearance(named: $0) }
-        }
-    }
-    func applyWindowAppearance() {
-        let appearance = windowAppearance()
-        if let window, WindowBlur.isAvailable {
-            backdrop?.isHidden = true
-            WindowBlur.set(window, radius: WindowBlur.radius(forPercent: appearance.blur))
-        } else {
-            // Fallback: a faded effect view only mixes blurred and sharp content.
-            backdrop?.isHidden = appearance.blur == 0; backdrop?.alphaValue = CGFloat(appearance.blur) / 100
-        }
-        let textureScale = Double(appearance.textureStrength) / Double(WindowAppearance.defaultTextureStrength)
-        if let colors = javaScriptJSON([appearance.theme, appearance.opacity, appearance.colorScheme.rawValue, appearance.paper.rawValue, textureScale]) {
-            web?.evaluateJavaScript("window.setUIAppearance?.(...\(colors))", completionHandler: nil)
-        }
-        applyEditorTypography(appearance.typography)
+    func updateEditorTypography(_ typography: EditorTypography) {
+        UserDefaults.standard.set(typography.family, forKey: "editorFontFamily")
+        UserDefaults.standard.set(typography.size, forKey: "editorFontSize")
+        applyEditorTypography(typography)
     }
     private func applyEditorTypography(_ typography: EditorTypography) {
         guard let arguments = javaScriptJSON([typography.family, typography.size]) else { return }
@@ -595,10 +560,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 setIndentation: { [weak self] value in self?.updateCodeIndentation(value) },
                 getCodeLineNumbers: { [weak self] in self?.codeLineNumbers() ?? CodeLineNumberPreferences() },
                 setCodeLineNumbers: { [weak self] value in self?.updateCodeLineNumbers(value) },
-                getTheme: { [weak self] in self?.codeTheme() ?? CodeThemes.defaultID },
-                setTheme: { [weak self] value in self?.updateCodeTheme(value) },
-                getAppearance: { [weak self] in self?.windowAppearance() ?? WindowAppearance(theme: "orange", opacity: 100, blur: 0) },
-                setAppearance: { [weak self] value in self?.updateWindowAppearance(value) },
+                setColorTheme: { [weak self] id in self?.selectEditorTheme(id) },
+                getTypography: { [weak self] in self?.editorTypography() ?? EditorTypography() },
+                setTypography: { [weak self] value in self?.updateEditorTypography(value) },
                 resetWindowSize: { [weak self] in self?.resetWindowSize() },
                 loginStatus: { [weak self] in self?.loginItemStatus() ?? .notFound },
                 setLogin: { [weak self] enabled in
@@ -824,6 +788,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { hideWindow(); return false }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        syncEditorTheme()
         noteSession = nil
         inactiveNoteKeys.removeAll()
         syncUserSnippets()
@@ -838,8 +803,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let history = javaScriptJSON(UserDefaults.standard.stringArray(forKey: "commandPaletteHistory") ?? []) {
             web.evaluateJavaScript("window.setCommandHistory?.(\(history))", completionHandler: nil)
         }
-        syncCodeTheme()
-        applyWindowAppearance()
+        applyEditorTypography(editorTypography())
         do {
             let directory = storageURL.deletingLastPathComponent()
             if usesNoteFiles && FileManager.default.fileExists(atPath: NoteFiles.index(directory).path) {
@@ -955,9 +919,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_ACCENT_TEST"] == "1" {
             NativeCodeEditingTest.startSettingsAccent(self)
-        }
-        if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_NOTE_PAPER_TEST"] == "1" {
-            NativeCodeEditingTest.startNotePaper(self)
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_CODE_LINE_NUMBERS_TEST"] == "1" {
             NativeCodeEditingTest.startCodeLineNumbers(self)
@@ -1493,14 +1454,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 guard value == "on" || value == "off" else { return }
                 updateVimDoubleEscape(value == "on"); settingsController?.refresh()
             case "reset-window-size": resetWindowSize()
-            case "ui-theme":
-                guard UIThemes.all.contains(where: { $0.id == value }) else { return }
-                var appearance = windowAppearance(); appearance.theme = value; updateWindowAppearance(appearance); settingsController?.refresh()
-            case "color-scheme":
-                guard let scheme = WindowColorScheme(rawValue: value) else { return }
-                var appearance = windowAppearance(); appearance.colorScheme = scheme; updateWindowAppearance(appearance); settingsController?.refresh()
+            case "editor-theme": selectEditorTheme(value)
             case "editor-font-size":
-                let typography = windowAppearance().typography
+                let typography = editorTypography()
                 let range = EditorTypography.sizes
                 let size: Int
                 switch value {
@@ -1514,16 +1470,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     settingsController?.refresh()
                 }
                 showCommandToast("toast.editorFontSize", String(size))
-            case "note-paper":
-                guard let paper = NotePaper(rawValue: value) else { return }
-                var appearance = windowAppearance(); appearance.paper = paper
-                updateWindowAppearance(appearance); settingsController?.refresh()
-            case "texture-strength":
-                var appearance = windowAppearance()
-                guard appearance.paper != .plain, let strength = Int(value), (0...100).contains(strength) else { return }
-                appearance.textureStrength = strength
-                updateWindowAppearance(appearance); settingsController?.refresh()
-            case "code-theme": updateCodeTheme(value); settingsController?.refresh()
             case "indent": updateCodeIndentation(value); settingsController?.refresh()
             case "code-line-numbers", "relative-line-numbers":
                 guard value == "on" || value == "off" else { return }
@@ -1540,11 +1486,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 guard value == "system" || Localization.supported.contains(value) else { return }
                 UserDefaults.standard.set(value, forKey: "language"); syncLanguage()
                 settingsController?.window?.close(); settingsController = nil
-            case "opacity", "blur":
-                guard let number = Int(value) else { return }
-                var appearance = windowAppearance()
-                if action == "opacity" { appearance.opacity = number } else { appearance.blur = number }
-                updateWindowAppearance(appearance); settingsController?.refresh()
             case "backup":
                 let defaults = UserDefaults.standard
                 if value == "off" { defaults.set(0, forKey: "backupVersionLimit") }
@@ -1560,22 +1501,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 else if value == "on" && loginItemStatus() == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
                 settingsController?.refresh()
             case "state":
-                let appearance = windowAppearance(), defaults = UserDefaults.standard
+                let defaults = UserDefaults.standard
                 let numbers = codeLineNumbers()
                 let limit = NoteFiles.backupVersionLimit(defaults)
                 let login = loginItemStatus()
                 let state: [String: String] = [
+                    "editor-theme": EditorColorTheme.current.id,
                     "check-for-updates": updateController?.updater.canCheckForUpdates == true ? "on" : "off",
                     "settings-shortcut": menuShortcut(#selector(showSettings)),
                     "hide-window-shortcut": menuShortcut(#selector(closeActiveWindow)),
                     "quit-shortcut": menuShortcut(#selector(NSApplication.terminate(_:))),
-                    "ui-theme": appearance.theme, "color-scheme": appearance.colorScheme.rawValue,
-                    "note-paper": appearance.paper.rawValue, "texture-strength": String(appearance.textureStrength),
                     "vim-double-escape": vimDoubleEscape() ? "on" : "off",
-                    "code-theme": codeTheme(), "indent": codeIndentation(), "language": Localization.preference,
+                    "indent": codeIndentation(), "language": Localization.preference,
                     "code-line-numbers": numbers.enabled ? "on" : "off",
                     "relative-line-numbers": numbers.relative ? "on" : "off",
-                    "opacity": String(appearance.opacity), "blur": String(appearance.blur),
                     "backup": limit == 0 ? "off" : limit < 0 ? "unlimited" : String(limit),
                     "login": login == .enabled || login == .requiresApproval ? "on" : "off"]
                 if let text = javaScriptJSON(state) {

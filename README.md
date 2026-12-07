@@ -17,9 +17,9 @@
 
 A local-first floating note app for macOS, with Markdown, Vim editing, code highlighting, feature blocks and automatic saving.
 
-<p align="center"><img src="docs/images/editor.png" alt="Inkflit Markdown note editor" width="480" /></p>
+<p align="center"><img src="docs/images/editor.png" alt="A bookshop checklist and JavaScript in GitHub Light Default" width="480" /></p>
 
-<p align="center"><img src="docs/images/settings.png" alt="Inkflit preferences" width="560" /></p>
+<p align="center"><img src="docs/images/settings.png" alt="Appearance settings with the theme picker, font and window size" width="560" /></p>
 
 Use the Settings sidebar to browse categories and the arrows to go back or forward. When Esc would hide the note while Settings is open, Settings comes to the front on the note’s display.
 
@@ -43,15 +43,22 @@ Install a local build with `./scripts/install.sh` (defaults to `~/Applications/I
 
 Run `npm test` for editor tests and `npm run test:native` for isolated native-window, code editing and Vim undo/redo tests. Builds use an ad hoc signature by default; set `INKFLIT_CODESIGN_IDENTITY` to use an Apple Development certificate. The app is not notarized.
 
-Inkflit lives in the menu bar. Press `Control + Option + Space` to open it. With the window unpinned, the same shortcut or switching apps hides it. Drag the top strip or empty middle of the toolbar to move the window. The default window is portrait 2:3 and can be resized freely. Open Settings from the menu bar or with `⌘,` to configure the shortcut, launch at login, note location, accent, opacity, background blur, code colors and indentation. In Appearance settings, choose Follow System (the default), Light, or Dark. Language follows the system by default; English, Simplified Chinese, Traditional Chinese and Japanese can be selected in Settings. Offline help is available there.
+Inkflit lives in the menu bar. Press `Control + Option + Space` to open it. The keycaps at the bottom right show your current global shortcut. With the window unpinned, the same shortcut or switching apps hides it. Drag the top strip or empty middle of the toolbar to move the window. The default window is portrait 2:3 and can be resized freely. Open Settings from the menu bar or with `⌘,` to configure the shortcut, launch at login, note location, editor font and indentation. Choose a theme in Settings → Appearance or press ⌘⇧P and type its name. Your choice applies to the whole note and is saved when you quit. Language follows the system by default; English, Simplified Chinese, Traditional Chinese and Japanese can be selected in Settings. Offline help is available there.
 
-Automatic update checks are enabled by default. Go to **Settings → General** to turn them off or select **Check Now…**. Inkflit installs updates after you confirm.
+GitHub Light Default is the default.
 
-When summoned, the window appears on the display containing the pointer. Inkflit remembers the window's position as a percentage of the available travel range (the display's usable size minus the window size), including after restart. The window size is remembered too. To restore the default size, use **Settings → Appearance → Window size → Reset**. Hold `Option` while adjusting opacity or blur to snap to 5% increments. Opening Settings keeps the note visible for a live preview.
+- **Light**　GitHub Light Default · Ayu Light · Catppuccin Latte
+- **Dark**　GitHub Dark Default · One Dark Pro · Dracula · Night Owl
+
+Command-click an underlined URL in a note to open it. In Vim Normal mode, `j` and `k` preserve the screen column across lines with different character widths.
+
+Automatic update checks are enabled by default. Go to **Settings → General** to turn them off or select **Check Now…**. Inkflit installs updates after you confirm. You can also run **Check for Updates** from the command palette.
+
+When summoned, the window appears on the display containing the pointer. Inkflit remembers the window's position as a percentage of the available travel range (the display's usable size minus the window size), including after restart. The window size is remembered too. To restore the default size, use **Settings → Appearance → Window size → Reset**. Opening Settings keeps the note visible for a live preview.
 
 Use the toolbar pin, `⌘⇧T`, or the command palette to cycle through Normal, Keep Open, and Always on Top. Both pin modes keep the window open when you press `Esc` or switch apps. Always on Top also floats above other windows. Press `⌘W` to close it.
 
-Choose the editor font and size in **Settings → Appearance**. Inkflit also includes **Background texture**, with Plain, Xuan paper, Wool felt, Fine sandstone, and Coarse linen. Adjust **Texture strength** independently of window opacity.
+Choose the editor font and size in **Settings → Appearance**.
 
 Page turns slide horizontally. Each note keeps its cursor and scroll position while Inkflit is running. Small arrows at the edges indicate content above or below the visible area.
 
@@ -84,7 +91,7 @@ Vim mode is enabled by default. Turn it off in Settings → Edit to type directl
 
 Vim is provided by CodeMirror and `@replit/codemirror-vim`; it is not Neovim and does not load vimrc. Undo history is retained per note while the app runs, but not after exit. Normal mode temporarily switches to an ASCII input source and restores the previous input method in insert mode or when the window loses focus. An active IME candidate is cancelled before Esc leaves insert mode.
 
-The command palette accepts command names and keywords. Commands you have used are ordered by last use, most recent first. Use ↑ / ↓ to select, Return to run, and Esc to close. It includes note actions and settings for Vim, interface and code colors, indentation, and language. After a deletion, each notice has its own 12-second timer; `⌘U` restores the highlighted most recently deleted note, or you can click a specific notice.
+The command palette accepts command names and keywords. Commands you have used are ordered by last use, most recent first. Use ↑ / ↓ to select, Return to run, and Esc to close. It includes note actions and settings for Vim, indentation, and language. After a deletion, each notice has its own 12-second timer; `⌘U` restores the highlighted most recently deleted note, or you can click a specific notice.
 
 Search `format note` to format supported code blocks, math expressions, and env entries in the current note. Env entries use `KEY=value`. Find all searchable commands under **Settings → About → Open help → Command keywords**.
 
@@ -102,7 +109,7 @@ In Vim insert mode, or with Vim turned off, type `/` on an empty line to choose 
   - Type `@fn`, `@unit` or `@cur` to insert a function, unit or currency code.
 - **sum / avg / count:** Extract and sum or average numbers without evaluating expressions or converting units (for example, `2+3=` counts two numbers); count nonempty items, words and characters. Lines beginning `//` are excluded.
 - **env** — Write `KEY: value` or `KEY = value`. Click the asterisks to reveal a value. Uppercase letters, lowercase letters, digits and symbols each have their own color. In Vim, Insert shows the current row’s value. Normal protects hidden values from edits and allows whole-line deletion with `dd`. Copy the key, value or original line using its buttons. Copy Value removes one matching pair of outer quotes and preserves the text inside verbatim. With no selection, `⌘C` copies all entries. Unencrypted notes store the values as plain text.
-- **code:** Select a language for highlighting. Preview GitHub, Solarized or One Light / One Dark in Settings → Appearance. Choose Follow System, Light, or Dark in the same settings to control Inkflit’s appearance and its code theme. Indent with 2 spaces, 4 spaces or tabs. Brackets and quotes are paired, Return auto-indents, Tab indents and Shift-Tab outdents. `⌘C` copies the block content when nothing is selected. Use `⌘⇧L` to search languages by name or alias. Select Markdown to highlight headings, lists, emphasis, links and inline code.
+- **code:** Select a language for highlighting. Indent with 2 spaces, 4 spaces or tabs. Brackets and quotes are paired, Return auto-indents, Tab indents and Shift-Tab outdents. `⌘C` copies the block content when nothing is selected. Use `⌘⇧L` to search languages by name or alias. Select Markdown to highlight headings, lists, emphasis, links and inline code.
 
 Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, `env`, or `code` with an optional language such as `code js`) sets the note’s default mode. Format Note and MCP format each closed block by its type, including code, math, and env blocks inside env notes. A whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
 
@@ -132,7 +139,7 @@ Markdown checkboxes (`[ ]`, `[x]`, `- [ ]`) are clickable in the editor; their s
 
 ## Images and attachments
 
-Paste a copied image with `⌘V`, or drag image files into the editor and drop them at the insertion marker. Type `@` and select **Add Attachments…** (`@attach`) to choose images or any regular file. The editor shows each attachment as a single icon. Vim moves across it as one character, and the note keeps the original Markdown reference. The toolbar paperclip or `⌘⇧A` lists the current note’s attachments by filename. Press `⌘⌥A` to add files and `⌘⇧↩` to open the attachment at the cursor. New files are saved in `attachments/<note-key>/` alongside `notes/`. Deleting a note moves its attachment folder into Inkflit’s Trash with the note. Undo and Settings restores bring the attachments back. Hover over an image icon for a thumbnail. Click it for a full-screen preview with a translucent, blurred background. Use `+` and `−` to zoom, drag to pan, and press `0` to fit the whole image or `Esc` to return. Other files are revealed in Finder.
+Paste a copied image with `⌘V`, or drag image files into the editor and drop them at the insertion marker. Type `@` and select **Add Attachments…** (`@attach`) to choose images or any regular file. The editor shows each attachment as a single icon. Vim moves across it as one character, and the note keeps the original Markdown reference. The toolbar paperclip or `⌘⇧A` lists the current note’s attachments by filename. Press `⌘⌥A` to add files and `⌘⇧↩` to open the attachment at the cursor. New files are saved in `attachments/<note-key>/` alongside `notes/`. Deleting a note moves its attachment folder into Inkflit’s Trash with the note. Undo and Settings restores bring the attachments back. Hover over an image icon for a thumbnail. Click it for a full-screen preview on a solid background. Use `+` and `−` to zoom, drag to pan, and press `0` to fit the whole image or `Esc` to return. Other files are revealed in Finder.
 
 ## Search and automation
 

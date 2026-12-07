@@ -1,0 +1,233 @@
+[
+  {
+    "id": "github-light",
+    "name": "GitHub Light Default",
+    "appearance": "light",
+    "ui": {
+      "ink": "#1f2328",
+      "muted": "#626a72",
+      "accent": "#0965d1",
+      "bar": "#f5f6f6",
+      "paper": "#ffffff",
+      "border": "#d9dada",
+      "hover": "#dfecfa",
+      "button": "#0965d1",
+      "active": "#eef4fc",
+      "cursor": "#0969da",
+      "selection": "#c6dcf6",
+      "code-paper": "#f6f7f7",
+      "error": "#b72b35"
+    },
+    "syntax": {
+      "foreground": "#1f2328",
+      "property": "#116329",
+      "string": "#0a3069",
+      "keyword": "#b81e29",
+      "constant": "#0550ae",
+      "number": "#0550ae",
+      "comment": "#585f67",
+      "function": "#6e44be",
+      "variable": "#953800",
+      "operator": "#b81e29",
+      "punctuation": "#1f2328"
+    }
+  },
+  {
+    "id": "ayu-light",
+    "name": "Ayu Light",
+    "appearance": "light",
+    "ui": {
+      "ink": "#5c6166",
+      "muted": "#646d7a",
+      "accent": "#985f0f",
+      "bar": "#f5f5f6",
+      "paper": "#fcfcfc",
+      "border": "#e1e2e2",
+      "hover": "#fbefde",
+      "button": "#985f0f",
+      "active": "#fbf5ec",
+      "cursor": "#a26510",
+      "selection": "#dbe7f7",
+      "code-paper": "#f6f6f6",
+      "error": "#bd4242"
+    },
+    "syntax": {
+      "foreground": "#5c6166",
+      "property": "#336c7f",
+      "string": "#536f00",
+      "keyword": "#9b521f",
+      "constant": "#775995",
+      "number": "#775995",
+      "comment": "#646567",
+      "function": "#885f00",
+      "variable": "#5c6166",
+      "operator": "#885a51",
+      "punctuation": "#5c6166"
+    }
+  },
+  {
+    "id": "catppuccin-latte",
+    "name": "Catppuccin Latte",
+    "appearance": "light",
+    "ui": {
+      "ink": "#4c4f69",
+      "muted": "#4c4f69",
+      "accent": "#1a59d5",
+      "bar": "#e8eaef",
+      "paper": "#eff1f5",
+      "border": "#d3d5dd",
+      "hover": "#d4dff5",
+      "button": "#1a59d5",
+      "active": "#e0e7f5",
+      "cursor": "#965e52",
+      "selection": "#cccfd7",
+      "code-paper": "#e9ebf0",
+      "error": "#c30e35"
+    },
+    "syntax": {
+      "foreground": "#4c4f69",
+      "property": "#1750bf",
+      "string": "#28631b",
+      "keyword": "#712fc6",
+      "constant": "#b00d30",
+      "number": "#963b06",
+      "comment": "#545664",
+      "function": "#1750bf",
+      "variable": "#4c4f69",
+      "operator": "#0f6065",
+      "punctuation": "#545664"
+    }
+  },
+  {
+    "id": "github-dark",
+    "name": "GitHub Dark Default",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#e6edf3",
+      "muted": "#818993",
+      "accent": "#3585f7",
+      "bar": "#161a20",
+      "paper": "#0d1117",
+      "border": "#32363c",
+      "hover": "#112034",
+      "button": "#3585f7",
+      "active": "#0f1927",
+      "cursor": "#2f81f7",
+      "selection": "#152b4b",
+      "code-paper": "#15191f",
+      "error": "#ff7979"
+    },
+    "syntax": {
+      "foreground": "#e6edf3",
+      "property": "#7ee787",
+      "string": "#a5d6ff",
+      "keyword": "#ff7b72",
+      "constant": "#79c0ff",
+      "number": "#79c0ff",
+      "comment": "#8b949e",
+      "function": "#d2a8ff",
+      "variable": "#ffa657",
+      "operator": "#ff7b72",
+      "punctuation": "#e6edf3"
+    }
+  },
+  {
+    "id": "one-dark-pro",
+    "name": "One Dark Pro",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#abb2bf",
+      "muted": "#abb2bf",
+      "accent": "#61afef",
+      "bar": "#2e323a",
+      "paper": "#282c34",
+      "border": "#3e434c",
+      "hover": "#2f3d4c",
+      "button": "#61afef",
+      "active": "#2c3541",
+      "cursor": "#5990ff",
+      "selection": "#363d4b",
+      "code-paper": "#2d3139",
+      "error": "#dd9490"
+    },
+    "syntax": {
+      "foreground": "#abb2bf",
+      "property": "#e78f96",
+      "string": "#98c379",
+      "keyword": "#d090e3",
+      "constant": "#d29d6b",
+      "number": "#d29d6b",
+      "comment": "#a4a8af",
+      "function": "#61afef",
+      "variable": "#e78f96",
+      "operator": "#abb2bf",
+      "punctuation": "#abb2bf"
+    }
+  },
+  {
+    "id": "dracula",
+    "name": "Dracula",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#f8f8f2",
+      "muted": "#9ba5c5",
+      "accent": "#bd93f9",
+      "bar": "#31333e",
+      "paper": "#282a36",
+      "border": "#4b4d56",
+      "hover": "#3b384f",
+      "button": "#bd93f9",
+      "active": "#323144",
+      "cursor": "#bd93f9",
+      "selection": "#44475a",
+      "code-paper": "#30323d",
+      "error": "#ff7e7e"
+    },
+    "syntax": {
+      "foreground": "#f8f8f2",
+      "property": "#ff95d2",
+      "string": "#f1fa8c",
+      "keyword": "#ff95d2",
+      "constant": "#caa8fa",
+      "number": "#caa8fa",
+      "comment": "#afb7d1",
+      "function": "#50fa7b",
+      "variable": "#f8f8f2",
+      "operator": "#ff95d2",
+      "punctuation": "#f8f8f2"
+    }
+  },
+  {
+    "id": "night-owl",
+    "name": "Night Owl",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#d6deeb",
+      "muted": "#8192a1",
+      "accent": "#82aaff",
+      "bar": "#0a1f2f",
+      "paper": "#011627",
+      "border": "#253848",
+      "hover": "#122943",
+      "button": "#82aaff",
+      "active": "#0a2036",
+      "cursor": "#80a4c2",
+      "selection": "#1d3b53",
+      "code-paper": "#091e2e",
+      "error": "#f05f5c"
+    },
+    "syntax": {
+      "foreground": "#d6deeb",
+      "property": "#7fdbca",
+      "string": "#ecc48d",
+      "keyword": "#c792ea",
+      "constant": "#82aaff",
+      "number": "#f78c6c",
+      "comment": "#98a5a5",
+      "function": "#82aaff",
+      "variable": "#c5e478",
+      "operator": "#7fdbca",
+      "punctuation": "#d6deeb"
+    }
+  }
+]

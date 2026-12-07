@@ -14,8 +14,6 @@ import { closeLanguageMenu } from './language-menu.js';
 import { setVimClipboardSync } from './vim-clipboard.js';
 import { normalizeIndentation } from './code-editing.js';
 import { setCodeLineNumbers } from './code-line-numbers.js';
-import { applyCodeTheme, codeThemes } from './code-themes.js';
-import { applyUIAppearance } from './ui-themes.js';
 import { clearEscapeHint, setVimDoubleEscape } from './keys.js';
 import { showToast } from './toast.js';
 
@@ -31,19 +29,6 @@ function applyLanguage(value) {
   document.querySelectorAll('.task-checkbox').forEach(box => box.setAttribute('aria-label', t(box.getAttribute('aria-checked') === 'true' ? 'editor.markIncomplete' : 'editor.markComplete')));
   updateDeleteNotices();
   if (app.editor) { closeBlockMenu(); closeLanguageMenu(); refreshBlockResults(); }
-}
-
-let codeTheme = codeThemes[0].id, uiTheme = 'orange', opacity = 100, colorScheme = 'system';
-const systemColorScheme = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
-function applyColors() {
-  const root = document.documentElement;
-  const dark = colorScheme === 'dark' || (colorScheme === 'system' && systemColorScheme?.matches === true);
-  applyUIAppearance(uiTheme, opacity, root, dark);
-  applyCodeTheme(codeTheme, root, dark);
-}
-function watchColorScheme() {
-  applyColors();
-  systemColorScheme?.addEventListener('change', () => { if (colorScheme === 'system') applyColors(); });
 }
 
 // Load the notes, or start with one empty note when there are none yet.
@@ -113,7 +98,16 @@ export function installBridge() {
     // Settings → Snippets: built-in rows as placeholders, in the app language.
     snippetPlaceholders: settingsSnippetPlaceholders,
     resolveNativeRequest,
-    setShortcutLabel: label => { $('shortcut').textContent = label; },
+    setShortcutLabel: (label, keys = []) => {
+      const hint = $('shortcut');
+      hint.title = label;
+      hint.replaceChildren(...keys.map(key => {
+        const cap = document.createElement('kbd');
+        cap.textContent = key;
+        return cap;
+      }));
+      if (!keys.length) hint.textContent = label;
+    },
     // Settings
     setLanguage: applyLanguage,
     setVimEnabled,
@@ -121,7 +115,7 @@ export function installBridge() {
     setVimDoubleEscape,
     setCodeIndentation: value => { app.codeIndentation = normalizeIndentation(value); },
     setCodeLineNumbers,
-    setCodeTheme: value => { codeTheme = value; applyColors(); },
+    setEditorTheme: id => { document.documentElement.dataset.editorTheme = id; },
     setEditorTypography: (family, size) => {
       const style = document.documentElement.style;
       const font = family ? `${CSS.escape(family)}, monospace` : '';
@@ -132,12 +126,5 @@ export function installBridge() {
       style.setProperty('--editor-font-size', fontSize);
       app.editor?.requestMeasure();
     },
-    setUIAppearance: (theme, value, scheme = colorScheme, paper, textureScale) => {
-      uiTheme = theme; opacity = value; colorScheme = scheme; applyColors();
-      const root = document.documentElement;
-      if (paper !== undefined && root.dataset.notePaper !== paper) root.dataset.notePaper = paper;
-      if (Number.isFinite(textureScale)) root.style.setProperty('--note-texture-scale', String(textureScale));
-    },
   });
-  watchColorScheme();
 }

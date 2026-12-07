@@ -34,9 +34,7 @@ import json, sys
 with open(sys.argv[1], 'w', encoding='utf-8') as f:
     json.dump({'notes': [{'id': 'test', 'content': ':::inkflit code json\n\n:::end', 'updated': '2026-01-01'}, {'id': 'pairs', 'content': ':::inkflit code json\n\n:::end', 'updated': '2026-01-01'}, {'id': 'plain', 'content': '', 'updated': '2026-01-01'}, {'id': 'gap', 'content': '// comment\n\n:::inkflit code json\n{}\n:::end', 'updated': '2026-01-01'}, {'id': 'open', 'content': ':::inkflit code json\n{}\n:::end', 'updated': '2026-01-01'}, {'id': 'checklist', 'content': ':::inkflit list\nroot\n  parent\napple\n[x] done\n- [ ] task\n:::end', 'updated': '2026-01-01'}], 'selected': 'test'}, f)
 PY
-  appearance=dark
-  if [[ "$indentation" == spaces2 ]]; then appearance=light; fi
-  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_NATIVE_TEST=1 INKFLIT_NATIVE_INDENT="$indentation" INKFLIT_TEST_APPEARANCE="$appearance" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_NATIVE_TEST=1 INKFLIT_NATIVE_INDENT="$indentation" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
 try:
     result = subprocess.run([sys.argv[1]], timeout=30)
@@ -52,8 +50,7 @@ content='// body note\n# One\n## Two\n### Three\n#### Four\n##### Five\n###### S
 with open(sys.argv[1], 'w', encoding='utf-8') as f:
     json.dump({'notes':[{'id':'test','content':content,'updated':'2026-01-01'}],'selected':'test'}, f)
 PY
-for appearance in light dark; do
-  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_TYPOGRAPHY_TEST=1 INKFLIT_TEST_APPEARANCE="$appearance" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_TYPOGRAPHY_TEST=1 python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
 try:
     result=subprocess.run([sys.argv[1]], timeout=15)
@@ -62,7 +59,6 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-done
 python3 - "$test_dir/notes.json" <<'PY'
 import json, sys
 content='// body note\n# One\n## Two\n### Three\n#### Four\n##### Five\n###### Six'
@@ -92,14 +88,12 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-for appearance in light dark; do
-  for theme in orange blue green; do
-    python3 - "$test_dir/notes.json" <<'PY'
+python3 - "$test_dir/notes.json" <<'PY'
 import json, sys
 with open(sys.argv[1], 'w', encoding='utf-8') as f:
     json.dump({'notes':[{'id':'test','content':'// body note','updated':'2026-01-01'}],'selected':'test'}, f)
 PY
-    INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_COMMENT_VIM_TEST=1 INKFLIT_TEST_UI_THEME="$theme" INKFLIT_TEST_APPEARANCE="$appearance" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_COMMENT_VIM_TEST=1 python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
 try:
     result=subprocess.run([sys.argv[1]], timeout=15)
@@ -108,16 +102,13 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-  done
-done
 python3 - "$test_dir/notes.json" <<'PY'
 import json, sys
 content='// first\n// second\n// third\n:::inkflit code js\n// code comment\nconst x = 3;\n:::end\n// after code\n// next\n:::inkflit list\n// inside list\napple\n:::end\n// after list'
 with open(sys.argv[1], 'w', encoding='utf-8') as f:
     json.dump({'notes':[{'id':'test','content':content,'updated':'2026-01-01'}],'selected':'test'}, f)
 PY
-for appearance in light dark; do
-  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_COMMENT_LAYOUT_TEST=1 INKFLIT_TEST_APPEARANCE="$appearance" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_COMMENT_LAYOUT_TEST=1 python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
 try:
     result=subprocess.run([sys.argv[1]], timeout=15)
@@ -126,7 +117,6 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-done
 INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_COMMENT_GROUP_VIM_TEST=1 python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
 try:
@@ -247,14 +237,13 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-for appearance in light dark; do
-  python3 - "$test_dir/notes.json" <<'PY'
+python3 - "$test_dir/notes.json" <<'PY'
 import json,sys
 content='# Title\nShortcut ⌘[ / ⌘]\n**粗體** and [link](https://example.com)\n:::inkflit code json\n{"name":"value","enabled":true}\n:::end'
 notes=[{'id':'first','content':content,'updated':'1'},{'id':'second','content':'second','updated':'2'},{'id':'third','content':'third','updated':'3'}]
 with open(sys.argv[1],'w',encoding='utf8') as f:json.dump({'notes':notes,'selected':'first'},f,ensure_ascii=False)
 PY
-  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_READING_NAV_TEST=1 INKFLIT_TEST_APPEARANCE="$appearance" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_READING_NAV_TEST=1 python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess,sys
 try:
     result=subprocess.run([sys.argv[1]],timeout=20)
@@ -263,4 +252,9 @@ except subprocess.TimeoutExpired:
 if result.returncode:
     sys.exit(result.returncode)
 PY
-done
+# Exercise the native Vim motions on a whole-note checklist.
+printf '%s' '{"notes":[{"id":"checklist","content":"list: Today\n\n[ ] First item\n  Child item\nLast item","updated":"1"}],"selected":"checklist"}' > "$test_dir/notes.json"
+INKFLIT_ISOLATED_TEST=1 INKFLIT_CHECKLIST_PREFIX_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+import subprocess, sys
+sys.exit(subprocess.run([sys.argv[1]], timeout=30).returncode)
+PY

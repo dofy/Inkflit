@@ -4,106 +4,6 @@ import ServiceManagement
 import Sparkle
 import WebKit
 
-struct CodeTheme: Decodable {
-    let id: String
-    let title: String
-    let colors: [String: String]
-    let darkColors: [String: String]
-}
-enum CodeThemes {
-    static let all: [CodeTheme] = {
-        guard let url = Bundle.main.url(forResource: "CodeThemes", withExtension: "json"),
-              let data = try? Data(contentsOf: url),
-              let themes = try? JSONDecoder().decode([CodeTheme].self, from: data), !themes.isEmpty else { return [] }
-        return themes
-    }()
-    static var defaultID: String { all.first?.id ?? "github" }
-    static func validID(_ id: String?) -> String { all.first(where: { $0.id == id })?.id ?? defaultID }
-}
-private final class CodeThemePreviewBox: NSBox {
-    var onAppearanceChange: (() -> Void)?
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        onAppearanceChange?()
-    }
-}
-private func paletteColor(_ hex: String?) -> NSColor? {
-    guard let hex, hex.count == 7, hex.first == "#", let value = UInt64(hex.dropFirst(), radix: 16) else { return nil }
-    return NSColor(srgbRed: CGFloat((value >> 16) & 255) / 255, green: CGFloat((value >> 8) & 255) / 255, blue: CGFloat(value & 255) / 255, alpha: 1)
-}
-struct UITheme: Decodable {
-    let id: String
-    let title: String
-    let colors: [String: String]
-    let darkColors: [String: String]
-}
-enum UIThemes {
-    static let all: [UITheme] = {
-        guard let url = Bundle.main.url(forResource: "UIThemes", withExtension: "json"), let data = try? Data(contentsOf: url),
-              let themes = try? JSONDecoder().decode([UITheme].self, from: data), !themes.isEmpty else { return [] }
-        return themes
-    }()
-    static func validID(_ id: String?) -> String { all.first(where: { $0.id == id })?.id ?? all.first?.id ?? "orange" }
-    private static let paletteAccents = Dictionary(uniqueKeysWithValues: all.compactMap { theme -> (String, NSColor)? in
-        guard let light = paletteColor(theme.colors["accent"]),
-              let dark = paletteColor(theme.darkColors["accent"]) else { return nil }
-        return (theme.id, NSColor(name: nil, dynamicProvider: { appearance in
-            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
-        }))
-    })
-    static func accent(_ id: String) -> NSColor {
-        let theme = validID(id)
-        switch theme {
-        case "orange": return .systemOrange
-        case "blue": return .systemBlue
-        case "green": return .systemGreen
-        default: return paletteAccents[theme] ?? .systemOrange
-        }
-    }
-}
-enum WindowColorScheme: String, CaseIterable {
-    case system, light, dark
-
-    var title: String {
-        switch self {
-        case .system: return L("settings.appearanceSystem")
-        case .light: return L("settings.appearanceLight")
-        case .dark: return L("settings.appearanceDark")
-        }
-    }
-    var appearanceName: NSAppearance.Name? {
-        switch self {
-        case .system: return nil
-        case .light: return .aqua
-        case .dark: return .darkAqua
-        }
-    }
-}
-enum NotePaper: String, CaseIterable {
-    case plain, xuan, felt, sandstone, linen
-
-    var title: String {
-        switch self {
-        case .plain: return L("settings.paperPlain")
-        case .xuan: return L("settings.paperXuan")
-        case .felt: return L("settings.paperFelt")
-        case .sandstone: return L("settings.paperSandstone")
-        case .linen: return L("settings.paperLinen")
-        }
-    }
-}
-struct WindowAppearance {
-    static let defaultTextureStrength = 50
-
-    var theme: String
-    var opacity: Int
-    var blur: Int
-    var colorScheme: WindowColorScheme = .system
-    var typography = EditorTypography()
-    var paper: NotePaper = .plain
-    var textureStrength = WindowAppearance.defaultTextureStrength
-}
-
 struct EditorTypography {
     static let defaultSize = 14
     static let sizes = 10...32
@@ -145,53 +45,6 @@ final class OrangeSwitch: NSButton {
             NSColor.keyboardFocusIndicatorColor.setStroke()
             let focus = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
             focus.lineWidth = 1; focus.stroke()
-        }
-    }
-}
-
-/// Keep native slider interaction and accessibility while tinting its track.
-final class AccentSliderCell: NSSliderCell {
-    var accentColor: NSColor = .systemOrange
-    override func drawBar(inside rect: NSRect, flipped: Bool) {
-        let knob = knobRect(flipped: flipped)
-        let track = NSRect(x: rect.minX + knob.width / 2, y: rect.midY - 2,
-                           width: max(0, rect.width - knob.width), height: 4)
-        NSColor.quaternaryLabelColor.setFill()
-        NSBezierPath(roundedRect: track, xRadius: 2, yRadius: 2).fill()
-        let fraction = maxValue > minValue ? max(0, min(1, (doubleValue - minValue) / (maxValue - minValue))) : 0
-        let active = NSRect(x: track.minX, y: track.minY, width: track.width * fraction, height: track.height)
-        if isEnabled && active.width > 0 { accentColor.setFill(); NSBezierPath(roundedRect: active, xRadius: 2, yRadius: 2).fill() }
-    }
-}
-
-final class AccentSlider: NSSlider {
-    private(set) var optionAtMouseDown = false
-    override func mouseDown(with event: NSEvent) {
-        optionAtMouseDown = event.modifierFlags.contains(.option)
-        defer { optionAtMouseDown = false }
-        // AppKit treats Option-click as a jump to an endpoint. Keep its native
-        // tracking while reserving Option for five-percent snapping instead.
-        if optionAtMouseDown,
-           let adjusted = NSEvent.mouseEvent(with: .leftMouseDown, location: event.locationInWindow,
-                                             modifierFlags: event.modifierFlags.subtracting(.option),
-                                             timestamp: event.timestamp, windowNumber: event.windowNumber,
-                                             context: nil, eventNumber: event.eventNumber,
-                                             clickCount: event.clickCount, pressure: event.pressure) {
-            super.mouseDown(with: adjusted)
-        } else { super.mouseDown(with: event) }
-    }
-}
-
-final class SliderTicks: NSView {
-    weak var slider: NSSlider?
-    var accentColor: NSColor = .systemOrange { didSet { needsDisplay = true } }
-    override var intrinsicContentSize: NSSize { NSSize(width: 136, height: 8) }
-    override func draw(_ dirtyRect: NSRect) {
-        (slider?.isEnabled == false ? NSColor.quaternaryLabelColor : accentColor.withAlphaComponent(0.65)).setFill()
-        let left: CGFloat = 10, width = max(0, bounds.width - 20)
-        for index in 0...10 {
-            let x = left + width * CGFloat(index) / 10
-            NSBezierPath(roundedRect: NSRect(x: x - 0.5, y: 2, width: 1, height: 4), xRadius: 0.5, yRadius: 0.5).fill()
         }
     }
 }
@@ -335,24 +188,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let codeLineNumbersSwitch = OrangeSwitch(frame: .zero)
     private let relativeCodeLineNumbersSwitch = OrangeSwitch(frame: .zero)
     private var relativeCodeLineNumbersSection: NSView?
-    private let themePicker = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let themePreview = NSTextField(labelWithString: "")
-    private let previewBox = CodeThemePreviewBox()
-    private let colorSchemePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let resetWindowSizeButton = NSButton(title: L("settings.reset"), target: nil, action: nil)
-    private let uiThemePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let editorFontPicker = NSPopUpButton(frame: .zero, pullsDown: false)
-    private let paperPicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let editorSizePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     private let languagePicker = NSPopUpButton(frame: .zero, pullsDown: false)
     var languageChanged: (() -> Void)?
-    private let textureStrengthSlider = AccentSlider(value: Double(WindowAppearance.defaultTextureStrength), minValue: 0, maxValue: 100, target: nil, action: nil)
-    private var textureStrengthSection: NSView?
-    private let opacitySlider = AccentSlider(value: 100, minValue: 50, maxValue: 100, target: nil, action: nil)
-    private let blurSlider = AccentSlider(value: 0, minValue: 0, maxValue: 100, target: nil, action: nil)
-    private let textureStrengthValue = NSTextField(labelWithString: "")
-    private let opacityValue = NSTextField(labelWithString: "100%")
-    private let blurValue = NSTextField(labelWithString: "0%")
     private let tabs = NSTabView()
     private let sidebar = SettingsSidebar(items: Tab.allCases.map(\.item))
     private let pageTitle = NSTextField(labelWithString: "")
@@ -360,13 +200,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let forwardButton = NSButton()
     private var tabHistory: [Tab] = [.general]
     private var tabHistoryIndex = 0
-    private var symbols: [NSImageView] = []
-    private var sliderTicks: [SliderTicks] = []
-    private let getAppearance: () -> WindowAppearance
-    private let setAppearance: (WindowAppearance) -> Void
+    private let themePicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private let setColorTheme: (String) -> Void
+    private var sectionSymbols: [NSImageView] = []
+    private let getTypography: () -> EditorTypography
+    private let setTypography: (EditorTypography) -> Void
     private let resetWindowSize: () -> Void
-    private let getTheme: () -> String
-    private let setTheme: (String) -> Void
     private let getVimEnabled: () -> Bool
     private let setVimEnabled: (Bool) -> Void
     private let getVimDoubleEscape: () -> Bool
@@ -397,8 +236,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         getVimClipboardSync: @escaping () -> Bool, setVimClipboardSync: @escaping (Bool) -> Void,
         getIndentation: @escaping () -> String, setIndentation: @escaping (String) -> Void,
         getCodeLineNumbers: @escaping () -> CodeLineNumberPreferences, setCodeLineNumbers: @escaping (CodeLineNumberPreferences) -> Void,
-        getTheme: @escaping () -> String, setTheme: @escaping (String) -> Void,
-        getAppearance: @escaping () -> WindowAppearance, setAppearance: @escaping (WindowAppearance) -> Void,
+        setColorTheme: @escaping (String) -> Void,
+        getTypography: @escaping () -> EditorTypography, setTypography: @escaping (EditorTypography) -> Void,
         resetWindowSize: @escaping () -> Void,
         loginStatus: @escaping () -> SMAppService.Status, setLogin: @escaping (Bool) -> String?,
         updater: SPUUpdater?
@@ -411,8 +250,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         self.getVimClipboardSync = getVimClipboardSync; self.setVimClipboardSync = setVimClipboardSync
         self.getIndentation = getIndentation; self.setIndentation = setIndentation
         self.getCodeLineNumbers = getCodeLineNumbers; self.setCodeLineNumbers = setCodeLineNumbers
-        self.getTheme = getTheme; self.setTheme = setTheme
-        self.getAppearance = getAppearance; self.setAppearance = setAppearance; self.resetWindowSize = resetWindowSize
+        self.setColorTheme = setColorTheme
+        self.getTypography = getTypography; self.setTypography = setTypography; self.resetWindowSize = resetWindowSize
         self.updater = updater
         let window = SettingsWindow(contentRect: NSRect(x: 0, y: 0, width: 784, height: 576),
                                     styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -456,7 +295,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         for field in [heading, subtitle] { field.widthAnchor.constraint(equalTo: textStack.widthAnchor).isActive = true }
         let symbol = NSImageView(); symbol.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
         symbol.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 16, weight: .medium)
-        symbol.contentTintColor = UIThemes.accent(getAppearance().theme); symbols.append(symbol)
+        symbol.contentTintColor = EditorColorTheme.current.accent
+        sectionSymbols.append(symbol)
         symbol.imageScaling = .scaleProportionallyDown; symbol.setAccessibilityElement(false)
         symbol.widthAnchor.constraint(equalToConstant: 24).isActive = true; symbol.heightAnchor.constraint(equalToConstant: 24).isActive = true
         let summary = NSStackView(views: [symbol, textStack])
@@ -550,19 +390,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         ])
         return scroll
     }
-    private func sliderControls(_ slider: NSSlider, value: NSTextField, label: String) -> NSView {
-        let minValue = slider.minValue, maxValue = slider.maxValue, current = slider.doubleValue
-        let cell = AccentSliderCell(); cell.minValue = minValue; cell.maxValue = maxValue; cell.doubleValue = current
-        slider.cell = cell; slider.numberOfTickMarks = 11; slider.tickMarkPosition = .above; slider.allowsTickMarkValuesOnly = false
-        slider.target = self; slider.action = #selector(appearanceChanged(_:)); slider.isContinuous = true; slider.setAccessibilityLabel(label)
-        slider.widthAnchor.constraint(equalToConstant: 136).isActive = true
-        let ticks = SliderTicks(); ticks.slider = slider; ticks.setAccessibilityElement(false); sliderTicks.append(ticks)
-        let sliderColumn = NSStackView(views: [ticks, slider]); sliderColumn.orientation = .vertical; sliderColumn.alignment = .leading; sliderColumn.spacing = 0
-        value.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular); value.textColor = .secondaryLabelColor
-        value.widthAnchor.constraint(equalToConstant: 36).isActive = true
-        let controls = NSStackView(views: [sliderColumn, value]); controls.orientation = .horizontal; controls.alignment = .centerY; controls.spacing = 8
-        return controls
-    }
     private func buildUI(_ window: SettingsWindow) {
         let clear = NSButton(title: L("settings.clear"), target: self, action: #selector(clearPressed)); clear.bezelStyle = .rounded; clear.setAccessibilityLabel(L("settings.clearGlobalShortcut"))
         let reset = NSButton(title: L("settings.reset"), target: self, action: #selector(resetPressed)); reset.bezelStyle = .rounded
@@ -626,48 +453,19 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let relativeLineNumbers = section(relativeLineNumbersTitle, icon: "arrow.up.arrow.down",
                                           detail: L("settings.relativeCodeLineNumbersDetail"), controls: relativeCodeLineNumbersSwitch)
         relativeCodeLineNumbersSection = relativeLineNumbers
-        for theme in CodeThemes.all { themePicker.addItem(withTitle: theme.title); themePicker.lastItem?.representedObject = theme.id }
-        themePicker.target = self; themePicker.action = #selector(themeChanged); themePicker.setAccessibilityLabel(L("settings.codeColors"))
-        let themeMessage = NSTextField(wrappingLabelWithString: L("settings.codeColorsHint"))
-        let themeSection = section(L("settings.codeColors"), icon: "paintpalette", detail: L("settings.codeColorsDetail"), controls: themePicker, message: themeMessage)
-        themePreview.font = .monospacedSystemFont(ofSize: 12, weight: .regular); themePreview.maximumNumberOfLines = 0
-        themePreview.setAccessibilityLabel(L("settings.codeColorPreview"))
-        previewBox.boxType = .custom; previewBox.borderWidth = 0
-        previewBox.cornerRadius = 8
-        previewBox.onAppearanceChange = { [weak self] in
-            guard let self else { return }
-            self.renderThemePreview(self.getTheme())
+        themePicker.menu?.autoenablesItems = false
+        for (mode, title) in [("light", L("settings.lightThemes")), ("dark", L("settings.darkThemes"))] {
+            themePicker.addItem(withTitle: title)
+            themePicker.lastItem?.isEnabled = false
+            for theme in EditorColorTheme.all where theme.appearance == mode {
+                themePicker.addItem(withTitle: theme.name)
+                themePicker.lastItem?.representedObject = theme.id
+            }
         }
-        themePreview.translatesAutoresizingMaskIntoConstraints = false; previewBox.addSubview(themePreview)
-        NSLayoutConstraint.activate([themePreview.leadingAnchor.constraint(equalTo: previewBox.leadingAnchor, constant: 12), themePreview.trailingAnchor.constraint(equalTo: previewBox.trailingAnchor, constant: -12), themePreview.topAnchor.constraint(equalTo: previewBox.topAnchor, constant: 8), themePreview.bottomAnchor.constraint(equalTo: previewBox.bottomAnchor, constant: -8)])
-        let previewRow = NSView(); previewBox.translatesAutoresizingMaskIntoConstraints = false; previewRow.addSubview(previewBox)
-        NSLayoutConstraint.activate([previewBox.leadingAnchor.constraint(equalTo: previewRow.leadingAnchor, constant: 52), previewBox.trailingAnchor.constraint(equalTo: previewRow.trailingAnchor, constant: -16), previewBox.topAnchor.constraint(equalTo: previewRow.topAnchor), previewBox.bottomAnchor.constraint(equalTo: previewRow.bottomAnchor, constant: -12)])
-        let themeGroup = NSStackView(views: [themeSection, previewRow]); themeGroup.orientation = .vertical; themeGroup.alignment = .leading; themeGroup.spacing = 0
-        themeSection.widthAnchor.constraint(equalTo: themeGroup.widthAnchor).isActive = true; previewRow.widthAnchor.constraint(equalTo: themeGroup.widthAnchor).isActive = true
-        for scheme in WindowColorScheme.allCases {
-            colorSchemePicker.addItem(withTitle: scheme.title)
-            colorSchemePicker.lastItem?.representedObject = scheme.rawValue
-        }
-        colorSchemePicker.target = self; colorSchemePicker.action = #selector(appearanceChanged(_:))
-        colorSchemePicker.setAccessibilityLabel(L("settings.colorScheme"))
-        colorSchemePicker.widthAnchor.constraint(greaterThanOrEqualToConstant: 128).isActive = true
-        let colorSchemeSection = section(L("settings.colorScheme"), icon: "sun.max", detail: L("settings.colorSchemeDetail"), controls: colorSchemePicker)
-        for theme in UIThemes.all { uiThemePicker.addItem(withTitle: L(theme.title)); uiThemePicker.lastItem?.representedObject = theme.id }
-        uiThemePicker.target = self; uiThemePicker.action = #selector(appearanceChanged(_:)); uiThemePicker.setAccessibilityLabel(L("settings.accentColor"))
-        let uiThemeSection = section(L("settings.accentColor"), icon: "paintbrush", detail: L("settings.accentColorDetail"), controls: uiThemePicker)
+        themePicker.target = self; themePicker.action = #selector(themeChanged)
+        themePicker.setAccessibilityLabel(L("settings.editorTheme"))
+        let themeSection = section(L("settings.editorTheme"), icon: "paintpalette", detail: L("settings.editorThemeDetail"), controls: themePicker)
         let typographySection = section(L("settings.editorTypography"), icon: "textformat.size", detail: L("settings.editorTypographyDetail"), controls: typographyControls())
-        for paper in NotePaper.allCases {
-            paperPicker.addItem(withTitle: paper.title); paperPicker.lastItem?.representedObject = paper.rawValue
-        }
-        paperPicker.target = self; paperPicker.action = #selector(appearanceChanged(_:))
-        paperPicker.setAccessibilityLabel(L("settings.notePaper"))
-        let paperSection = section(L("settings.notePaper"), icon: "square.on.square", detail: L("settings.notePaperDetail"), controls: paperPicker)
-        let textureStrengthTitle = L("settings.textureStrength")
-        let textureStrengthControls = sliderControls(textureStrengthSlider, value: textureStrengthValue, label: textureStrengthTitle)
-        let textureStrengthSection = section(textureStrengthTitle, icon: "slider.horizontal.3", detail: L("settings.textureStrengthDetail"), controls: textureStrengthControls)
-        self.textureStrengthSection = textureStrengthSection
-        let opacitySection = section(L("settings.windowOpacity"), icon: "circle.lefthalf.filled", detail: L("settings.windowOpacityDetail"), controls: sliderControls(opacitySlider, value: opacityValue, label: L("settings.windowOpacity")), message: NSTextField(wrappingLabelWithString: L("settings.windowOpacityHint")))
-        let blurSection = section(L("settings.backgroundBlur"), icon: "drop.halffull", detail: L("settings.backgroundBlurDetail"), controls: sliderControls(blurSlider, value: blurValue, label: L("settings.backgroundBlur")), message: NSTextField(wrappingLabelWithString: L("settings.backgroundBlurHint")))
         resetWindowSizeButton.bezelStyle = .rounded
         resetWindowSizeButton.target = self; resetWindowSizeButton.action = #selector(resetWindowSizePressed)
         resetWindowSizeButton.setAccessibilityLabel(L("settings.resetWindowSize"))
@@ -685,9 +483,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let pages: [(Tab, NSView)] = [
             (.general, page([group(L("settings.groupApp"), [loginSection, updateSection]),
                              group(L("settings.groupPreferences"), [languageSection, shortcutSection])])),
-            (.appearance, page([group(L("settings.groupStyle"), [colorSchemeSection, uiThemeSection, typographySection]),
-                                group(L("settings.groupWindow"), [paperSection, textureStrengthSection, opacitySection, blurSection, sizeSection]),
-                                group(nil, [themeGroup])])),
+            (.appearance, page([group(nil, [themeSection, typographySection, sizeSection])])),
             (.edit, page([group("Vim", [vimSection, vimEscapeSection, vimClipboardSection]),
                           group(L("settings.groupCodeEditing"), [indentSection, codeLineNumbers, relativeLineNumbers])])),
             (.snippets, page([group(nil, [snippetsSection]), snippetsEditor])),
@@ -897,7 +693,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         editorFontPicker.setAccessibilityLabel(L("settings.editorFont"))
         editorSizePicker.setAccessibilityLabel(L("settings.editorFontSize"))
         for picker in [editorFontPicker, editorSizePicker] {
-            picker.target = self; picker.action = #selector(appearanceChanged(_:))
+            picker.target = self; picker.action = #selector(typographyChanged)
         }
         editorFontPicker.widthAnchor.constraint(equalToConstant: 174).isActive = true
         editorSizePicker.widthAnchor.constraint(equalToConstant: 74).isActive = true
@@ -916,18 +712,10 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         vimClipboardSwitch.state = getVimClipboardSync() ? .on : .off
         if let index = indentation.itemArray.firstIndex(where: { ($0.representedObject as? String) == getIndentation() }) { indentation.selectItem(at: index) }
         applyCodeLineNumberControls(getCodeLineNumbers())
-        if let index = themePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == getTheme() }) { themePicker.selectItem(at: index) }
-        renderThemePreview(getTheme())
-        let appearance = getAppearance()
-        if let index = colorSchemePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == appearance.colorScheme.rawValue }) { colorSchemePicker.selectItem(at: index) }
-        if let index = uiThemePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == appearance.theme }) { uiThemePicker.selectItem(at: index) }
-        editorFontPicker.selectItem(at: editorFontPicker.indexOfItem(withRepresentedObject: appearance.typography.family))
-        editorSizePicker.selectItem(at: appearance.typography.size - EditorTypography.sizes.lowerBound)
-        paperPicker.selectItem(at: paperPicker.indexOfItem(withRepresentedObject: appearance.paper.rawValue))
-        applyTextureStrengthControls(appearance)
-        opacitySlider.integerValue = appearance.opacity; blurSlider.integerValue = appearance.blur
-        opacityValue.stringValue = "\(appearance.opacity)%"; blurValue.stringValue = "\(appearance.blur)%"
-        applySettingsAccent(appearance.theme)
+        refreshTheme()
+        let typography = getTypography()
+        editorFontPicker.selectItem(at: editorFontPicker.indexOfItem(withRepresentedObject: typography.family))
+        editorSizePicker.selectItem(at: typography.size - EditorTypography.sizes.lowerBound)
         let storagePath = URL(fileURLWithPath: getStorage()).deletingLastPathComponent().path
         storageMessage.stringValue = storagePath; storageMessage.toolTip = storagePath
         let defaults = UserDefaults.standard, limit = NoteFiles.backupVersionLimit(defaults)
@@ -1033,114 +821,32 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             toggle.needsDisplay = true
         }
     }
-    static func sliderValue(_ value: Int, optionPressed: Bool) -> Int {
-        optionPressed ? Int((Double(value) / 5).rounded()) * 5 : value
-    }
-    @objc private func appearanceChanged(_ sender: Any?) {
-        guard let theme = uiThemePicker.selectedItem?.representedObject as? String,
-              let value = colorSchemePicker.selectedItem?.representedObject as? String,
-              let scheme = WindowColorScheme(rawValue: value) else { return }
-        if let slider = sender as? AccentSlider {
-            let option = slider.optionAtMouseDown || (NSApp.currentEvent?.modifierFlags ?? []).contains(.option) || NSEvent.modifierFlags.contains(.option)
-            slider.integerValue = Self.sliderValue(slider.integerValue, optionPressed: option)
+    func refreshTheme() {
+        let theme = EditorColorTheme.current
+        themePicker.selectItem(at: themePicker.indexOfItem(withRepresentedObject: theme.id))
+        sidebar.layer?.backgroundColor = theme.paper.cgColor
+        sidebar.accent = theme.accent
+        sectionSymbols.forEach { $0.contentTintColor = theme.accent }
+        for toggle in [loginSwitch, updateSwitch, vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
+            toggle.accentColor = theme.accent
         }
+        if let help = helpWindow?.window?.contentView as? WKWebView {
+            help.callAsyncJavaScript("document.documentElement.dataset.editorTheme = id", arguments: ["id": theme.id],
+                                     in: nil, in: .page, completionHandler: nil)
+        }
+    }
+
+    @objc private func themeChanged() {
+        guard let id = themePicker.selectedItem?.representedObject as? String else { return }
+        setColorTheme(id)
+    }
+
+    @objc private func typographyChanged() {
         let typography = EditorTypography(family: editorFontPicker.selectedItem?.representedObject as? String ?? "",
                                           size: editorSizePicker.selectedItem?.representedObject as? Int ?? EditorTypography.defaultSize)
-        let paper = (paperPicker.selectedItem?.representedObject as? String).flatMap(NotePaper.init(rawValue:)) ?? .plain
-        let appearance = WindowAppearance(theme: theme, opacity: opacitySlider.integerValue, blur: blurSlider.integerValue,
-                                          colorScheme: scheme, typography: typography, paper: paper,
-                                          textureStrength: textureStrengthSlider.integerValue)
-        applyTextureStrengthControls(appearance)
-        opacityValue.stringValue = "\(appearance.opacity)%"; blurValue.stringValue = "\(appearance.blur)%"
-        applySettingsAccent(theme)
-        setAppearance(appearance)
-    }
-    private func applyTextureStrengthControls(_ appearance: WindowAppearance) {
-        let enabled = appearance.paper != .plain
-        textureStrengthSlider.integerValue = appearance.textureStrength
-        textureStrengthSlider.isEnabled = enabled
-        textureStrengthValue.stringValue = "\(appearance.textureStrength)%"
-        textureStrengthSection?.alphaValue = enabled ? 1 : 0.55
-    }
-    private func applySettingsAccent(_ theme: String) {
-        let accent = UIThemes.accent(theme)
-        sidebar.accent = accent
-        symbols.forEach { $0.contentTintColor = accent }
-        for toggle in [loginSwitch, updateSwitch, vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
-            toggle.accentColor = accent
-        }
-        sliderTicks.forEach { $0.accentColor = accent }
-        for slider in [textureStrengthSlider, opacitySlider, blurSlider] {
-            (slider.cell as? AccentSliderCell)?.accentColor = accent
-            slider.needsDisplay = true
-        }
-    }
-    private func renderThemePreview(_ id: String) {
-        guard let theme = CodeThemes.all.first(where: { $0.id == CodeThemes.validID(id) }) else { return }
-        let dark = previewBox.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let palette = dark ? theme.darkColors : theme.colors
-        func color(_ key: String, fallback: NSColor = .labelColor) -> NSColor {
-            paletteColor(palette[key]) ?? fallback
-        }
-        previewBox.fillColor = color("background", fallback: .textBackgroundColor)
-        let attributed = NSMutableAttributedString()
-        let font = NSFont.monospacedSystemFont(ofSize: 12, weight: .regular)
-        let sample = [
-            ("comment", "// Label a note\n"),
-            ("keyword", "const"), ("variable", " note "), ("operator", "="),
-            ("punctuation", " { "), ("property", "title"), ("punctuation", ": "),
-            ("string", "\"Inkflit\""), ("punctuation", " };\n"),
-            ("keyword", "function"), ("function", " label"), ("punctuation", "() {\n  "),
-            ("keyword", "return"), ("variable", " note"), ("punctuation", "."), ("property", "title"),
-            ("operator", " + "), ("string", "\" #\""), ("operator", " + "), ("number", "42"), ("punctuation", ";\n}")
-        ]
-        for (key, text) in sample {
-            attributed.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color(key)]))
-        }
-        themePreview.attributedStringValue = attributed
-    }
-    @objc private func themeChanged() {
-        guard let value = themePicker.selectedItem?.representedObject as? String else { return }
-        renderThemePreview(value); setTheme(value)
+        setTypography(typography)
     }
     #if INKFLIT_NATIVE_TEST
-    func testSelectCodeTheme(_ id: String) -> (property: String, background: String)? {
-        guard let index = themePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == id }) else { return nil }
-        themePicker.selectItem(at: index)
-        NSApp.sendAction(#selector(themeChanged), to: self, from: themePicker)
-        let sample = themePreview.attributedStringValue
-        let property = (sample.string as NSString).range(of: "title")
-        guard property.location != NSNotFound, let color = sample.attribute(.foregroundColor, at: property.location, effectiveRange: nil) as? NSColor else { return nil }
-        return (testColorHex(color), testCodePreviewBackground())
-    }
-    private func testColorHex(_ color: NSColor) -> String {
-        String(format: "#%02x%02x%02x", Int((color.redComponent*255).rounded()), Int((color.greenComponent*255).rounded()), Int((color.blueComponent*255).rounded()))
-    }
-    func testCodePreviewBackground() -> String { testColorHex(previewBox.fillColor) }
-    func testSelectColorScheme(_ scheme: WindowColorScheme) -> Bool {
-        guard let index = colorSchemePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == scheme.rawValue }) else { return false }
-        colorSchemePicker.selectItem(at: index)
-        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: colorSchemePicker)
-    }
-    func testSetAppearance(_ appearance: WindowAppearance) -> Bool {
-        guard let index = uiThemePicker.itemArray.firstIndex(where: { ($0.representedObject as? String) == appearance.theme }) else { return false }
-        uiThemePicker.selectItem(at: index); opacitySlider.integerValue = appearance.opacity; blurSlider.integerValue = appearance.blur
-        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: uiThemePicker)
-    }
-    func testSelectNotePaper(_ paper: NotePaper) -> Bool {
-        paperPicker.selectItem(at: paperPicker.indexOfItem(withRepresentedObject: paper.rawValue))
-        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: paperPicker)
-    }
-    func testSetTextureStrength(_ strength: Int) -> Bool {
-        guard textureStrengthSlider.isEnabled else { return false }
-        textureStrengthSlider.integerValue = strength
-        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: textureStrengthSlider)
-    }
-    func testTextureStrengthAvailability(enabled: Bool) -> Bool {
-        guard let section = textureStrengthSection, let cell = textureStrengthSlider.cell else { return false }
-        return textureStrengthSlider.isEnabled == enabled && cell.isEnabled == enabled
-            && (enabled ? section.alphaValue == 1 : section.alphaValue < 1)
-    }
     func testToggleCodeLineNumbers(relative: Bool = false) {
         (relative ? relativeCodeLineNumbersSwitch : codeLineNumbersSwitch).performClick(nil)
     }
@@ -1151,53 +857,13 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             && relativeCodeLineNumbersSwitch.isEnabled == enabled
             && (enabled ? section.alphaValue == 1 : section.alphaValue < 1)
     }
-    func testAppearanceControls(_ theme: String) -> Bool {
-        let accent = UIThemes.accent(theme)
-        guard loginSwitch.accentColor == accent, vimSwitch.accentColor == accent,
-              symbols.allSatisfy({ $0.contentTintColor == accent }), sliderTicks.count == 3,
-              sliderTicks.allSatisfy({ $0.accentColor == accent }),
-              let page = tabs.tabViewItem(at: Tab.appearance.rawValue).view else { return false }
-        page.layoutSubtreeIfNeeded()
-        return [textureStrengthSlider, opacitySlider, blurSlider].allSatisfy { slider in
-            guard let cell = slider.cell as? AccentSliderCell else { return false }
-            return cell.accentColor == accent && slider.numberOfTickMarks == 11 && slider.tickMarkPosition == .above && !slider.allowsTickMarkValuesOnly && page.bounds.insetBy(dx: -1, dy: -1).contains(slider.convert(slider.bounds, to: page))
-        }
+    func testSelectColorTheme(_ id: String) -> Bool {
+        let index = themePicker.indexOfItem(withRepresentedObject: id)
+        guard index >= 0 else { return false }
+        themePicker.selectItem(at: index)
+        return NSApp.sendAction(#selector(themeChanged), to: self, from: themePicker)
     }
-    func testClickSlider(blur: Bool, option: Bool) -> Int? {
-        guard let window else { return nil }
-        let slider = blur ? blurSlider : opacitySlider
-        let point = slider.convert(NSPoint(x: slider.bounds.width * 0.66, y: slider.bounds.midY), to: nil)
-        let flags: NSEvent.ModifierFlags = option ? .option : []
-        func event(_ type: NSEvent.EventType) -> NSEvent? {
-            NSEvent.mouseEvent(with: type, location: point, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
-        }
-        guard let down=event(.leftMouseDown), let up=event(.leftMouseUp) else { return nil }
-        NSApp.postEvent(up, atStart: false); NSApp.sendEvent(down)
-        return slider.integerValue
-    }
-    func testDragSlider(blur: Bool, option: Bool) -> Int? {
-        guard let window else { return nil }
-        let slider = blur ? blurSlider : opacitySlider
-        let start = slider.convert(NSPoint(x: slider.bounds.width * 0.3, y: slider.bounds.midY), to: nil)
-        let end = slider.convert(NSPoint(x: slider.bounds.width * 0.66, y: slider.bounds.midY), to: nil)
-        let flags: NSEvent.ModifierFlags = option ? .option : []
-        func event(_ type: NSEvent.EventType, _ point: NSPoint) -> NSEvent? {
-            NSEvent.mouseEvent(with: type, location: point, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
-        }
-        guard let down=event(.leftMouseDown,start), let drag=event(.leftMouseDragged,end), let up=event(.leftMouseUp,end) else { return nil }
-        NSApp.postEvent(drag, atStart: false); NSApp.postEvent(up, atStart: false); NSApp.sendEvent(down)
-        return slider.integerValue
-    }
-    func testSetSliderValues(opacity: Int, blur: Int) -> Bool {
-        opacitySlider.integerValue = opacity; blurSlider.integerValue = blur
-        return NSApp.sendAction(#selector(appearanceChanged(_:)), to: self, from: opacitySlider)
-    }
-    func testSaveSettingsScreenshot(_ path: String) -> Bool {
-        guard let view=window?.contentView, let image=view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return false }
-        view.cacheDisplay(in: view.bounds, to: image)
-        guard let data=image.representation(using: .png, properties: [:]) else { return false }
-        do { try data.write(to: URL(fileURLWithPath: path)); return true } catch { return false }
-    }
+
     func testEditingControlsVisible() -> Bool {
         // A tab is laid out only while selected, so check each page on its own tab.
         let selected = tabHistory[tabHistoryIndex]
@@ -1208,7 +874,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             let page = (view as? NSScrollView)?.documentView ?? view
             return views.allSatisfy { page.bounds.insetBy(dx: -1, dy: -1).contains($0.convert($0.bounds, to: page)) }
         }
-        return fits([colorSchemePicker, editorFontPicker, editorSizePicker, paperPicker, textureStrengthSlider, resetWindowSizeButton, previewBox], on: .appearance)
+        return fits([themePicker, editorFontPicker, editorSizePicker, resetWindowSizeButton], on: .appearance)
             && fits([vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, indentation, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch], on: .edit)
     }
     func testResetWindowSize() { resetWindowSizeButton.performClick(nil) }
@@ -1379,35 +1045,23 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     // Entry points for the command palette.
     func openHelpWindow() { openHelp() }
     @objc private func openHelp() {
-        // Set the initial language and palette before WebKit paints the page.
+        // Set the initial language before WebKit paints the page.
         guard let page = Bundle.main.url(forResource: "Help", withExtension: "html"),
               var components = URLComponents(url: page, resolvingAgainstBaseURL: false) else { NSSound.beep(); return }
-        let appearance = getAppearance()
-        components.queryItems = [
-            URLQueryItem(name: "lang", value: Localization.current),
-            URLQueryItem(name: "theme", value: appearance.theme),
-            URLQueryItem(name: "appearance", value: appearance.colorScheme.rawValue)
-        ]
+        components.queryItems = [URLQueryItem(name: "lang", value: Localization.current),
+                                 URLQueryItem(name: "theme", value: EditorColorTheme.current.id)]
         guard let url = components.url else { NSSound.beep(); return }
         if helpWindow == nil {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.title = L("settings.helpWindowTitle"); window.isReleasedWhenClosed = false; window.center()
             let web = WKWebView(frame: .zero)
             web.navigationDelegate = helpLinks
-            helpLinks.onLoad = { [weak self] in self?.syncHelpAppearance() }
             window.contentView = web
             helpWindow = NSWindowController(window: window)
         }
         // Reload each time so the current language is picked up.
         (helpWindow?.window?.contentView as? WKWebView)?.loadFileURL(url, allowingReadAccessTo: page.deletingLastPathComponent())
         helpWindow?.showWindow(nil); helpWindow?.window?.makeKeyAndOrderFront(nil)
-    }
-    func syncHelpAppearance() {
-        guard let window = helpWindow?.window, window.isVisible, let web = window.contentView as? WKWebView else { return }
-        let appearance = getAppearance()
-        web.callAsyncJavaScript("window.setHelpAppearance?.(theme, scheme)",
-                                arguments: ["theme": appearance.theme, "scheme": appearance.colorScheme.rawValue],
-                                in: nil, in: .page, completionHandler: nil)
     }
     func show(previewing note: NSWindow) {
         (window as? SettingsWindow)?.previewWindow = note
@@ -1422,9 +1076,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
 
 /// Opens web links from the help page in the default browser instead of the help window.
 final class HelpLinks: NSObject, WKNavigationDelegate {
-    var onLoad: (() -> Void)?
-
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onLoad?() }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {

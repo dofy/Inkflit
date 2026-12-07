@@ -49,8 +49,8 @@
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
   <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>
-    <li>Commands marked <b>›</b> open a second list, such as accent colors or languages. The current value has a <b>✓</b>.</li>
-    <li>Open the setting first, then type an exact value for opacity, blur, texture strength or backup count, such as <code>75%</code> for opacity.</li>
+    <li>Commands marked <b>›</b> open a second list, such as languages. The current value has a <b>✓</b>.</li>
+    <li>Enter a number to set the backup count.</li>
     <li><kbd>Esc</kbd>, or <kbd>⌫</kbd> in an empty field, goes back one level with the previous row still selected.</li>
     <li>Typing on the first level also finds second-level options, so <code>english</code> finds <b>Language: English</b>.</li>
   </ul>
@@ -61,7 +61,7 @@
 <section id="command-keywords">
   <h2>Command keywords</h2>
   <p>Type the keyword in the command palette to find the named command. These English keywords work in every interface language, and the displayed command name is searchable too.</p>
-  <p>Some commands appear only when they apply. For example, Choose code language appears when the cursor is in code, and Texture strength appears after you choose a textured background.</p>
+  <p>Choose code language is available when the cursor is inside code.</p>
   %COMMAND_KEYWORDS%
 </section>
 
@@ -79,7 +79,7 @@
     <li>Paste a copied image with <kbd>⌘V</kbd>, or drag image files from Finder into the editor. The vertical marker shows where the references will be inserted.</li>
     <li>Type <code>@</code> and select <b>Add Attachments…</b> (<code>@attach</code>) to choose one or more images or other files.</li>
     <li>Each attachment appears as a single icon. Vim moves over it as one character. Click the toolbar paperclip or press <kbd>⌘⇧A</kbd> to list and filter attachments in the current note by filename. Press <kbd>⌘⌥A</kbd> to choose files and <kbd>⌘⇧↩</kbd> to open the attachment at the cursor. All three actions are also in the command palette.</li>
-    <li>Hover over an image icon for a thumbnail. Click the icon to open a full-screen preview on the note's display. The complete image fits on screen against a translucent, blurred background. Use <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit, and drag to pan after zooming in. Trackpad pinch and <kbd>⌘</kbd> with the scroll wheel also zoom. Press <kbd>Esc</kbd> or click the close button to return. Click any other attachment to locate it in Finder.</li>
+    <li>Hover over an image icon for a thumbnail. Click the icon to open a full-screen preview on the note's display. The complete image fits on screen on a solid background. Use <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit, and drag to pan after zooming in. Trackpad pinch and <kbd>⌘</kbd> with the scroll wheel also zoom. Press <kbd>Esc</kbd> or click the close button to return. Click any other attachment to locate it in Finder.</li>
   </ul>
   <p>Pasted or dragged images can be up to 25 MiB each. Common formats include PNG, JPEG, GIF, HEIC, TIFF and WebP. A preview shows the primary frame of an animated image.</p>
   <p>Inkflit stores new files in <code>attachments/&lt;note-key&gt;/</code>. The note keeps a Markdown reference such as <code>![Screenshot.png](../attachments/bm90ZQ/07c7bda0-55be-4859-b2e7-66a23970166c.png)</code>. Deleting a note moves its attachment folder into Inkflit’s Trash alongside the Markdown file. Undo or restoring from Settings recovers the attachments with the note.</p>
@@ -156,6 +156,7 @@
     <li>A snippet with stops inserted inside another one’s stop ends the outer stops.</li>
     <li>A snippet whose value takes a moment (an IP address): if you move the caret meanwhile, it is not pulled back.</li>
   </ul>
+  <p>Command-click an underlined URL in a note to open it.</p>
 </section>
 
 <section id="blocks">
@@ -398,7 +399,7 @@ ans / 2 =
     <li>In a math block, <code>@min</code> lists both the minimum function and <code>@minute</code>, which inserts <code>min</code>. <code>@ms</code> lists the timestamp and <code>@millisecond</code>.</li>
   </ul>
   <h3>Highlighting</h3>
-  <p>Math blocks are coloured with the code colors from <b>Settings → Appearance</b>, in both light and dark appearance:</p>
+  <p>Math blocks use the same syntax colors as code.</p>
   <table>
     <thead><tr><th>Part</th><th>Example</th></tr></thead>
     <tbody>
@@ -428,7 +429,7 @@ ans / 2 =
     <li>Brackets and quotes are closed for you. <kbd>Return</kbd> keeps the indentation, <kbd>Tab</kbd> indents and <kbd>⇧Tab</kbd> outdents.</li>
     <li>With nothing selected, <kbd>⌘C</kbd> copies the whole block.</li>
   </ul>
-  <p>Choose 2 spaces, 4 spaces, or tabs under <b>Settings → Edit → Code indentation</b>. Choose and preview a theme under <b>Settings → Appearance → Code colors</b>.</p>
+  <p>Choose 2 spaces, 4 spaces, or tabs under <b>Settings → Edit → Code indentation</b>.</p>
   <p>Use <b>Settings → Edit → Show code line numbers</b> to number each code block from 1. Turn on <b>Relative line numbers</b> to show the distance from the cursor within its block. The cursor line and other blocks still show absolute numbers.</p>
 </section>
 
@@ -443,6 +444,7 @@ ans / 2 =
   <p>This is Vim emulation in the editor, not Neovim, so a vimrc is not loaded.</p>
   <p>Turn it off in <b>Settings → Edit → Vim Mode</b> or from the command palette. Then you type directly. <kbd>Esc</kbd> hides an unpinned window, and <kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> undo and redo.</p>
   <p>Enable <b>Sync Vim clipboard with macOS</b> in Settings → Edit to copy <kbd>yy</kbd> and <kbd>dd</kbd> to the system clipboard. <kbd>p</kbd> and <kbd>P</kbd> then put the latest clipboard text, including text copied in another app. The setting is off by default. Use <kbd>"+yy</kbd>, <kbd>"+dd</kbd> or <kbd>"+p</kbd> to use the system clipboard for a single operation.</p>
+  <p>In Vim Normal mode, <kbd>j</kbd> and <kbd>k</kbd> preserve the screen column across lines with different character widths.</p>
 </section>
 
 <section id="settings">
@@ -453,17 +455,18 @@ ans / 2 =
     <thead><tr><th>Tab</th><th>Options</th></tr></thead>
     <tbody>
       <tr><td>General</td><td>Launch at login, language, the global shortcut</td></tr>
-      <tr><td>Appearance</td><td>Appearance mode, accent color, editor font and size, background texture, texture strength, window size reset, window opacity, background blur, code colors. Hold <kbd>⌥</kbd> while dragging a slider to move in 5% steps.</td></tr>
+      <tr><td>Appearance</td><td>Editor font, font size and window size reset.</td></tr>
       <tr><td>Edit</td><td>Vim mode, Double Esc to hide, Sync Vim clipboard with macOS, code indentation, code line numbers, relative line numbers</td></tr>
       <tr><td>Snippets</td><td>Custom snippets and <a href="#writing">snippet availability</a></td></tr>
       <tr><td>Data</td><td>Notes folder, automatic backups, previous versions, Trash, index recovery</td></tr>
       <tr><td>About</td><td>Installed version, Restore Guide Notes, and Open help</td></tr>
     </tbody>
   </table>
-  <p>Choose Follow System (the default), Light, or Dark under <b>Appearance</b>. Under <b>Accent color</b>, the multicolor palettes coordinate the toolbar, note, and menus. Choices include Cola Red &amp; Blue, Christmas, Lacquer Red, Midnight Gold, and Peacock &amp; Gold. Each follows your selected appearance mode.</p>
-  <h3>Background texture</h3>
-  <p>Choose Plain, Xuan paper, Wool felt, Fine sandstone, or Coarse linen under <b>Settings → Appearance → Background texture</b>. <b>Texture strength</b> starts at 50% and controls how visible the texture is. Set it to 0% for a solid background. Use <b>Window opacity</b> to control how much of the desktop shows through. Selecting Plain disables the texture strength slider and preserves its value.</p>
-  <p>In the command palette, type <code>background material</code> or search for a surface by name. With a texture selected, open <code>texture strength</code> and enter a value such as <code>37%</code>.</p>
+  <p>Choose a theme in Settings → Appearance or press ⌘⇧P and type its name. Your choice applies to the whole note and is saved when you quit. GitHub Light Default is the default.</p>
+  <ul>
+    <li><strong>Light</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
+    <li><strong>Dark</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+  </ul>
 </section>
 
 <section id="shortcuts">

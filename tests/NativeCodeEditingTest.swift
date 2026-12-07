@@ -71,8 +71,10 @@ final class NativeCodeEditingTest {
     }
     private func testAutomationUI() {
         key(3,"F","f",[.command,.shift]); later { [self] in
-            app.web.evaluateJavaScript("[document.getElementById('search-panel').hidden,document.activeElement.id]") { [self] value,error in
+            app.web.evaluateJavaScript("[document.getElementById('search-panel').hidden,document.activeElement.id,document.documentElement.dataset.editorTheme]") { [self] value,error in
                 guard error == nil, let result=value as? [Any], result[0] as? Bool == false, result[1] as? String == "search-input" else { fail("search shortcut did not open focused search") }
+                guard result.count == 3, let theme = UserDefaults.standard.string(forKey: "editorColorTheme"),
+                      result[2] as? String == theme else { fail("search opened with a different theme") }
                 sequence([{ self.key(11,"b") }, { self.key(14,"e") }, { self.key(17,"t") }, { self.key(0,"a") }]) { [self] in
                     app.web.evaluateJavaScript("[...document.querySelectorAll('.search-result')].map(e=>e.textContent)") { [self] value,error in
                         guard error == nil, let rows=value as? [String], rows.count==1, rows[0].contains("Beta") else { fail("search results: \(String(describing:value))") }
@@ -206,12 +208,7 @@ final class NativeCodeEditingTest {
         let tiny=NSRect(x:30,y:-30,width:100,height:120)
         let fitted=WindowPlacement.onScreen(NSRect(x:740,y:460,width:200,height:300),from:source,to:tiny)
         guard tiny.contains(fitted), fitted.size == tiny.size else { fail("small screen fitting incorrect") }
-        for value in 0...100 {
-            guard SettingsController.sliderValue(value,optionPressed:false)==value,
-                  SettingsController.sliderValue(value,optionPressed:true)%5==0,
-                  abs(SettingsController.sliderValue(value,optionPressed:true)-value)<=2 else { fail("Option snap calculation for \(value)") }
-        }
-        print("PASS four screen edges, fitting and 5% slider snap")
+        print("PASS four screen edges and fitting")
         if let destination=NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }),
            let other=NSScreen.screens.first(where: { $0 !== destination && $0.frame != destination.frame }) {
             let screen=other.visibleFrame
@@ -314,24 +311,11 @@ final class NativeCodeEditingTest {
                             fail("global shortcut did not bring the note and Settings together")
                         }
                         print("PASS the global shortcut brings open Settings forward with the note")
-                        testPlacementSliders()
+                        app.restoreInputSource(); exit(0)
                     }
                 }
             }
         }
-    }
-    private func testPlacementSliders() {
-        app.showSettings()
-        guard let settings=app.settingsController else { fail("settings missing") }
-        settings.testSelectSettingsTab(1)
-        for blur in [false,true] {
-            guard let free=settings.testClickSlider(blur:blur,option:false), let snapped=settings.testClickSlider(blur:blur,option:true) else { fail("could not click slider") }
-            guard free%5 != 0, snapped%5 == 0, abs(snapped-free)<=3 else { fail("Option slider mouse interaction: free \(free), snapped \(snapped)") }
-            guard let freeDrag=settings.testDragSlider(blur:blur,option:false), let snappedDrag=settings.testDragSlider(blur:blur,option:true),
-                  freeDrag%5 != 0, snappedDrag%5 == 0, abs(snappedDrag-freeDrag)<=3 else { fail("Option slider drag interaction") }
-        }
-        print("PASS opacity and blur slider clicks and drags with and without Option")
-        app.restoreInputSource(); exit(0)
     }
     static func startToolbarCursor(_ app: AppDelegate) {
         running=NativeCodeEditingTest(app); app.showWindow()
@@ -688,111 +672,21 @@ final class NativeCodeEditingTest {
         })()
         """, completion)
     }
-    static func startNotePaper(_ app: AppDelegate) {
-        running = NativeCodeEditingTest(app)
-        running?.focusNoteEditor {
-            guard let test = running else { return }
-            UserDefaults.standard.removeObject(forKey: "noteTextureStrength")
-            for retired in ["grid", "ceramic"] {
-                UserDefaults.standard.set(retired, forKey: "notePaper")
-                guard app.windowAppearance().paper == .plain else { test.fail("the old \(retired) preference did not fall back to plain") }
-            }
-            guard app.windowAppearance().textureStrength == WindowAppearance.defaultTextureStrength else { test.fail("wrong default texture strength") }
-            app.showSettings()
-            guard let settings = app.settingsController else { test.fail("texture settings unavailable") }
-            settings.select(.appearance)
-            settings.window?.orderOut(nil)
-            test.focusNoteEditor { test.testNoteTextureAssets(settings) }
-        }
-    }
-    private func testNoteTextureAssets(_ settings: SettingsController) {
-        let script = """
-        for (const file of ['xuan-paper.jpg', 'wool-felt.jpg', 'fine-sandstone.jpg', 'coarse-linen.jpg']) {
-          const image = new Image();
-          image.src = new URL('textures/' + file, document.baseURI).href;
-          await image.decode();
-          if (!image.naturalWidth || !image.naturalHeight) throw Error('empty texture ' + file);
-        }
-        return true;
-        """
-        app.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("bundled textures: \(error)") }
-            let samples: [(NotePaper, String, WindowColorScheme, Int, Int)] = [
-                (.xuan, "xuan-paper.jpg", .light, 100, 50),
-                (.felt, "wool-felt.jpg", .dark, 90, 50),
-                (.sandstone, "fine-sandstone.jpg", .dark, 65, 0),
-                (.sandstone, "fine-sandstone.jpg", .dark, 65, 100),
-                (.linen, "coarse-linen.jpg", .light, 75, 40),
-                (.linen, "coarse-linen.jpg", .dark, 50, 70),
-                (.plain, "", .dark, 90, 70),
-            ]
-            testNotePaper(samples[...], settings: settings)
-        }
-    }
-    private func testNotePaper(_ samples: ArraySlice<(NotePaper, String, WindowColorScheme, Int, Int)>, settings: SettingsController) {
-        guard let (paper, image, scheme, opacity, strength) = samples.first else { app.restoreInputSource(); exit(0) }
-        let previousStrength = app.windowAppearance().textureStrength
-        guard settings.testSelectNotePaper(paper), app.windowAppearance().textureStrength == previousStrength,
-              settings.testSelectColorScheme(scheme),
-              settings.testSetSliderValues(opacity: opacity, blur: 0) else { fail("could not apply texture settings") }
-        guard settings.testSetTextureStrength(strength) == (paper != .plain) else { fail("texture slider availability") }
-        guard settings.testTextureStrengthAvailability(enabled: paper != .plain) else { fail("texture slider disabled appearance") }
-        let saved = app.windowAppearance()
-        guard saved.paper == paper, saved.textureStrength == strength, saved.opacity == opacity else { fail("texture preference mismatch") }
-        let alpha = Double(opacity) / 100
-        let textureScale = Double(strength) / Double(WindowAppearance.defaultTextureStrength)
-        let condition = """
-        (() => {
-          const root = document.documentElement;
-          const background = document.querySelector('.note-background');
-          const backgroundStyle = getComputedStyle(background);
-          const layer = getComputedStyle(background, '::before');
-          if (root.dataset.notePaper !== '\(paper.rawValue)' || root.dataset.colorScheme !== '\(scheme.rawValue)') return false;
-          if (Number(root.style.getPropertyValue('--ui-opacity')) !== \(alpha) || Math.abs(+backgroundStyle.opacity - \(alpha)) > .002
-              || backgroundStyle.pointerEvents !== 'none' || backgroundStyle.position !== 'absolute') return false;
-          if ('\(paper.rawValue)' === 'plain') return layer.content === 'none' && layer.backgroundImage === 'none';
-          const baseStrength = parseFloat(getComputedStyle(root).getPropertyValue('--note-texture-strength'));
-          return layer.backgroundImage.endsWith('/\(image)")') && layer.backgroundSize === 'cover'
-            && (layer.filter.includes('invert(') === ('\(scheme.rawValue)' === 'dark'))
-            && baseStrength > 0 && Math.abs(+layer.opacity - baseStrength * \(textureScale)) < .002;
-        })()
-        """
-        waitForJavaScript(condition) { [self] in
-            print("PASS \(paper.rawValue) background in \(scheme.rawValue) at \(opacity)% opacity and \(strength)% strength")
-            testNotePaper(samples.dropFirst(), settings: settings)
-        }
-    }
     private func testSettingsAccent() {
         guard let screen = app.window.screen else { fail("no screen for note window") }
         let visible = screen.visibleFrame
         let defaultSize = WindowPlacement.defaultSize(in: visible.size)
         let defaults = UserDefaults.standard
-        let expectedScheme = ProcessInfo.processInfo.environment["INKFLIT_TEST_EXPECT_COLOR_SCHEME"]
-        if expectedScheme == nil {
-            let size = NSSize(width: defaultSize.width - 24, height: defaultSize.height - 32)
-            let anchor = WindowPlacement.Anchor(left: 0.25, right: 0.75, bottom: 0.75, top: 0.25)
-            app.window.setFrame(WindowPlacement.frame(size: size, anchor: anchor, in: visible), display: false)
-            guard defaults.dictionary(forKey: "windowSize") != nil else { fail("custom size was not saved") }
-        }
+        let size = NSSize(width: defaultSize.width - 24, height: defaultSize.height - 32)
+        app.window.setFrame(NSRect(origin: .zero, size: size), display: false)
+        guard defaults.dictionary(forKey: "windowSize") != nil else { fail("custom size was not saved") }
         app.showSettings()
         guard let settings=app.settingsController else { fail("settings unavailable") }
         guard settings.testSettingsNavigation() else { fail("Settings sidebar or navigation history is out of sync") }
         guard settings.testAboutControls() else { fail("About must show the bundle version and open Help") }
         print("PASS About shows the running bundle version and opens Help")
         settings.testSelectSettingsTab(1)
-        guard settings.testEditingControlsVisible() else { fail("appearance picker or preview is clipped") }
-        if let expected = expectedScheme,
-           let scheme = WindowColorScheme(rawValue: expected) {
-            guard app.window.frame.size == defaultSize, defaults.object(forKey: "windowSize") == nil else {
-                fail("default window size was not restored after restart")
-            }
-            verifyColorScheme(scheme, dark: scheme == .dark, settings: settings) { [self] in
-                guard settings.testSelectColorScheme(.system) else { fail("could not restore system appearance") }
-                print("PASS explicit Inkflit appearance survives a restart")
-                app.restoreInputSource(); exit(0)
-            }
-            return
-        }
+        guard settings.testEditingControlsVisible() else { fail("font or window-size controls are clipped") }
         let previousAnchor = defaults.dictionary(forKey: "windowAnchor") as? [String: Double]
         settings.testResetWindowSize()
         guard app.window.frame.size == defaultSize, defaults.object(forKey: "windowSize") == nil,
@@ -800,54 +694,59 @@ final class NativeCodeEditingTest {
             fail("reset did not restore the default size and preserve the window anchor")
         }
         print("PASS Reset restores default window size and preserves position")
-        let systemDark = app.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        for theme in UIThemes.all.map(\.id) {
-            guard settings.testSetAppearance(WindowAppearance(theme: theme, opacity: 85, blur: 75)),
-                  settings.testAppearanceControls(theme) else { fail("accent or ticks not updated: \(theme)") }
-            guard settings.testSetSliderValues(opacity: 83, blur: 37),
-                  app.windowAppearance().opacity == 83, app.windowAppearance().blur == 37 else { fail("slider values did not persist continuously: \(theme)") }
-            settings.refresh()
-            guard settings.testAppearanceControls(theme) else { fail("accent not retained on refresh: \(theme)") }
-            print("PASS \(theme) settings accents, tick marks and continuous values")
+        guard app.window.contentView?.subviews.contains(where: { $0 is NSVisualEffectView }) == false,
+              EditorColorTheme.all.count == 7 else { fail("expected seven themes on an opaque note") }
+        let restarting = ProcessInfo.processInfo.environment["INKFLIT_TEST_THEME_RESTART"] == "1"
+        let initial = restarting ? "dracula" : "github-light"
+        guard EditorColorTheme.current.id == initial else { fail("wrong initial theme") }
+        checkAppliedTheme(EditorColorTheme.current) { [self] in
+            if restarting { print("PASS selected theme survives restart"); app.restoreInputSource(); exit(0) }
+            testThemePicker(0, settings)
         }
-        waitForJavaScript("!!document.querySelector('.cm-code-line .tok-propertyName')") { [self] in
-            testCodeThemes(0) { [self] in
-                testColorSchemes([.dark, .light, .system], systemDark: systemDark, settings: settings) { [self] in
-                    let capture = ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_CAPTURE"]
-                    if let capture, !settings.testSaveSettingsScreenshot(capture) { fail("settings capture failed") }
-                    if ProcessInfo.processInfo.environment["INKFLIT_TEST_COLOR_SCHEME_RESTART"] == "1" {
-                        guard settings.testSelectColorScheme(systemDark ? .light : .dark) else { fail("could not set appearance before restart") }
+    }
+
+    private func checkAppliedTheme(_ theme: EditorColorTheme, _ completion: @escaping () -> Void) {
+        let dark = theme.appearance == "dark"
+        guard (app.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua) == dark,
+              app.web.underPageBackgroundColor == theme.paper else { fail("native theme mismatch: \(theme.name)") }
+        waitForJavaScript("""
+          document.documentElement.dataset.editorTheme === '\(theme.id)' &&
+          getComputedStyle(document.documentElement).colorScheme.includes('\(theme.appearance)') &&
+          getComputedStyle(document.documentElement).getPropertyValue('--ui-paper').trim() === '\(theme.ui["paper"]!)' &&
+          [...document.querySelectorAll('#shortcut kbd')].map(key => key.textContent).join('|') === '⌃|⌥|Space' &&
+          ['backgroundColor','color','borderBottomWidth','borderRadius','paddingLeft','fontSize'].every(property =>
+            getComputedStyle(document.querySelector('#shortcut kbd'))[property] ===
+            getComputedStyle(document.querySelector('#command-panel .palette-keys kbd'))[property]) &&
+          !document.querySelector('.note-background') && !window.setUIAppearance && !window.setCodeTheme
+          """, completion)
+    }
+
+    private func testThemePicker(_ index: Int, _ settings: SettingsController) {
+        if index == EditorColorTheme.all.count {
+            print("PASS all seven settings themes apply to AppKit and the editor")
+            app.showWindow()
+            focusNoteEditor { [self] in
+                key(35, "P", "p", [.command, .shift])
+                waitForJavaScript("!document.getElementById('command-panel').hidden") { [self] in
+                    app.web.evaluateJavaScript("""
+                      const input = document.getElementById('command-input');
+                      input.value = 'Dracula'; input.dispatchEvent(new Event('input', {bubbles:true}));
+                      document.querySelector('.command-row[aria-selected=true]')?.click();
+                      """) { [self] _, error in
+                        if let error { fail("theme search: \(error)") }
+                        waitForJavaScript("document.documentElement.dataset.editorTheme === 'dracula'") { [self] in
+                            guard EditorColorTheme.current.id == "dracula" else { fail("command did not save theme") }
+                            print("PASS Cmd-Shift-P switches to a theme by name")
+                            app.restoreInputSource(); exit(0)
+                        }
                     }
-                    app.restoreInputSource(); exit(0)
                 }
             }
+            return
         }
-    }
-    private func testColorSchemes(_ schemes: [WindowColorScheme], systemDark: Bool, settings: SettingsController, completion: @escaping () -> Void) {
-        guard let scheme = schemes.first else { completion(); return }
-        guard settings.testSelectColorScheme(scheme) else { fail("could not select appearance \(scheme.rawValue)") }
-        verifyColorScheme(scheme, dark: scheme == .system ? systemDark : scheme == .dark, settings: settings) { [self] in
-            testColorSchemes(Array(schemes.dropFirst()), systemDark: systemDark, settings: settings, completion: completion)
-        }
-    }
-    private func verifyColorScheme(_ scheme: WindowColorScheme, dark: Bool, settings: SettingsController, completion: @escaping () -> Void) {
-        let resolved = dark ? "dark" : "light"
-        let name: NSAppearance.Name = dark ? .darkAqua : .aqua
-        guard let theme = CodeThemes.all.first(where: { $0.id == app.codeTheme() }),
-              let background = (dark ? theme.darkColors : theme.colors)["background"] else { fail("missing code palette") }
-        let script = """
-        document.documentElement.dataset.colorScheme === '\(resolved)' &&
-        getComputedStyle(document.documentElement).colorScheme === '\(resolved)' &&
-        getComputedStyle(document.documentElement).getPropertyValue('--syntax-background').trim() === '\(background)'
-        """
-        waitForJavaScript(script) { [self] in
-            guard app.windowAppearance().colorScheme == scheme,
-                  app.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == name,
-                  settings.window?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == name
-            else { fail("native appearance mismatch for \(scheme.rawValue)") }
-            expect(settings.testCodePreviewBackground(), background, "native preview follows \(scheme.rawValue) appearance")
-            completion()
-        }
+        let theme = EditorColorTheme.all[index]
+        guard settings.testSelectColorTheme(theme.id), EditorColorTheme.current.id == theme.id else { fail("theme picker") }
+        checkAppliedTheme(theme) { [self] in testThemePicker(index + 1, settings) }
     }
     static func startBlockCalculation(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
@@ -937,12 +836,8 @@ final class NativeCodeEditingTest {
                     const a = getComputedStyle(left), b = getComputedStyle(right);
                     return a.color === b.color && a.fontWeight === b.fontWeight;
                   };
-                  for (const [codeTheme, uiTheme] of [['github', 'green'], ['solarized', 'orange'], ['one', 'blue']]) {
-                    window.setUIAppearance(uiTheme, 100);
-                    window.setCodeTheme(codeTheme);
-                    if (!variables.every(node => sameStyle(node, reference)) || !sameStyle(usd, km) ||
-                        !sameStyle(km, keyword) || !sameStyle(equals, assignment)) return codeTheme;
-                  }
+                  if (!variables.every(node => sameStyle(node, reference)) || !sameStyle(usd, km) ||
+                      !sameStyle(km, keyword) || !sameStyle(equals, assignment)) return 'math styles differ';
                   return 'ok';
                 })()
                 """
@@ -1133,21 +1028,14 @@ final class NativeCodeEditingTest {
                                 sequence([{ self.key(9,"v") }, { self.key(34,"i") }, { self.key(46,"m") }, { self.key(36,"\r") }]) { [self] in
                                     DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { [self] in
                                         guard !app.vimEnabled(),UserDefaults.standard.object(forKey:"vimEnabled") as? Bool == false else { fail("palette did not persist Vim setting") }
-                                        key(35,"P","p",[.command,.shift]);later { [self] in
-                                            sequence([{ self.key(11,"b") }, { self.key(37,"l") }, { self.key(32,"u") }, { self.key(14,"e") }, { self.key(36,"\r") }]) { [self] in
-                                                DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { [self] in
-                                                    guard app.windowAppearance().theme == "blue" else { fail("palette did not persist theme") }
-                                                    if let path=ProcessInfo.processInfo.environment["INKFLIT_COMMAND_CAPTURE"] {
-                                                        key(35,"P","p",[.command,.shift]);later { [self] in
-                                                            app.web.takeSnapshot(with:nil) { [self] image,_ in
-                                                                if let tiff=image?.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let png=rep.representation(using:.png,properties:[:]) { try? png.write(to:URL(fileURLWithPath:path)) }
-                                                                key(53,"\u{1b}");later { [self] in testCommandCreate() }
-                                                            }
-                                                        }
-                                                    } else { testCommandCreate() }
+                                        if let path=ProcessInfo.processInfo.environment["INKFLIT_COMMAND_CAPTURE"] {
+                                            key(35,"P","p",[.command,.shift]);later { [self] in
+                                                app.web.takeSnapshot(with:nil) { [self] image,_ in
+                                                    if let tiff=image?.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let png=rep.representation(using:.png,properties:[:]) { try? png.write(to:URL(fileURLWithPath:path)) }
+                                                    key(53,"\u{1b}");later { [self] in testCommandCreate() }
                                                 }
                                             }
-                                        }
+                                        } else { testCommandCreate() }
                                     }
                                 }
                             }
@@ -1163,69 +1051,15 @@ final class NativeCodeEditingTest {
                 app.web.evaluateJavaScript("[document.getElementById('command-panel').hidden,JSON.parse(window.exportNotesJSON()).notes.map(n=>n.content)]") { [self] value,error in
                     guard error == nil,let v=value as? [Any],v[0] as? Bool == true,let notes=v[1] as? [String],notes == ["initial",""] else { fail("palette create note: \(String(describing:value))") }
                     print("PASS command palette search, navigation, settings persistence, Escape and new note")
-                    testTextureCommands()
+                    testEditorFontSizeShortcuts()
                 }
             }
-        }
-    }
-    private func testTextureCommands() {
-        let script = """
-        const input = document.getElementById('command-input');
-        const search = query => {
-          input.value = query;
-          input.dispatchEvent(new Event('input', { bubbles: true }));
-        };
-        const row = (title, current = false) => Array.from(document.querySelectorAll('#command-results .command-row'))
-          .find(row => row.querySelector('.palette-row-title').textContent === title
-            && (!current || row.getAttribute('aria-current') === 'true'));
-        const waitFor = async (read, description) => {
-          for (let attempt = 0; attempt < 40; attempt++) {
-            const value = read();
-            if (value) return value;
-            await new Promise(resolve => setTimeout(resolve, 30));
-          }
-          throw Error(description);
-        };
-        const root = document.documentElement;
-        const linen = paperTitle + '：' + linenTitle;
-        window.openCommands();
-        search('linen');
-        (await waitFor(() => row(linen), 'coarse linen command')).click();
-        await waitFor(() => root.dataset.notePaper === 'linen', 'coarse linen applied');
-
-        window.openCommands();
-        search('texture strength');
-        (await waitFor(() => row(strengthTitle), 'texture strength command')).click();
-        search('37%');
-        (await waitFor(() => row('37%'), 'typed 37% strength option')).click();
-        await waitFor(() => Number(root.style.getPropertyValue('--note-texture-scale')) === 0.74, 'typed strength applied');
-
-        window.openCommands();
-        search('linen');
-        await waitFor(() => row(linen, true), 'current coarse linen marker');
-        search('texture strength');
-        row(strengthTitle).click();
-        await waitFor(() => row('37%', true), 'current strength marker');
-
-        window.openCommands();
-        search('blue');
-        const activeTheme = themeTitle + '：' + blueTitle;
-        (await waitFor(() => row(activeTheme, true), 'repeat the current interface color command')).click();
-        return true;
-        """
-        let labels = ["paperTitle": L("settings.notePaper"), "linenTitle": L("settings.paperLinen"),
-                      "strengthTitle": L("settings.textureStrength"), "themeTitle": L("settings.accentColor"),
-                      "blueTitle": L("settings.themeOceanBlue")]
-        app.web.callAsyncJavaScript(script, arguments: labels, in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("texture commands: \(error)") }
-            print("PASS command palette applies coarse linen and custom texture strength")
-            testEditorFontSizeShortcuts()
         }
     }
     private func testEditorFontSizeShortcuts() {
         let cssSize = "document.documentElement.style.getPropertyValue('--editor-font-size')"
         let toast = "document.getElementById('command-toast').textContent"
-        let baseline = app.windowAppearance().typography.size
+        let baseline = app.editorTypography().size
         key(24, "+", "=", [.command, .shift])
         waitForJavaScript("\(cssSize) === '\(baseline + 1)px' && \(toast).endsWith('\(baseline + 1) pt')") { [self] in
             key(27, "-", "-", .command)
@@ -1267,11 +1101,11 @@ final class NativeCodeEditingTest {
         await waitFor(() => !toast.textContent, 'font size toast did not clear');
         return true;
         """
-        let baseline = app.windowAppearance().typography.size
+        let baseline = app.editorTypography().size
         let labels = ["increaseTitle": L("palette.increaseFontSize"), "decreaseTitle": L("palette.decreaseFontSize")]
         app.web.callAsyncJavaScript(script, arguments: labels, in: nil, in: .page) { [self] result in
             if case .failure(let error) = result { fail("editor font size command: \(error)") }
-            guard app.windowAppearance().typography.size == baseline + 1 else { fail("editor font size command did not persist") }
+            guard app.editorTypography().size == baseline + 1 else { fail("editor font size command did not persist") }
             print("PASS two direct font size commands show the new size and clear the toast")
             testFormatCommand()
         }
@@ -1402,14 +1236,8 @@ final class NativeCodeEditingTest {
                       if (!mark) throw Error('missing value highlight for ' + kind);
                       return mark;
                     });
-                    const root = document.documentElement, originalScheme = root.dataset.colorScheme;
-                    try {
-                      for (const scheme of ['light', 'dark']) {
-                        root.dataset.colorScheme = scheme;
-                        const colors = marks.map(mark => getComputedStyle(mark).color);
-                        if (new Set(colors).size !== 4) throw Error('value colors overlap in ' + scheme);
-                      }
-                    } finally { root.dataset.colorScheme = originalScheme; }
+                    const colors = marks.map(mark => getComputedStyle(mark).color);
+                    if (new Set(colors).size !== 4) throw Error('value colors overlap');
                     const hide = row.querySelector('.env-toggle[aria-expanded="true"]');
                     const icon = hide?.querySelector('svg[aria-hidden="true"]');
                     if (!icon?.getBoundingClientRect().width || hide.textContent || !hide.title || hide.title !== hide.getAttribute('aria-label')) throw Error('labelled hide icon');
@@ -1851,15 +1679,11 @@ final class NativeCodeEditingTest {
     }
     private func testCommandHistoryOrder() {
         let expected = ["reset-shortcut", "clear-shortcut", "copy-code-block", "format-note", "increase-editor-font-size",
-                        "decrease-editor-font-size", "ui-theme", "texture-strength", "note-paper", "new-note", "toggle-vim"]
+                        "decrease-editor-font-size", "new-note", "toggle-vim"]
         guard UserDefaults.standard.stringArray(forKey: "commandPaletteHistory") == expected else {
             fail("command palette history did not preserve execution order")
         }
-        let appearance = app.windowAppearance()
-        guard appearance.paper == .linen, appearance.textureStrength == 37 else {
-            fail("texture commands did not persist their values")
-        }
-        guard appearance.typography.size == 15 else { fail("editor font size did not survive restart") }
+        guard app.editorTypography().size == 15 else { fail("editor font size did not survive restart") }
         key(35, "P", "p", [.command, .shift])
         waitForJavaScript("""
             document.activeElement.id === 'command-input'
@@ -2192,9 +2016,10 @@ final class NativeCodeEditingTest {
             (() => {
                 const created = document.getElementById('created');
                 const shortcut = document.getElementById('shortcut');
-                const footer = document.querySelector('footer').getBoundingClientRect();
+                const footer = document.querySelector('footer');
+                const left = footer.getBoundingClientRect().left + parseFloat(getComputedStyle(footer).paddingLeft);
                 const timestamp = created.getBoundingClientRect();
-                return document.hasFocus() && !created.hidden && timestamp.left - footer.left < 25
+                return document.hasFocus() && !created.hidden && Math.abs(timestamp.left - left) < 1
                     && shortcut.getBoundingClientRect().left > timestamp.right;
             })()
             """) { [self] in
@@ -2328,16 +2153,13 @@ final class NativeCodeEditingTest {
           const block=document.createElement('div'); block.className='cm-fat-cursor'; block.style.color='rgb(1, 2, 3)';
           const bar=document.createElement('div'); bar.className='cm-cursor'; host.append(block,bar); document.body.append(host);
           const errors=[];
-          for(const theme of ['orange','blue','green']) {
-            window.setUIAppearance(theme,100);
-            const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
-            probe.style.color=root.getPropertyValue('--ui-cursor'); const cursor=getComputedStyle(probe).color;
-            probe.style.color=root.getPropertyValue('--ui-paper'); const paper=getComputedStyle(probe).color; probe.remove();
-            const b=getComputedStyle(block), c=getComputedStyle(bar);
-            if(b.backgroundColor!==cursor || b.color!==paper || c.borderLeftColor!==cursor) errors.push(theme+': focused cursor mismatch');
-            block.style.color='transparent'; if(getComputedStyle(block).color!=='rgba(0, 0, 0, 0)') errors.push(theme+': partial cursor text must stay transparent');
-            block.style.color='rgb(1, 2, 3)';
-          }
+          const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
+          probe.style.color=root.getPropertyValue('--ui-cursor'); const cursor=getComputedStyle(probe).color;
+          probe.style.color=root.getPropertyValue('--ui-paper'); const paper=getComputedStyle(probe).color; probe.remove();
+          const b=getComputedStyle(block), c=getComputedStyle(bar);
+          if(b.backgroundColor!==cursor || b.color!==paper || c.borderLeftColor!==cursor) errors.push('focused cursor mismatch');
+          block.style.color='transparent'; if(getComputedStyle(block).color!=='rgba(0, 0, 0, 0)') errors.push('partial cursor text must stay transparent');
+          block.style.color='rgb(1, 2, 3)';
           host.remove(); return errors;
         })()
         """
@@ -2345,7 +2167,7 @@ final class NativeCodeEditingTest {
             guard error == nil, let errors = result as? [String], errors.isEmpty else {
                 fail("native cursor colors: \(String(describing: error)) \(String(describing: result))")
             }
-            print("PASS native cursor colors for all three themes")
+            print("PASS native cursor colors on the default surface")
             waitForJavaScript("document.querySelector('.cm-editor.cm-focused .cm-fat-cursor')?.textContent === 'h'") { [self] in
                 checkCursorReopen()
             }
@@ -2391,21 +2213,18 @@ final class NativeCodeEditingTest {
                 const ratio = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
                 if (Math.abs(ratio - 1.65) > .02) errors.push('unexpected editor line spacing: '+ratio);
               }
-              for(const theme of ['orange','blue','green']) {
-                window.setUIAppearance(theme,100);
-                const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
-                probe.style.color=root.getPropertyValue('--ui-accent'); const accent=getComputedStyle(probe).color;
-                if(getComputedStyle(body.querySelector('.cm-note-comment-marker')).color!==accent) errors.push(theme+': comment marker color');
-                const active=body.classList.contains('cm-activeLine');
-                for(const selected of [false,true]) {
-                  body.classList.toggle('cm-activeLine',selected);
-                  probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, ${selected ? .9 : .65})`;
-                  const style=getComputedStyle(body);
-                  if(getComputedStyle(body,'::before').backgroundColor!==getComputedStyle(probe).backgroundColor) errors.push(theme+': comment background');
-                  if(style.boxShadow!=='none' || parseFloat(style.paddingTop)<4 || parseFloat(style.paddingBottom)<4) errors.push(theme+': comment spacing or stripe');
-                }
-                body.classList.toggle('cm-activeLine',active); probe.remove();
+              const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
+              probe.style.color=root.getPropertyValue('--ui-accent'); const accent=getComputedStyle(probe).color;
+              if(getComputedStyle(body.querySelector('.cm-note-comment-marker')).color!==accent) errors.push('comment marker color');
+              const active=body.classList.contains('cm-activeLine');
+              for(const selected of [false,true]) {
+                body.classList.toggle('cm-activeLine',selected);
+                probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, ${selected ? .9 : .65})`;
+                const style=getComputedStyle(body);
+                if(getComputedStyle(body,'::before').backgroundColor!==getComputedStyle(probe).backgroundColor) errors.push('comment background');
+                if(style.boxShadow!=='none' || parseFloat(style.paddingTop)<4 || parseFloat(style.paddingBottom)<4) errors.push('comment spacing or stripe');
               }
+              body.classList.toggle('cm-activeLine',active); probe.remove();
               return errors;
             })()
             """
@@ -2413,7 +2232,7 @@ final class NativeCodeEditingTest {
                 guard error == nil, let errors = result as? [String], errors.isEmpty else {
                     fputs("FAIL native typography: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
                 }
-                print("PASS native headings and body comments across themes")
+                print("PASS native headings and body comments on the default palette")
                 app.restoreInputSource(); exit(0)
             }
         }
@@ -2425,13 +2244,8 @@ final class NativeCodeEditingTest {
     static func startCommentVim(_ app: AppDelegate) {
         let test = NativeCodeEditingTest(app)
         running = test
-        let theme = ProcessInfo.processInfo.environment["INKFLIT_TEST_UI_THEME"] ?? "orange"
-        app.web.evaluateJavaScript("window.setUIAppearance('\(theme)',100)") { _, error in
-            if let error { test.fail("could not set the comment cursor theme: \(error)") }
-            test.focusNoteEditor {
-                // CodeMirror draws the cursor during its next layout pass.
-                test.later { test.testCommentVim() }
-            }
+        test.focusNoteEditor {
+            test.later { test.testCommentVim() }
         }
     }
     static func testCommentLayout(_ app: AppDelegate) {
@@ -2444,25 +2258,22 @@ final class NativeCodeEditingTest {
               if([a,b,c,d,e,f].some(line=>!line?.classList.contains('cm-note-comment-body'))) return ['missing body comments'];
               const inside=find('// inside list'), source=find('// code comment');
               if(inside?.classList.contains('cm-note-comment-body') || source?.classList.contains('cm-note-comment-body')) errors.push('feature comment styled as body');
-              for(const theme of ['orange','blue','green']) {
-                window.setUIAppearance(theme,100);
-                for(const group of [[a,b,c],[d,e]]) {
-                  group.forEach((line,index)=>{
-                    const style=getComputedStyle(line), first=index===0, last=index===group.length-1;
-                    if(parseFloat(style.borderTopLeftRadius)!==(first?6:0) || parseFloat(style.borderBottomLeftRadius)!==(last?6:0)) errors.push(theme+': incorrect group corners');
-                    if(parseFloat(style.paddingTop)!==(first?4:1) || parseFloat(style.paddingBottom)!==(last?4:1)) errors.push(theme+': incorrect group padding');
-                    if(index && Math.abs(line.getBoundingClientRect().top-group[index-1].getBoundingClientRect().bottom)>0.5) errors.push(theme+': comment background gap');
-                  });
-                }
-                const single=getComputedStyle(f);
-                if(parseFloat(single.borderTopLeftRadius)!==6 || parseFloat(single.borderBottomLeftRadius)!==6) errors.push(theme+': isolated comment corners');
-                const codeHeader=lines.find(line=>line.querySelector('.block-type')?.textContent.includes('代码') || line.querySelector('.block-type')?.textContent.includes('Code')) || document.querySelector('.cm-block-header-line');
-                const headers=[...document.querySelectorAll('.cm-block-header-line')];
-                const button=headers[0]?.querySelector('.block-type');
-                if(!codeHeader || !button || button.getBoundingClientRect().top-c.getBoundingClientRect().bottom<8) errors.push(theme+': comment touches block header');
-                const ends=[...document.querySelectorAll('.cm-block-end-line .block-end')];
-                if(ends.length!==2 || d.getBoundingClientRect().top-ends[0].getBoundingClientRect().bottom<8 || f.getBoundingClientRect().top-ends[1].getBoundingClientRect().bottom<8) errors.push(theme+': comment touches block end');
+              for(const group of [[a,b,c],[d,e]]) {
+                group.forEach((line,index)=>{
+                  const style=getComputedStyle(line), first=index===0, last=index===group.length-1;
+                  if(parseFloat(style.borderTopLeftRadius)!==(first?6:0) || parseFloat(style.borderBottomLeftRadius)!==(last?6:0)) errors.push('incorrect group corners');
+                  if(parseFloat(style.paddingTop)!==(first?4:1) || parseFloat(style.paddingBottom)!==(last?4:1)) errors.push('incorrect group padding');
+                  if(index && Math.abs(line.getBoundingClientRect().top-group[index-1].getBoundingClientRect().bottom)>0.5) errors.push('comment background gap');
+                });
               }
+              const single=getComputedStyle(f);
+              if(parseFloat(single.borderTopLeftRadius)!==6 || parseFloat(single.borderBottomLeftRadius)!==6) errors.push('isolated comment corners');
+              const codeHeader=lines.find(line=>line.querySelector('.block-type')?.textContent.includes('代码') || line.querySelector('.block-type')?.textContent.includes('Code')) || document.querySelector('.cm-block-header-line');
+              const headers=[...document.querySelectorAll('.cm-block-header-line')];
+              const button=headers[0]?.querySelector('.block-type');
+              if(!codeHeader || !button || button.getBoundingClientRect().top-c.getBoundingClientRect().bottom<8) errors.push('comment touches block header');
+              const ends=[...document.querySelectorAll('.cm-block-end-line .block-end')];
+              if(ends.length!==2 || d.getBoundingClientRect().top-ends[0].getBoundingClientRect().bottom<8 || f.getBoundingClientRect().top-ends[1].getBoundingClientRect().bottom<8) errors.push('comment touches block end');
               return errors;
             })()
             """
@@ -2470,7 +2281,7 @@ final class NativeCodeEditingTest {
                 guard error == nil, let errors = result as? [String], errors.isEmpty else {
                     fputs("FAIL native comment layout: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
                 }
-                print("PASS grouped comments, isolated comments and adjacent feature blocks across themes")
+                print("PASS grouped comments, isolated comments and adjacent feature blocks on the default palette")
                 app.restoreInputSource(); exit(0)
             }
         }
@@ -2669,13 +2480,11 @@ final class NativeCodeEditingTest {
           if(markers.length<4 || !url) return ['Markdown markers or link missing'];
           const color=value=>{const p=document.createElement('span');p.style.color=value;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
           const luminance=value=>{const v=value.match(/\\d+(?:\\.\\d+)?/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
-          for(const theme of ['orange','blue','green']) {
-            window.setUIAppearance(theme,100); const style=getComputedStyle(root), fg=color(style.getPropertyValue('--ui-button')), bg=color(style.getPropertyValue('--ui-paper'));
-            const a=luminance(fg),b=luminance(bg);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5) errors.push(theme+': insufficient contrast');
-            for(const marker of [...markers,url]) if(getComputedStyle(marker).color!==fg) errors.push(theme+': unreadable Markdown marker '+marker.textContent);
-            const token=lines.find(line=>line.textContent.includes('"value"'))?.querySelector('.tok-string');
-            if(!token || getComputedStyle(token).color!==color(style.getPropertyValue('--syntax-string'))) errors.push(theme+': code string color changed');
-          }
+          const style=getComputedStyle(root), fg=color(style.getPropertyValue('--ui-button')), bg=color(style.getPropertyValue('--ui-paper'));
+          const a=luminance(fg),b=luminance(bg);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5) errors.push('insufficient contrast');
+          for(const marker of [...markers,url]) if(getComputedStyle(marker).color!==fg) errors.push('unreadable Markdown marker '+marker.textContent);
+          const token=lines.find(line=>line.textContent.includes('"value"'))?.querySelector('.tok-string');
+          if(!token || getComputedStyle(token).color!==color(style.getPropertyValue('--syntax-string'))) errors.push('code string color changed');
           const p=document.getElementById('previous'),n=document.getElementById('next');
           if(!p.disabled || n.disabled || document.getElementById('position').textContent!=='1 / 3')errors.push('initial navigation');
           if(!p.title.includes('⌘[') || !n.title.includes('⌘]'))errors.push('navigation shortcuts');
@@ -2684,7 +2493,7 @@ final class NativeCodeEditingTest {
         """
         app.web.evaluateJavaScript(script) { [self] value, error in
             guard error == nil, let errors=value as? [String], errors.isEmpty else { fail("Markdown appearance: \(String(describing: error)) \(String(describing: value))") }
-            print("PASS Markdown marker contrast and code highlighting across themes")
+            print("PASS Markdown marker contrast and code highlighting on the default palette")
             key(30, "]", "]", .command); later { [self] in checkNavigation("second", "2 / 3", false, false) { [self] in
                 key(30, "]", "]", .command); later { [self] in checkNavigation("third", "3 / 3", false, true) { [self] in
                     key(33, "[", "[", .command); later { [self] in checkNavigation("second", "2 / 3", false, false) { [self] in
@@ -3340,8 +3149,7 @@ final class NativeCodeEditingTest {
     }
     private func run() {
         app.showWindow()
-        if app.web.isOpaque { fail("WebKit view is opaque") }
-        if app.web.responds(to: NSSelectorFromString("_setDrawsBackground:")) && (app.web.value(forKey: "drawsBackground") as? Bool) != false { fail("WebKit still draws an opaque page background") }
+        guard app.web.underPageBackgroundColor == EditorColorTheme.current.paper else { fail("editor backing color") }
         if abs(app.window.frame.width * 3 - app.window.frame.height * 2) > 2 { fail("default window is not 2:3") }
         print("PASS native default window aspect ratio")
         guard let root = app.window.contentView,
@@ -3389,7 +3197,7 @@ final class NativeCodeEditingTest {
                         sequence([{ self.key(53, "\u{1b}") }, { self.key(30, "]", "]", .command) }, { self.key(34, "i") }, { self.key(33, "{", "[", .shift) }]) { [self] in content { [self] text in
                             expect(text, "{", "ordinary text does not auto-pair")
                             sequence([{ self.key(53, "\u{1b}") }, { self.key(33, "[", "[", .command) }, { self.key(33, "[", "[", .command) }]) { [self] in
-                                app.showSettings(); testCodeThemes(0) { [self] in testAppearance(0) }
+                                testCursorAppearance()
                             }
                         } }
                     } }
@@ -3397,82 +3205,7 @@ final class NativeCodeEditingTest {
             } }
         } }
     }
-    private func testCodeThemes(_ index: Int, _ completion: @escaping () -> Void) {
-        if index == CodeThemes.all.count {
-            completion()
-            return
-        }
-        let theme = CodeThemes.all[index]
-        let dark = app.window.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        let palette = dark ? theme.darkColors : theme.colors
-        guard let expected = palette["property"], let background = palette["background"], let settings = app.settingsController,
-              let preview = settings.testSelectCodeTheme(theme.id) else { fail("could not select theme or render preview") }
-        expect(preview.property, expected, "native theme preview \(theme.id)")
-        expect(preview.background, background, "native theme preview background \(theme.id)")
-        guard app.codeTheme() == theme.id else { fail("native theme preference was not saved") }
-        later { [self] in
-            let script = """
-            (() => {
-              const p=document.querySelector('.cm-content .tok-propertyName');
-              const line=p?.closest('.cm-code-line');
-              const styles=getComputedStyle(document.documentElement);
-              const variable=name=>styles.getPropertyValue('--syntax-'+name).trim();
-              const probe=document.createElement('span');
-              probe.style.color=variable('property');
-              probe.style.backgroundColor=variable(line?.classList.contains('cm-activeLine') ? 'active' : 'background');
-              document.body.append(probe);
-              const expected=getComputedStyle(probe).color;
-              const expectedSurface=getComputedStyle(probe).backgroundColor;
-              probe.remove();
-              return {
-                id:document.documentElement.dataset.codeTheme, value:variable('property'), actual:p ? getComputedStyle(p).color : null, expected,
-                background:variable('background'), surface:line ? getComputedStyle(line,'::before').backgroundColor : null, expectedSurface
-              };
-            })()
-            """
-            app.web.evaluateJavaScript(script) { [self] result, error in
-                guard error == nil, let values = result as? [String: Any],
-                      let id = values["id"] as? String, let value = values["value"] as? String,
-                      let actual = values["actual"] as? String, let rgb = values["expected"] as? String,
-                      let backgroundVariable = values["background"] as? String,
-                      let surface = values["surface"] as? String, let expectedSurface = values["expectedSurface"] as? String
-                else { fail("code theme or JSON property was not rendered") }
-                expect(id, theme.id, "native applied theme")
-                expect(value, expected, "native theme palette")
-                expect(actual, rgb, "native JSON property color")
-                expect(backgroundVariable, background, "native theme background")
-                expect(surface, expectedSurface, "native code line surface")
-                testCodeThemes(index + 1, completion)
-            }
-        }
-    }
-    private func testAppearance(_ index: Int) {
-        let variants = [WindowAppearance(theme: "blue", opacity: 70, blur: 65), WindowAppearance(theme: "green", opacity: 85, blur: 0), WindowAppearance(theme: "orange", opacity: 100, blur: 0)]
-        if index == variants.count {
-            testLanguages(0); return
-        }
-        let expected = variants[index]
-        guard let settings = app.settingsController, settings.testSetAppearance(expected) else { fail("could not set appearance") }
-        settings.testSelectSettingsTab(1)
-        let saved = app.windowAppearance()
-        guard saved.theme == expected.theme && saved.opacity == expected.opacity && saved.blur == expected.blur else { fail("appearance preference mismatch") }
-        // The window server blurs by radius; the effect view is only a fallback.
-        if WindowBlur.isAvailable { guard app.backdrop.isHidden else { fail("effect view should be hidden when the window is blurred by radius") } }
-        else { guard app.backdrop.isHidden == (expected.blur == 0), abs(app.backdrop.alphaValue - CGFloat(expected.blur) / 100) < 0.001 else { fail("backdrop state mismatch") } }
-        later { [self] in
-            app.web.evaluateJavaScript("[document.documentElement.dataset.uiTheme, document.documentElement.style.getPropertyValue('--ui-opacity'), getComputedStyle(document.querySelector('.note-background')).opacity, getComputedStyle(document.querySelector('header')).height, getComputedStyle(document.querySelector('.drag-bar')).height]") { [self] value, error in
-                guard error == nil, let values = value as? [String], values.count == 5 else { fail("could not read applied appearance") }
-                expect(values[0], expected.theme, "native UI color")
-                guard let opacity = Double(values[1]), abs(opacity - Double(expected.opacity) / 100) < 0.001 else { fail("web opacity mismatch") }
-                guard let backgroundOpacity = Double(values[2]), abs(backgroundOpacity - opacity) < 0.001 else { fail("window background opacity missing") }
-                expect(values[3], "36px", "native compact toolbar")
-                expect(values[4], "10px", "native drag strip")
-                print("PASS native opacity and blur \(expected.opacity)/\(expected.blur)")
-                testCursorAppearance(index)
-            }
-        }
-    }
-    private func testCursorAppearance(_ index: Int) {
+    private func testCursorAppearance() {
         app.showWindow()
         later { [self] in
             let script = """
@@ -3495,13 +3228,13 @@ final class NativeCodeEditingTest {
                         guard error == nil, let color = value as? String else { fail("insert cursor was not rendered") }
                         expect(color, colors[0], "insert cursor theme color")
                         key(53, "\u{1b}")
-                        testSearchAppearance(index)
+                        testSearchAppearance()
                     }
                 }
             }
         }
     }
-    private func testSearchAppearance(_ index: Int) {
+    private func testSearchAppearance() {
         sequence([{ self.key(44, "/") }, { self.key(40, "k") }]) { [self] in
             let script = """
             (() => {
@@ -3510,7 +3243,7 @@ final class NativeCodeEditingTest {
               const probe=document.createElement('span'); document.body.append(probe);
               const color = value => { probe.style.color=value; return getComputedStyle(probe).color; };
               const expected=[color(root.getPropertyValue('--ui-ink')), color(root.getPropertyValue('--ui-cursor')), color(root.getPropertyValue('--ui-muted')), color(root.getPropertyValue('--ui-selection'))];
-              probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, ${root.getPropertyValue('--ui-opacity')})`; const expectedBg=getComputedStyle(probe).backgroundColor;
+              probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, 1)`; const expectedBg=getComputedStyle(probe).backgroundColor;
               probe.remove();
               const bg=getComputedStyle(panel).backgroundColor;
               return [getComputedStyle(input).color,getComputedStyle(input).caretColor,getComputedStyle(hint).color,getComputedStyle(match).backgroundColor,...expected,bg,input.value,expectedBg];
@@ -3524,7 +3257,7 @@ final class NativeCodeEditingTest {
                 expect(colors[3], colors[7], "search match color")
                 expect(colors[8], colors[10], "search panel background color")
                 expect(colors[9], "k", "search input remains editable")
-                key(53, "\u{1b}"); later { [self] in testAppearance(index + 1) }
+                key(53, "\u{1b}"); later { [self] in app.showSettings(); testLanguages(0) }
             }
         }
     }
@@ -3669,7 +3402,7 @@ final class NativeCodeEditingTest {
           if (parts.map(part => part.textContent).join('') !== expected) throw Error('wrong text marked as complete');
           for (const part of parts) {
             const style = getComputedStyle(part);
-            if (style.textDecorationLine !== 'line-through' || !(+style.opacity > 0 && +style.opacity < 1)
+            if (style.textDecorationLine !== 'line-through' || +style.opacity !== 1
                 || part.querySelector('.task-checkbox')) throw Error('completed task appearance');
           }
         };

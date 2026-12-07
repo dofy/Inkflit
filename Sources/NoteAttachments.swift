@@ -328,21 +328,14 @@ final class ImagePreviewPanel: NSPanel {
         setFrame(screen.frame, display: false)
         title = name
         isReleasedWhenClosed = false
-        isOpaque = false
-        backgroundColor = .clear
+        isOpaque = true
+        backgroundColor = EditorColorTheme.current.paper
         hasShadow = false
         level = .popUpMenu
         collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        appearance = NSAppearance(named: .darkAqua)
-        let backdrop = NSVisualEffectView()
-        backdrop.blendingMode = .behindWindow
-        backdrop.material = .hudWindow
-        backdrop.state = .active
-        backdrop.alphaValue = 0.78
-
         let fit = NSButton(title: L("attachment.fit"), target: self, action: #selector(fitImage))
         fit.bezelStyle = .rounded
-        fit.contentTintColor = .white
+        fit.contentTintColor = .labelColor
         let controls = NSStackView(views: [
             previewButton("minus", label: "attachment.zoomOut", action: #selector(zoomOut)),
             fit,
@@ -355,24 +348,20 @@ final class ImagePreviewPanel: NSPanel {
         toolbar.boxType = .custom
         toolbar.cornerRadius = 12
         toolbar.borderWidth = 1
-        toolbar.borderColor = NSColor(white: 0.29, alpha: 1)
-        toolbar.fillColor = NSColor(white: 0.12, alpha: 1)
+        toolbar.borderColor = .separatorColor
+        toolbar.fillColor = .controlBackgroundColor
         toolbar.contentViewMargins = .zero
         let toolbarContent = NSView()
         toolbar.contentView = toolbarContent
         toolbarContent.addSubview(controls)
         let container = NSView(frame: NSRect(origin: .zero, size: screen.frame.size))
-        for view in [backdrop, canvas, toolbar] {
+        for view in [canvas, toolbar] {
             view.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(view)
         }
         contentView = container
         let visible = screen.visibleFrame
         NSLayoutConstraint.activate([
-            backdrop.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            backdrop.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            backdrop.topAnchor.constraint(equalTo: container.topAnchor),
-            backdrop.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             canvas.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: visible.minX - screen.frame.minX + 24),
             canvas.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: visible.maxX - screen.frame.maxX - 24),
             canvas.topAnchor.constraint(equalTo: toolbar.bottomAnchor, constant: 12),
@@ -393,7 +382,7 @@ final class ImagePreviewPanel: NSPanel {
             .withSymbolConfiguration(.init(pointSize: 13, weight: .semibold))
         let button = NSButton(image: image ?? NSImage(), target: self, action: action)
         button.bezelStyle = .rounded
-        button.contentTintColor = .white
+        button.contentTintColor = .labelColor
         button.toolTip = title
         button.widthAnchor.constraint(greaterThanOrEqualToConstant: 32).isActive = true
         return button

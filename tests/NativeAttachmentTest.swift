@@ -114,8 +114,10 @@ enum NativeAttachmentTest {
             try await Task.sleep(for: .milliseconds(20))
         }
         guard let preview else { throw Failure.check("image preview did not open") }
-        try check(preview.parent == nil && preview.frame == app.window.screen?.frame && !preview.isOpaque &&
-                  preview.backgroundColor == .clear && preview.title == "shot [1].png", "preview window frame, transparency or title")
+        try check(preview.parent == nil && preview.frame == app.window.screen?.frame &&
+                  preview.title == "shot [1].png", "preview window frame or title")
+        try check(preview.isOpaque && preview.backgroundColor == EditorColorTheme.current.paper,
+                  "image preview should use the selected theme’s solid background")
         try testPreviewZoom(preview)
         let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                                       windowNumber: preview.windowNumber, context: nil, characters: "\u{1b}",
@@ -345,7 +347,12 @@ enum NativeAttachmentTest {
         try await testHideAfterSaveFailure(app, root: root)
         try await testAttachmentRecovery(app, root: root, attachment: attachment, otherFile: ordinary)
         try await testFileIcons(app)
-        try await testSelectionVisibility(app)
+        let initialTheme = EditorColorTheme.current.id
+        for theme in EditorColorTheme.all {
+            app.selectEditorTheme(theme.id)
+            try await testSelectionVisibility(app, theme: theme.id)
+        }
+        app.selectEditorTheme(initialTheme)
         try await testMarkdownFormatting(app)
         try await testCodeLanguagePicker(app)
         try await testVersionBrowser(app, root: root)
@@ -453,66 +460,63 @@ enum NativeAttachmentTest {
         print("PASS Vim clipboard preferences, explicit registers, linewise paste, and latest external text after reopening")
     }
 
-    private static func testSelectionVisibility(_ app: AppDelegate) async throws {
+    private static func testSelectionVisibility(_ app: AppDelegate, theme: String) async throws {
         _ = try await app.web.callAsyncJavaScript(#"""
+            if (document.documentElement.dataset.editorTheme !== theme) throw Error('unexpected editor theme');
             const content = 'test      tail\n// test      tail\n:::inkflit code\ntest      tail\n:::end';
             await window.inkflitNotesOperation({ action: 'replace', id: 'picker', content });
             window.inkflitSelectNote('picker', true);
-            """#, contentWorld: .page)
-        defer { app.applyWindowAppearance() }
-        for scheme in ["light", "dark"] {
-            for (line, label) in [(1, "body"), (2, "comment"), (4, "code")] {
-                let result = try await app.web.callAsyncJavaScript(#"""
-                    window.setUIAppearance('christmas', 100, scheme);
-                    const view = document.querySelector('.cm-content').cmTile.root.view;
-                    const source = view.state.doc.line(line);
-                    const from = source.from + source.text.indexOf('test');
-                    view.dispatch({ selection: { anchor: from, head: from + 7 }, scrollIntoView: true });
-                    await new Promise(resolve => setTimeout(resolve, 50));
-                    const selection = document.querySelector('.cm-selectionBackground');
-                    const bounds = selection?.getBoundingClientRect();
-                    const active = document.querySelector('.cm-activeLine');
-                    if (!bounds?.width || !active?.textContent.includes('test')) throw Error('selection or active line missing');
-                    const probe = document.querySelector('#selection-color-probe') ?? document.createElement('div');
-                    probe.id = 'selection-color-probe';
-                    probe.style.cssText = 'position:fixed;left:12px;bottom:48px;width:12px;height:12px;z-index:100;pointer-events:none';
-                    probe.style.backgroundColor = getComputedStyle(selection).backgroundColor;
-                    if (!probe.parentNode) document.body.append(probe);
-                    const reference = probe.getBoundingClientRect();
-                    const center = bounds.top + bounds.height / 2;
-                    const width = view.defaultCharacterWidth;
-                    return [[bounds.right - width * 2.5, center], [bounds.right + width * 1.5, center],
-                            [reference.left + reference.width / 2, reference.top + reference.height / 2]];
-                    """#, arguments: ["scheme": scheme, "line": line], contentWorld: .page)
-                guard let points = result as? [[CGFloat]], points.count == 3, points.allSatisfy({ $0.count == 2 }) else {
-                    throw Failure.check("invalid selection sample")
-                }
-                let snapshot: NSImage = try await withCheckedThrowingContinuation { continuation in
-                    app.web.takeSnapshot(with: nil) { image, error in
-                        if let image { continuation.resume(returning: image) }
-                        else { continuation.resume(throwing: error ?? Failure.check("missing editor snapshot")) }
-                    }
-                }
-                guard let tiff = snapshot.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff) else {
-                    throw Failure.check("invalid editor snapshot")
-                }
-                let size = app.web.bounds.size
-                let samples = points.compactMap { point in
-                    let x = Int(point[0] * CGFloat(bitmap.pixelsWide) / size.width)
-                    let y = Int(point[1] * CGFloat(bitmap.pixelsHigh) / size.height)
-                    return bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
-                }
-                func matches(_ first: NSColor, _ second: NSColor) -> Bool {
-                    abs(first.redComponent - second.redComponent) < 0.02
-                        && abs(first.greenComponent - second.greenComponent) < 0.02
-                        && abs(first.blueComponent - second.blueComponent) < 0.02
-                }
-                try check(samples.count == 3 && matches(samples[0], samples[2]) && !matches(samples[1], samples[2]),
-                          "\(scheme) \(label): the selected pixels should use the selection color and the adjacent pixels should show the active line (\(samples))")
+            """#, arguments: ["theme": theme], contentWorld: .page)
+        for (line, label) in [(1, "body"), (2, "comment"), (4, "code")] {
+            let result = try await app.web.callAsyncJavaScript(#"""
+                const view = document.querySelector('.cm-content').cmTile.root.view;
+                const source = view.state.doc.line(line);
+                const from = source.from + source.text.indexOf('test');
+                view.dispatch({ selection: { anchor: from, head: from + 7 }, scrollIntoView: true });
+                await new Promise(resolve => setTimeout(resolve, 50));
+                const selection = document.querySelector('.cm-selectionBackground');
+                const bounds = selection?.getBoundingClientRect();
+                const active = document.querySelector('.cm-activeLine');
+                if (!bounds?.width || !active?.textContent.includes('test')) throw Error('selection or active line missing');
+                const probe = document.querySelector('#selection-color-probe') ?? document.createElement('div');
+                probe.id = 'selection-color-probe';
+                probe.style.cssText = 'position:fixed;left:12px;bottom:48px;width:12px;height:12px;z-index:100;pointer-events:none';
+                probe.style.backgroundColor = getComputedStyle(selection).backgroundColor;
+                if (!probe.parentNode) document.body.append(probe);
+                const reference = probe.getBoundingClientRect();
+                const center = bounds.top + bounds.height / 2;
+                const width = view.defaultCharacterWidth;
+                return [[bounds.right - width * 2.5, center], [bounds.right + width * 1.5, center],
+                        [reference.left + reference.width / 2, reference.top + reference.height / 2]];
+                """#, arguments: ["line": line], contentWorld: .page)
+            guard let points = result as? [[CGFloat]], points.count == 3, points.allSatisfy({ $0.count == 2 }) else {
+                throw Failure.check("invalid selection sample")
             }
+            let snapshot: NSImage = try await withCheckedThrowingContinuation { continuation in
+                app.web.takeSnapshot(with: nil) { image, error in
+                    if let image { continuation.resume(returning: image) }
+                    else { continuation.resume(throwing: error ?? Failure.check("missing editor snapshot")) }
+                }
+            }
+            guard let tiff = snapshot.tiffRepresentation, let bitmap = NSBitmapImageRep(data: tiff) else {
+                throw Failure.check("invalid editor snapshot")
+            }
+            let size = app.web.bounds.size
+            let samples = points.compactMap { point in
+                let x = Int(point[0] * CGFloat(bitmap.pixelsWide) / size.width)
+                let y = Int(point[1] * CGFloat(bitmap.pixelsHigh) / size.height)
+                return bitmap.colorAt(x: x, y: y)?.usingColorSpace(.sRGB)
+            }
+            func matches(_ first: NSColor, _ second: NSColor) -> Bool {
+                abs(first.redComponent - second.redComponent) < 0.02
+                    && abs(first.greenComponent - second.greenComponent) < 0.02
+                    && abs(first.blueComponent - second.blueComponent) < 0.02
+            }
+            try check(samples.count == 3 && matches(samples[0], samples[2]) && !matches(samples[1], samples[2]),
+                      "\(label): the selected pixels should use the selection color and the adjacent pixels should show the active line (\(samples))")
         }
         _ = try await app.web.callAsyncJavaScript("document.querySelector('#selection-color-probe')?.remove();", contentWorld: .page)
-        print("PASS selection is visible over active body, comment and code lines in light and dark appearances")
+        print("PASS selection is visible over active body, comment and code lines in \(theme)")
     }
 
     private static func testMarkdownFormatting(_ app: AppDelegate) async throws {
@@ -817,10 +821,8 @@ enum NativeAttachmentTest {
     }
 
     private static func testPreviewZoom(_ preview: ImagePreviewPanel) throws {
-        try check(preview.contentView?.subviews.contains {
-            guard let backdrop = $0 as? NSVisualEffectView else { return false }
-            return backdrop.blendingMode == .behindWindow && backdrop.alphaValue < 1
-        } == true, "preview has a translucent backdrop")
+        try check(preview.isOpaque && preview.backgroundColor == EditorColorTheme.current.paper,
+                  "image preview uses the opaque note background")
         guard let screen = preview.screen ?? NSScreen.main else { throw Failure.check("preview screen unavailable") }
         let image = NSImage(size: NSSize(width: 960, height: 1440), flipped: false) { rect in
             NSColor.white.setFill()
@@ -834,9 +836,9 @@ enum NativeAttachmentTest {
             throw Failure.check("preview controls need a dedicated background")
         }
         let buttons = controls.arrangedSubviews.compactMap { $0 as? NSButton }
-        try check(toolbar.fillColor.alphaComponent == 1 && toolbar.fillColor.whiteComponent < 0.2 &&
-                  buttons.count == 4 && buttons.allSatisfy { $0.contentTintColor == .white && !$0.frame.isEmpty },
-                  "all preview buttons are bright and visible on an opaque dark surface")
+        try check(toolbar.fillColor == .controlBackgroundColor &&
+                  buttons.count == 4 && buttons.allSatisfy { $0.contentTintColor == .labelColor && !$0.frame.isEmpty },
+                  "all preview buttons are visible on the light toolbar")
         try check(tall.contentView?.bounds.contains(canvas.frame) == true &&
                   !fitted.isEmpty && canvas.bounds.insetBy(dx: -0.5, dy: -0.5).contains(fitted) &&
                   abs(fitted.width / fitted.height - 2.0 / 3.0) < 0.001, "portrait preview's full extent fits at its original aspect ratio")

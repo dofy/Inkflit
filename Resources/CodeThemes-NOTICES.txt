@@ -1,25 +1,43 @@
-Code theme colors are adapted from the following MIT-licensed projects.
+Inkflit adapts editor and syntax colors from the following VS Code themes. Text colors that would be difficult to read on Inkflit surfaces are adjusted for contrast.
 
-GitHub Light Default and GitHub Dark Default
+GitHub Light Default — GitHub.github-vscode-theme 6.5.0
 https://github.com/primer/github-vscode-theme
+Source: ./themes/light-default.json
 Copyright (c) 2020 Primer
 
-Primer Primitives
+Ayu Light — teabyii.ayu 1.6.0
+https://github.com/ayu-theme/vscode-ayu
+Source: ./ayu-light.json
+Copyright (c) 2016 Ike Kurghinyan
+
+Catppuccin Latte — Catppuccin.catppuccin-vsc 3.19.0
+https://github.com/catppuccin/vscode
+Source: ./themes/latte.json
+Copyright (c) 2021 Catppuccin
+
+GitHub Dark Default — GitHub.github-vscode-theme 6.5.0
+https://github.com/primer/github-vscode-theme
+Source: ./themes/dark-default.json
+Copyright (c) 2020 Primer
+
+One Dark Pro — zhuangtongfa.material-theme 3.20.7
+https://github.com/Binaryify/OneDark-Pro
+Source: ./themes/OneDark-Pro.json
+Copyright (c) 2013-2022 Binaryify
+
+Dracula — dracula-theme.theme-dracula 2.25.1
+https://github.com/dracula/visual-studio-code
+Source: ./theme/dracula.json
+Copyright (c) 2016 Dracula Theme
+
+Night Owl — sdras.night-owl 2.1.1
+https://github.com/sdras/night-owl-vscode-theme
+Source: ./themes/Night Owl-color-theme.json
+Copyright (c) 2018 Sarah Drasner
+
+Primer Primitives (used by GitHub Theme)
 https://github.com/primer/primitives
 Copyright (c) 2018 GitHub Inc.
-
-Solarized
-https://github.com/altercation/solarized
-Copyright (c) 2011 Ethan Schoonover
-
-Visual Studio Code's Solarized Light and Solarized Dark
-https://github.com/microsoft/vscode/tree/main/extensions
-Copyright (c) 2015 - present Microsoft Corporation
-
-Atom One Light and One Dark
-https://github.com/atom/one-light-syntax
-https://github.com/atom/one-dark-syntax
-Copyright (c) 2016 GitHub Inc.
 
 MIT License
 

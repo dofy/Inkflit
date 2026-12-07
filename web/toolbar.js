@@ -7,7 +7,7 @@ import { commandShortcutLabel } from './commands.js';
 function reportToolbarRegions() {
   const handler = nativeHandler();
   if (!handler) return;
-  const rects = Array.from(document.querySelectorAll('header button'), button => {
+  const rects = Array.from(document.querySelectorAll('header button:not([hidden])'), button => {
     const r = button.getBoundingClientRect();
     return { x: r.x, y: r.y, width: r.width, height: r.height };
   });

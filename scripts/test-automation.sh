@@ -141,18 +141,18 @@ PY
 python3 - "$test_app/Contents/MacOS/Inkflit" "$test_dir" <<'PY2'
 import os,sys,json,base64,pathlib,subprocess
 binary,root=sys.argv[1:];root=pathlib.Path(root)
-for appearance,language in [('light','en'),('dark','zh-Hant')]:
- store=root/('ui-'+appearance)
+for theme,language in [('github-light','en'),('github-dark','zh-Hant')]:
+ store=root/('ui-'+theme)
  for name in ('notes','backups','trash'): (store/name).mkdir(parents=True,exist_ok=True)
  notes=[{'id':'first','content':'Alpha 中文','updated':'1'},{'id':'second','content':'Beta note','updated':'2'}]
  for note in notes:
   filename=base64.urlsafe_b64encode(note['id'].encode()).decode().rstrip('=')+'.md'
   (store/'notes'/filename).write_text(note['content'])
  (store/'index.json').write_text(json.dumps({'version':1,'notes':[{'id':n['id'],'updated':n['updated']} for n in notes],'selected':'first'}))
- env=os.environ.copy();env.update(INKFLIT_ISOLATED_TEST='1',INKFLIT_AUTOMATION_TEST='1',INKFLIT_AUTOMATION_UI_TEST='1',INKFLIT_TEST_APPEARANCE=appearance,INKFLIT_TEST_UI_LANGUAGE=language,INKFLIT_SEARCH_CAPTURE=str(root/('search-'+appearance+'.png')),INKFLIT_FILE_STORAGE_TEST='1',INKFLIT_DATA_PATH=str(store/'index.json'),INKFLIT_SOCKET_PATH=str(root/('ui-'+appearance+'.sock')))
- try: result=subprocess.run([binary],env=env,timeout=20)
+ env=os.environ.copy();env.update(INKFLIT_ISOLATED_TEST='1',INKFLIT_AUTOMATION_TEST='1',INKFLIT_AUTOMATION_UI_TEST='1',INKFLIT_TEST_UI_LANGUAGE=language,INKFLIT_SEARCH_CAPTURE=str(root/('search-'+theme+'.png')),INKFLIT_FILE_STORAGE_TEST='1',INKFLIT_DATA_PATH=str(store/'index.json'),INKFLIT_SOCKET_PATH=str(root/('ui-'+theme+'.sock')))
+ try: result=subprocess.run([binary,'-editorColorTheme',theme],env=env,timeout=20)
  except subprocess.TimeoutExpired: sys.exit('FAIL: native search and scheme test timed out')
  if result.returncode:sys.exit(result.returncode)
- print('PASS native search and scheme:',appearance,language)
+ print('PASS native search and scheme:',theme,language)
 print('Search snapshots:',root)
 PY2

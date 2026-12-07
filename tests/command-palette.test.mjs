@@ -92,18 +92,12 @@ test('Markdown and code-language shortcuts each have one binding across command 
   assert.ok(phases.every(phase => !commandShortcut({ key: 'l', code: 'KeyL', metaKey: true }, phase)));
 });
 
-test('the interface color command can find multicolor themes by name', () => {
-  const originalLanguage = lang();
-  try {
-    setLanguage('zh-Hans');
-    const options = availableCommands().find(command => command.id === 'ui-theme').children();
-    for (const query of ['pepsi', '百事可乐', 'christmas', '朱漆红', '午夜黑金', '孔雀蓝金']) {
-      assert.equal(filterCommands(options, query).length, 1, query);
-    }
-    assert.equal(filterCommands(options, '莓红冰蓝').length, 0);
-  } finally {
-    setLanguage(originalLanguage);
-  }
+test('the command palette offers seven named color themes and keeps background effects retired', () => {
+  const theme = availableCommands().find(command => command.id === 'editor-theme');
+  const names = theme.children().map(option => option.label);
+  assert.deepEqual(names, ['GitHub Light Default','Ayu Light','Catppuccin Latte','GitHub Dark Default','One Dark Pro','Dracula','Night Owl']);
+  const retired = new Set(['ui-theme','code-theme','color-scheme','note-paper','texture-strength','opacity','blur']);
+  assert.ok(availableCommands().every(command => !retired.has(command.id)));
 });
 
 test('contextual editor commands appear only where they can run', async () => {

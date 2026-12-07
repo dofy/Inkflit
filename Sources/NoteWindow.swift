@@ -114,24 +114,36 @@ enum WindowPlacement {
     }
 }
 
-/// Background blur by radius, from the window server: it blurs whatever is
-/// behind the window, the way Terminal and iTerm2 do. NSVisualEffectView has
-/// no radius, and fading it only mixes blurred and sharp content, so text
-/// behind the note stayed readable. The SPI is looked up at run time; when it
-/// is missing the effect view is used instead.
-enum WindowBlur {
-    private typealias MainConnection = @convention(c) () -> Int32
-    private typealias SetRadius = @convention(c) (Int32, UInt32, UInt32) -> Int32
-    private static let functions: (MainConnection, SetRadius)? = {
-        guard let handle = dlopen(nil, RTLD_NOW),
-              let main = dlsym(handle, "CGSMainConnectionID"), let set = dlsym(handle, "CGSSetWindowBackgroundBlurRadius") else { return nil }
-        return (unsafeBitCast(main, to: MainConnection.self), unsafeBitCast(set, to: SetRadius.self))
+struct EditorColorTheme: Decodable {
+    let id: String
+    let name: String
+    let appearance: String
+    let ui: [String: String]
+
+    static let all: [EditorColorTheme] = {
+        guard let url = Bundle.main.url(forResource: "EditorThemes", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let themes = try? JSONDecoder().decode([EditorColorTheme].self, from: data),
+              !themes.isEmpty else {
+            return [EditorColorTheme(id: "github-light", name: "GitHub Light Default", appearance: "light",
+                                     ui: ["paper": "#ffffff", "accent": "#0969da"])]
+        }
+        return themes
     }()
-    static var isAvailable: Bool { functions != nil }
-    /// 0–100 % in Settings maps to a 0–40 point radius.
-    static func radius(forPercent percent: Int) -> Int { Int((Double(max(0, min(100, percent))) * 0.4).rounded()) }
-    static func set(_ window: NSWindow, radius: Int) {
-        guard let (main, set) = functions, window.windowNumber > 0 else { return }
-        _ = set(main(), UInt32(window.windowNumber), UInt32(radius))
+
+    static var current: EditorColorTheme {
+        let id = UserDefaults.standard.string(forKey: "editorColorTheme")
+        return all.first { $0.id == id } ?? all[0]
     }
+
+    var nativeAppearance: NSAppearance? { NSAppearance(named: appearance == "dark" ? .darkAqua : .aqua) }
+
+    func color(_ key: String, fallback: NSColor) -> NSColor {
+        guard let hex = ui[key], hex.count == 7, let rgb = UInt32(hex.dropFirst(), radix: 16) else { return fallback }
+        return NSColor(srgbRed: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                       blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+
+    var paper: NSColor { color("paper", fallback: .textBackgroundColor) }
+    var accent: NSColor { color("accent", fallback: .controlAccentColor) }
 }

@@ -389,71 +389,11 @@
     "zh-Hant": "在游標所在的程式碼區塊內顯示距目前行的行數",
     "ja": "カーソルがあるブロック内で、現在行からの行数を表示します"
   },
-  "settings.codeColors": {
-    "en": "Code colors",
-    "zh-Hans": "代码配色",
-    "zh-Hant": "程式碼配色",
-    "ja": "コードの配色"
-  },
-  "settings.codeColorsHint": {
-    "en": "Applies immediately and follows Inkflit’s light or dark appearance.",
-    "zh-Hans": "选择后立即应用，浅色和深色随 Inkflit 的显示模式切换。",
-    "zh-Hant": "選擇後立即套用，淺色與深色跟隨 Inkflit 的顯示模式。",
-    "ja": "すぐに適用され、ライトとダークは Inkflit の外観に従います。"
-  },
-  "settings.codeColorsDetail": {
-    "en": "Choose syntax highlighting",
-    "zh-Hans": "选择语法高亮颜色",
-    "zh-Hant": "選擇語法突顯顏色",
-    "ja": "構文ハイライトの配色"
-  },
   "settings.codeColorPreview": {
     "en": "Code color preview",
     "zh-Hans": "代码配色预览",
     "zh-Hant": "程式碼配色預覽",
     "ja": "コード配色のプレビュー"
-  },
-  "settings.colorScheme": {
-    "en": "Appearance",
-    "zh-Hans": "显示模式",
-    "zh-Hant": "顯示模式",
-    "ja": "外観モード"
-  },
-  "settings.colorSchemeDetail": {
-    "en": "Light or dark mode",
-    "zh-Hans": "选择浅色或深色外观",
-    "zh-Hant": "選擇淺色或深色外觀",
-    "ja": "ライトまたはダークを選択"
-  },
-  "settings.appearanceSystem": {
-    "en": "Follow System",
-    "zh-Hans": "跟随系统",
-    "zh-Hant": "跟隨系統",
-    "ja": "システムに従う"
-  },
-  "settings.appearanceLight": {
-    "en": "Light",
-    "zh-Hans": "浅色",
-    "zh-Hant": "淺色",
-    "ja": "ライト"
-  },
-  "settings.appearanceDark": {
-    "en": "Dark",
-    "zh-Hans": "深色",
-    "zh-Hant": "深色",
-    "ja": "ダーク"
-  },
-  "settings.accentColor": {
-    "en": "Accent color",
-    "zh-Hans": "界面主色",
-    "zh-Hant": "介面主色",
-    "ja": "アクセントカラー"
-  },
-  "settings.accentColorDetail": {
-    "en": "Choose the note window accent",
-    "zh-Hans": "设置笔记窗口的主色调",
-    "zh-Hant": "設定筆記視窗的主色調",
-    "ja": "ノートウインドウの色を選択"
   },
   "settings.editorTypography": {
     "en": "Editor font",
@@ -533,60 +473,6 @@
     "zh-Hant": "全域快捷鍵已恢復為 %s",
     "ja": "グローバルショートカットを %s に戻しました"
   },
-  "settings.notePaper": {
-    "en": "Background texture",
-    "zh-Hans": "背景材质",
-    "zh-Hant": "背景材質",
-    "ja": "背景の質感"
-  },
-  "settings.notePaperDetail": {
-    "en": "Choose a surface for the note",
-    "zh-Hans": "选择笔记正文的背景",
-    "zh-Hant": "選擇筆記正文的背景",
-    "ja": "ノート本文の背景を選びます"
-  },
-  "settings.paperPlain": {
-    "en": "Plain",
-    "zh-Hans": "空白",
-    "zh-Hant": "空白",
-    "ja": "無地"
-  },
-  "settings.paperXuan": {
-    "en": "Xuan paper",
-    "zh-Hans": "宣纸",
-    "zh-Hant": "宣紙",
-    "ja": "宣紙"
-  },
-  "settings.paperFelt": {
-    "en": "Wool felt",
-    "zh-Hans": "羊毛毡",
-    "zh-Hant": "羊毛氈",
-    "ja": "ウールフェルト"
-  },
-  "settings.paperSandstone": {
-    "en": "Fine sandstone",
-    "zh-Hans": "细砂石",
-    "zh-Hant": "細砂石",
-    "ja": "細粒の砂岩"
-  },
-  "settings.paperLinen": {
-    "en": "Coarse linen",
-    "zh-Hans": "粗亚麻",
-    "zh-Hant": "粗亞麻",
-    "ja": "粗織りリネン"
-  },
-  "settings.textureStrength": {
-    "en": "Texture strength",
-    "zh-Hans": "纹理强度",
-    "zh-Hant": "紋理強度",
-    "ja": "質感の強さ"
-  },
-  "settings.textureStrengthDetail": {
-    "en": "Adjust how visible the texture is",
-    "zh-Hans": "调节背景纹理的显眼程度",
-    "zh-Hant": "調整背景紋理的明顯程度",
-    "ja": "背景の質感の目立ち方を調整します"
-  },
   "settings.editorFontDefault": {
     "en": "Default (monospaced)",
     "zh-Hans": "默认（等宽）",
@@ -617,36 +503,6 @@
     "zh-Hant": "重設視窗大小",
     "ja": "ウインドウのサイズをリセット"
   },
-  "settings.windowOpacity": {
-    "en": "Window opacity",
-    "zh-Hans": "窗口不透明度",
-    "zh-Hant": "視窗不透明度",
-    "ja": "ウインドウの不透明度"
-  },
-  "settings.windowOpacityDetail": {
-    "en": "Adjust the note background",
-    "zh-Hans": "调整笔记背景的透明程度",
-    "zh-Hant": "調整筆記背景的透明程度",
-    "ja": "ノートの背景の透明度"
-  },
-  "settings.backgroundBlur": {
-    "en": "Background blur",
-    "zh-Hans": "背景模糊",
-    "zh-Hant": "背景模糊",
-    "ja": "背景のぼかし"
-  },
-  "settings.backgroundBlurDetail": {
-    "en": "Soften content behind the window",
-    "zh-Hans": "柔化窗口后方内容",
-    "zh-Hant": "柔化視窗後方內容",
-    "ja": "ウインドウ背後をぼかす"
-  },
-  "settings.backgroundBlurHint": {
-    "en": "Lower opacity to see the blur.",
-    "zh-Hans": "降低不透明度后可看到模糊效果。",
-    "zh-Hant": "降低不透明度後可看到模糊效果。",
-    "ja": "不透明度を下げるとぼかしが見えます。"
-  },
   "settings.general": {
     "en": "General",
     "zh-Hans": "通用",
@@ -676,18 +532,6 @@
     "zh-Hans": "语言与快捷键",
     "zh-Hant": "語言與快捷鍵",
     "ja": "言語とショートカット"
-  },
-  "settings.groupStyle": {
-    "en": "Theme and typography",
-    "zh-Hans": "主题与字体",
-    "zh-Hant": "主題與字體",
-    "ja": "テーマとフォント"
-  },
-  "settings.groupWindow": {
-    "en": "Note window",
-    "zh-Hans": "笔记窗口",
-    "zh-Hant": "筆記視窗",
-    "ja": "ノートウインドウ"
   },
   "settings.groupCodeEditing": {
     "en": "Code editing",
@@ -766,54 +610,6 @@
     "zh-Hans": "Inkflit 使用帮助",
     "zh-Hant": "Inkflit 使用說明",
     "ja": "Inkflit ヘルプ"
-  },
-  "settings.themeWarmOrange": {
-    "en": "Warm orange",
-    "zh-Hans": "暖橙",
-    "zh-Hant": "暖橙",
-    "ja": "ウォームオレンジ"
-  },
-  "settings.themeOceanBlue": {
-    "en": "Ocean blue",
-    "zh-Hans": "海蓝",
-    "zh-Hant": "海藍",
-    "ja": "オーシャンブルー"
-  },
-  "settings.themeCola": {
-    "en": "Cola Red & Blue",
-    "zh-Hans": "可乐红蓝",
-    "zh-Hant": "可樂紅藍",
-    "ja": "コーラの赤と青"
-  },
-  "settings.themeChristmas": {
-    "en": "Christmas",
-    "zh-Hans": "圣诞松绿",
-    "zh-Hant": "聖誕松綠",
-    "ja": "クリスマス"
-  },
-  "settings.themeLacquerRed": {
-    "en": "Lacquer Red",
-    "zh-Hans": "朱漆红",
-    "zh-Hant": "朱漆紅",
-    "ja": "漆の朱"
-  },
-  "settings.themeMidnightGold": {
-    "en": "Midnight Gold",
-    "zh-Hans": "午夜黑金",
-    "zh-Hant": "午夜黑金",
-    "ja": "ミッドナイトゴールド"
-  },
-  "settings.themePeacockGold": {
-    "en": "Peacock & Gold",
-    "zh-Hans": "孔雀蓝金",
-    "zh-Hant": "孔雀藍金",
-    "ja": "ピーコックブルーと金"
-  },
-  "settings.themeSage": {
-    "en": "Sage",
-    "zh-Hans": "鼠尾草",
-    "zh-Hant": "鼠尾草",
-    "ja": "セージ"
   },
   "settings.languageSystem": {
     "en": "System",
@@ -1282,12 +1078,6 @@
     "zh-Hans": "仅在 Vim Normal 模式下生效",
     "zh-Hant": "僅在 Vim 一般模式下生效",
     "ja": "Vim のノーマルモードのみ"
-  },
-  "settings.windowOpacityHint": {
-    "en": "100% is opaque; hold Option to adjust sliders in 5% steps.",
-    "zh-Hans": "100% 为不透明；按住 Option 以 5% 为步长调整滑块。",
-    "zh-Hant": "100% 為不透明；按住 Option 以 5% 為間距調整滑桿。",
-    "ja": "100% は不透明です。Option を押すとスライダーが 5% 刻みになります。"
   },
   "note.previous": {
     "en": "Previous note",
@@ -2386,5 +2176,29 @@
     "zh-Hans": "保存已解密的附件副本",
     "zh-Hant": "儲存已解密的附件副本",
     "ja": "復号した添付ファイルのコピーを保存"
+  },
+  "settings.editorTheme": {
+    "en": "Color theme",
+    "zh-Hans": "配色主题",
+    "zh-Hant": "配色主題",
+    "ja": "カラーテーマ"
+  },
+  "settings.lightThemes": {
+    "en": "Light",
+    "zh-Hans": "浅色",
+    "zh-Hant": "淺色",
+    "ja": "ライト"
+  },
+  "settings.darkThemes": {
+    "en": "Dark",
+    "zh-Hans": "深色",
+    "zh-Hant": "深色",
+    "ja": "ダーク"
+  },
+  "settings.editorThemeDetail": {
+    "en": "Applies to the note, controls and syntax highlighting.",
+    "zh-Hans": "同时更换便签、工具栏和代码高亮的颜色。",
+    "zh-Hant": "同時變更便箋、工具列和程式碼醒目提示的顏色。",
+    "ja": "ノート、ツールバー、構文ハイライトの配色を変更します。"
   }
 }

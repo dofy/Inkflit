@@ -9,26 +9,219 @@
   :root {
     --mono: "SF Mono", ui-monospace, Menlo, "PingFang SC", monospace;
     --reading: -apple-system, BlinkMacSystemFont, "PingFang SC", "PingFang TC", "Hiragino Sans", sans-serif;
-    color-scheme: light;
+    color-scheme: only light;
     accent-color: var(--ui-accent);
   }
-  :root[data-color-scheme="dark"] { color-scheme: dark; }
-  :root { --ui-ink: #302921; --ui-muted: #89796e; --ui-accent: #b95c1d; --ui-bar: #fff0e2; --ui-paper: #fffdfa; --ui-border: #f0dbc9; --ui-hover: #f9ddc6; --ui-button: #8c5b39; --ui-active: #fff5ec; --ui-cursor: #ad4f12; --ui-checked: #d87932; --ui-selection: #f8d7bc; }
-  :root[data-ui-theme="blue"] { --ui-ink: #263341; --ui-muted: #718493; --ui-accent: #2868a2; --ui-bar: #eaf3fc; --ui-paper: #fbfdff; --ui-border: #d4e3f2; --ui-hover: #d4e8f9; --ui-button: #496c88; --ui-active: #f0f7ff; --ui-cursor: #2868a2; --ui-checked: #397fb8; --ui-selection: #cce3f6; }
-  :root[data-ui-theme="green"] { --ui-ink: #29362e; --ui-muted: #728478; --ui-accent: #387452; --ui-bar: #eaf4ec; --ui-paper: #fcfefb; --ui-border: #d7e8da; --ui-hover: #d4ead8; --ui-button: #4e745a; --ui-active: #f0f8f1; --ui-cursor: #387452; --ui-checked: #4c8a60; --ui-selection: #cfe8d4; }
-  :root[data-ui-theme="cola"] { --ui-ink: #182a45; --ui-muted: #4e607a; --ui-accent: #aa2440; --ui-bar: #e6eefb; --ui-paper: #f7faff; --ui-border: #c9d9ef; --ui-hover: #d5e4fb; --ui-button: #164c89; --ui-active: #eaf1fd; --ui-cursor: #164c89; --ui-checked: #aa2440; --ui-selection: #caddfc; --ui-chrome: #112f61; --ui-chrome-ink: #f7fbff; --ui-chrome-muted: #e2edff; --ui-chrome-accent: #ffe0e4; --ui-chrome-hover: #28518d; --ui-chrome-border: #d34659; --ui-chrome-error: #ffe0e5; }
-  :root[data-ui-theme="christmas"] { --ui-ink: #28382f; --ui-muted: #5d5546; --ui-accent: #9b263d; --ui-bar: #f4e9d5; --ui-paper: #fffaf0; --ui-border: #e5d5b9; --ui-hover: #efdec1; --ui-button: #255345; --ui-active: #f9ecda; --ui-cursor: #9b263d; --ui-checked: #9b263d; --ui-selection: #d9e9dd; --ui-chrome: #14362b; --ui-chrome-ink: #fff7e5; --ui-chrome-muted: #f4ebd9; --ui-chrome-accent: #ffe2a7; --ui-chrome-hover: #2d5849; --ui-chrome-border: #ad783b; --ui-chrome-error: #ffe0e2; }
-  :root[data-ui-theme="lacquer-red"] { --ui-ink: #2d2225; --ui-muted: #65524e; --ui-accent: #9f2036; --ui-bar: #f2e3d7; --ui-paper: #fbf2e4; --ui-border: #e5cabb; --ui-hover: #ebd7ca; --ui-button: #4b3037; --ui-active: #f4e4d5; --ui-cursor: #9e2037; --ui-checked: #9f2036; --ui-selection: #efd1ca; --ui-chrome: #7b192c; --ui-chrome-ink: #fffbf4; --ui-chrome-muted: #fff3e5; --ui-chrome-accent: #fff0d2; --ui-chrome-hover: #641527; --ui-chrome-border: #d3aa65; --ui-chrome-error: #fff0ef; }
-  :root[data-ui-theme="midnight-gold"] { --ui-ink: #292520; --ui-muted: #625646; --ui-accent: #795012; --ui-bar: #f2e5ca; --ui-paper: #faf5e8; --ui-border: #e3d2b2; --ui-hover: #eddbb8; --ui-button: #56432b; --ui-active: #f4e9d2; --ui-cursor: #785015; --ui-checked: #795012; --ui-selection: #ead5aa; --ui-chrome: #d5ad59; --ui-chrome-ink: #1b160d; --ui-chrome-muted: #211b12; --ui-chrome-accent: #21180e; --ui-chrome-hover: #f2cd7c; --ui-chrome-border: #514330; --ui-chrome-error: #2b0d16; }
-  :root[data-ui-theme="peacock-gold"] { --ui-ink: #20373e; --ui-muted: #4f6366; --ui-accent: #125d68; --ui-bar: #deeeeb; --ui-paper: #fcf7eb; --ui-border: #c9ddda; --ui-hover: #d0e8e3; --ui-button: #0c5765; --ui-active: #f1ebdc; --ui-cursor: #11616e; --ui-checked: #125d68; --ui-selection: #c7e7e6; --ui-chrome: #e2ad51; --ui-chrome-ink: #071c22; --ui-chrome-muted: #0e1c1c; --ui-chrome-accent: #021d23; --ui-chrome-hover: #f5cd7e; --ui-chrome-border: #116879; --ui-chrome-error: #230d16; }
-  :root[data-color-scheme="dark"] { --ui-ink: #f3e9df; --ui-muted: #b9a89a; --ui-accent: #ffac70; --ui-bar: #30251e; --ui-paper: #211c19; --ui-border: #594536; --ui-hover: #543b2b; --ui-button: #e6b794; --ui-active: #392a21; --ui-cursor: #ffad6d; --ui-checked: #d87932; --ui-selection: #76503a; }
-  :root[data-ui-theme="blue"][data-color-scheme="dark"] { --ui-ink: #e4edf6; --ui-muted: #9eafbf; --ui-accent: #8dc9ff; --ui-bar: #202d39; --ui-paper: #19232d; --ui-border: #385063; --ui-hover: #334d62; --ui-button: #a8cbe6; --ui-active: #243747; --ui-cursor: #8dc9ff; --ui-checked: #397fb8; --ui-selection: #375a76; }
-  :root[data-ui-theme="green"][data-color-scheme="dark"] { --ui-ink: #e7efe7; --ui-muted: #a4b7a8; --ui-accent: #9ad8ac; --ui-bar: #233128; --ui-paper: #1b261f; --ui-border: #3d5847; --ui-hover: #355442; --ui-button: #b0d6b8; --ui-active: #293c30; --ui-cursor: #9ad8ac; --ui-checked: #4c8a60; --ui-selection: #3c6148; }
-  :root[data-ui-theme="cola"][data-color-scheme="dark"] { --ui-ink: #eaf1fe; --ui-muted: #afc0dc; --ui-accent: #ffa2ae; --ui-bar: #222e48; --ui-paper: #151d2f; --ui-border: #37496b; --ui-hover: #303e5b; --ui-button: #a5c8ff; --ui-active: #222d45; --ui-cursor: #accaff; --ui-checked: #ffa2ae; --ui-selection: #354973; --ui-chrome: #122748; --ui-chrome-ink: #f5f9ff; --ui-chrome-muted: #d9e7ff; --ui-chrome-accent: #ffd7de; --ui-chrome-hover: #2c4a79; --ui-chrome-border: #df5a6d; --ui-chrome-error: #ffdfe7; }
-  :root[data-ui-theme="christmas"][data-color-scheme="dark"] { --ui-ink: #f4eee0; --ui-muted: #c6bca7; --ui-accent: #ffa7b5; --ui-bar: #2c382e; --ui-paper: #192520; --ui-border: #435345; --ui-hover: #3a493d; --ui-button: #b2dcc6; --ui-active: #31362a; --ui-cursor: #fedb9c; --ui-checked: #ffa7b5; --ui-selection: #405746; --ui-chrome: #122f26; --ui-chrome-ink: #fff6e4; --ui-chrome-muted: #f1e4cb; --ui-chrome-accent: #ffe2a7; --ui-chrome-hover: #2c5142; --ui-chrome-border: #b4874c; --ui-chrome-error: #ffdee5; }
-  :root[data-ui-theme="lacquer-red"][data-color-scheme="dark"] { --ui-ink: #f8ede8; --ui-muted: #d0bab6; --ui-accent: #ff9da8; --ui-bar: #392a30; --ui-paper: #251d24; --ui-border: #533840; --ui-hover: #4e343c; --ui-button: #e9c9a3; --ui-active: #3c2b30; --ui-cursor: #ffacb4; --ui-checked: #ff9da8; --ui-selection: #633b48; --ui-chrome: #681829; --ui-chrome-ink: #fff7ec; --ui-chrome-muted: #f6e4db; --ui-chrome-accent: #ffdfaa; --ui-chrome-hover: #8a3545; --ui-chrome-border: #b78d58; --ui-chrome-error: #ffe3e6; }
-  :root[data-ui-theme="midnight-gold"][data-color-scheme="dark"] { --ui-ink: #f7eee1; --ui-muted: #c9bcaa; --ui-accent: #ecc171; --ui-bar: #322e2a; --ui-paper: #202127; --ui-border: #514739; --ui-hover: #453b2f; --ui-button: #dec18f; --ui-active: #373229; --ui-cursor: #f3ca7a; --ui-checked: #ecc171; --ui-selection: #5c4b31; --ui-chrome: #d0aa59; --ui-chrome-ink: #171510; --ui-chrome-muted: #19160f; --ui-chrome-accent: #1c1711; --ui-chrome-hover: #ebc272; --ui-chrome-border: #6c5230; --ui-chrome-error: #291018; }
-  :root[data-ui-theme="peacock-gold"][data-color-scheme="dark"] { --ui-ink: #f0f5eb; --ui-muted: #b2cbcb; --ui-accent: #8cdcdb; --ui-bar: #244043; --ui-paper: #172e33; --ui-border: #35555c; --ui-hover: #345357; --ui-button: #a9e6e3; --ui-active: #243c3f; --ui-cursor: #9ae5e0; --ui-checked: #8cdcdb; --ui-selection: #38575a; --ui-chrome: #d6a850; --ui-chrome-ink: #07171c; --ui-chrome-muted: #0f171a; --ui-chrome-accent: #021b22; --ui-chrome-hover: #eec879; --ui-chrome-border: #267282; --ui-chrome-error: #240d16; }
+:root {
+  color-scheme: only light;
+  --ui-ink: #1f2328;
+  --ui-muted: #626a72;
+  --ui-accent: #0965d1;
+  --ui-bar: #f5f6f6;
+  --ui-paper: #ffffff;
+  --ui-border: #d9dada;
+  --ui-hover: #dfecfa;
+  --ui-button: #0965d1;
+  --ui-active: #eef4fc;
+  --ui-cursor: #0969da;
+  --ui-selection: #c6dcf6;
+  --ui-code-paper: #f6f7f7;
+  --ui-error: #b72b35;
+  --syntax-foreground: #1f2328;
+  --syntax-property: #116329;
+  --syntax-string: #0a3069;
+  --syntax-keyword: #b81e29;
+  --syntax-constant: #0550ae;
+  --syntax-number: #0550ae;
+  --syntax-comment: #585f67;
+  --syntax-function: #6e44be;
+  --syntax-variable: #953800;
+  --syntax-operator: #b81e29;
+  --syntax-punctuation: #1f2328;
+  --ui-accent-rgb: 9,101,209;
+  --ui-bar-rgb: 245,246,246;
+}
+
+:root[data-editor-theme="ayu-light"] {
+  color-scheme: only light;
+  --ui-ink: #5c6166;
+  --ui-muted: #646d7a;
+  --ui-accent: #985f0f;
+  --ui-bar: #f5f5f6;
+  --ui-paper: #fcfcfc;
+  --ui-border: #e1e2e2;
+  --ui-hover: #fbefde;
+  --ui-button: #985f0f;
+  --ui-active: #fbf5ec;
+  --ui-cursor: #a26510;
+  --ui-selection: #dbe7f7;
+  --ui-code-paper: #f6f6f6;
+  --ui-error: #bd4242;
+  --syntax-foreground: #5c6166;
+  --syntax-property: #336c7f;
+  --syntax-string: #536f00;
+  --syntax-keyword: #9b521f;
+  --syntax-constant: #775995;
+  --syntax-number: #775995;
+  --syntax-comment: #646567;
+  --syntax-function: #885f00;
+  --syntax-variable: #5c6166;
+  --syntax-operator: #885a51;
+  --syntax-punctuation: #5c6166;
+  --ui-accent-rgb: 152,95,15;
+  --ui-bar-rgb: 245,245,246;
+}
+
+:root[data-editor-theme="catppuccin-latte"] {
+  color-scheme: only light;
+  --ui-ink: #4c4f69;
+  --ui-muted: #4c4f69;
+  --ui-accent: #1a59d5;
+  --ui-bar: #e8eaef;
+  --ui-paper: #eff1f5;
+  --ui-border: #d3d5dd;
+  --ui-hover: #d4dff5;
+  --ui-button: #1a59d5;
+  --ui-active: #e0e7f5;
+  --ui-cursor: #965e52;
+  --ui-selection: #cccfd7;
+  --ui-code-paper: #e9ebf0;
+  --ui-error: #c30e35;
+  --syntax-foreground: #4c4f69;
+  --syntax-property: #1750bf;
+  --syntax-string: #28631b;
+  --syntax-keyword: #712fc6;
+  --syntax-constant: #b00d30;
+  --syntax-number: #963b06;
+  --syntax-comment: #545664;
+  --syntax-function: #1750bf;
+  --syntax-variable: #4c4f69;
+  --syntax-operator: #0f6065;
+  --syntax-punctuation: #545664;
+  --ui-accent-rgb: 26,89,213;
+  --ui-bar-rgb: 232,234,239;
+}
+
+:root[data-editor-theme="github-dark"] {
+  color-scheme: only dark;
+  --ui-ink: #e6edf3;
+  --ui-muted: #818993;
+  --ui-accent: #3585f7;
+  --ui-bar: #161a20;
+  --ui-paper: #0d1117;
+  --ui-border: #32363c;
+  --ui-hover: #112034;
+  --ui-button: #3585f7;
+  --ui-active: #0f1927;
+  --ui-cursor: #2f81f7;
+  --ui-selection: #152b4b;
+  --ui-code-paper: #15191f;
+  --ui-error: #ff7979;
+  --syntax-foreground: #e6edf3;
+  --syntax-property: #7ee787;
+  --syntax-string: #a5d6ff;
+  --syntax-keyword: #ff7b72;
+  --syntax-constant: #79c0ff;
+  --syntax-number: #79c0ff;
+  --syntax-comment: #8b949e;
+  --syntax-function: #d2a8ff;
+  --syntax-variable: #ffa657;
+  --syntax-operator: #ff7b72;
+  --syntax-punctuation: #e6edf3;
+  --ui-accent-rgb: 53,133,247;
+  --ui-bar-rgb: 22,26,32;
+}
+
+:root[data-editor-theme="one-dark-pro"] {
+  color-scheme: only dark;
+  --ui-ink: #abb2bf;
+  --ui-muted: #abb2bf;
+  --ui-accent: #61afef;
+  --ui-bar: #2e323a;
+  --ui-paper: #282c34;
+  --ui-border: #3e434c;
+  --ui-hover: #2f3d4c;
+  --ui-button: #61afef;
+  --ui-active: #2c3541;
+  --ui-cursor: #5990ff;
+  --ui-selection: #363d4b;
+  --ui-code-paper: #2d3139;
+  --ui-error: #dd9490;
+  --syntax-foreground: #abb2bf;
+  --syntax-property: #e78f96;
+  --syntax-string: #98c379;
+  --syntax-keyword: #d090e3;
+  --syntax-constant: #d29d6b;
+  --syntax-number: #d29d6b;
+  --syntax-comment: #a4a8af;
+  --syntax-function: #61afef;
+  --syntax-variable: #e78f96;
+  --syntax-operator: #abb2bf;
+  --syntax-punctuation: #abb2bf;
+  --ui-accent-rgb: 97,175,239;
+  --ui-bar-rgb: 46,50,58;
+}
+
+:root[data-editor-theme="dracula"] {
+  color-scheme: only dark;
+  --ui-ink: #f8f8f2;
+  --ui-muted: #9ba5c5;
+  --ui-accent: #bd93f9;
+  --ui-bar: #31333e;
+  --ui-paper: #282a36;
+  --ui-border: #4b4d56;
+  --ui-hover: #3b384f;
+  --ui-button: #bd93f9;
+  --ui-active: #323144;
+  --ui-cursor: #bd93f9;
+  --ui-selection: #44475a;
+  --ui-code-paper: #30323d;
+  --ui-error: #ff7e7e;
+  --syntax-foreground: #f8f8f2;
+  --syntax-property: #ff95d2;
+  --syntax-string: #f1fa8c;
+  --syntax-keyword: #ff95d2;
+  --syntax-constant: #caa8fa;
+  --syntax-number: #caa8fa;
+  --syntax-comment: #afb7d1;
+  --syntax-function: #50fa7b;
+  --syntax-variable: #f8f8f2;
+  --syntax-operator: #ff95d2;
+  --syntax-punctuation: #f8f8f2;
+  --ui-accent-rgb: 189,147,249;
+  --ui-bar-rgb: 49,51,62;
+}
+
+:root[data-editor-theme="night-owl"] {
+  color-scheme: only dark;
+  --ui-ink: #d6deeb;
+  --ui-muted: #8192a1;
+  --ui-accent: #82aaff;
+  --ui-bar: #0a1f2f;
+  --ui-paper: #011627;
+  --ui-border: #253848;
+  --ui-hover: #122943;
+  --ui-button: #82aaff;
+  --ui-active: #0a2036;
+  --ui-cursor: #80a4c2;
+  --ui-selection: #1d3b53;
+  --ui-code-paper: #091e2e;
+  --ui-error: #f05f5c;
+  --syntax-foreground: #d6deeb;
+  --syntax-property: #7fdbca;
+  --syntax-string: #ecc48d;
+  --syntax-keyword: #c792ea;
+  --syntax-constant: #82aaff;
+  --syntax-number: #f78c6c;
+  --syntax-comment: #98a5a5;
+  --syntax-function: #82aaff;
+  --syntax-variable: #c5e478;
+  --syntax-operator: #7fdbca;
+  --syntax-punctuation: #d6deeb;
+  --ui-accent-rgb: 130,170,255;
+  --ui-bar-rgb: 10,31,47;
+}
+
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 20px; }
   body { margin: 0; background: var(--ui-paper); color: var(--ui-ink); font: 15px/1.75 var(--reading); }
@@ -84,29 +277,12 @@
   footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--ui-border); color: var(--ui-muted); font-size: 12px; }
   @media (max-width: 720px) { nav { display: none; } main { padding: 24px 18px 60px; } }
 </style>
-<script>
-  // Apply the palette before the page renders, including when opened offline.
-  const systemDark = matchMedia('(prefers-color-scheme: dark)');
-  const root = document.documentElement;
-  let appearance;
-  function applyColorScheme() {
-    const dark = appearance === 'dark' || (appearance !== 'light' && systemDark.matches);
-    root.dataset.colorScheme = dark ? 'dark' : 'light';
-  }
-  window.setHelpAppearance = (theme, scheme) => {
-    root.dataset.uiTheme = theme || '';
-    appearance = scheme;
-    applyColorScheme();
-  };
-  const params = new URLSearchParams(location.search);
-  window.setHelpAppearance(params.get('theme'), params.get('appearance'));
-  systemDark.addEventListener('change', applyColorScheme);
-</script>
+<script>document.documentElement.dataset.editorTheme = new URLSearchParams(location.search).get("theme") || "";</script>
 </head>
 <body>
 <div class="layout">
 <nav>
-  <div class="brand"><span class="app-icon" aria-hidden="true"></span><div><b>Inkflit</b><span><span id="brand-label"></span> · 0.7.0</span></div></div>
+  <div class="brand"><span class="app-icon" aria-hidden="true"></span><div><b>Inkflit</b><span><span id="brand-label"></span> · 0.8.0</span></div></div>
   <input id="q" type="search" autocomplete="off">
   <ol id="toc"></ol>
   <p class="empty" id="empty"></p>
@@ -117,7 +293,7 @@
     <div><h1 id="title"></h1><p id="tagline"></p></div>
   </header>
   <div id="content"></div>
-  <footer>Inkflit 0.7.0 · © 2026 phpz.org · <a href="https://inkflit.phpz.org/">inkflit.phpz.org</a> · <a href="https://github.com/dofy/Inkflit">GitHub</a></footer>
+  <footer>Inkflit 0.8.0 · © 2026 phpz.org · <a href="https://inkflit.phpz.org/">inkflit.phpz.org</a> · <a href="https://github.com/dofy/Inkflit">GitHub</a></footer>
 </main>
 </div>
 <template data-lang="en">
@@ -172,8 +348,8 @@
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
   <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>
-    <li>Commands marked <b>›</b> open a second list, such as accent colors or languages. The current value has a <b>✓</b>.</li>
-    <li>Open the setting first, then type an exact value for opacity, blur, texture strength or backup count, such as <code>75%</code> for opacity.</li>
+    <li>Commands marked <b>›</b> open a second list, such as languages. The current value has a <b>✓</b>.</li>
+    <li>Enter a number to set the backup count.</li>
     <li><kbd>Esc</kbd>, or <kbd>⌫</kbd> in an empty field, goes back one level with the previous row still selected.</li>
     <li>Typing on the first level also finds second-level options, so <code>english</code> finds <b>Language: English</b>.</li>
   </ul>
@@ -184,7 +360,7 @@
 <section id="command-keywords">
   <h2>Command keywords</h2>
   <p>Type the keyword in the command palette to find the named command. These English keywords work in every interface language, and the displayed command name is searchable too.</p>
-  <p>Some commands appear only when they apply. For example, Choose code language appears when the cursor is in code, and Texture strength appears after you choose a textured background.</p>
+  <p>Choose code language is available when the cursor is inside code.</p>
   <table class="command-keywords"><thead><tr><th scope="col">Type in the command palette</th><th scope="col">Command</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">Notes</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>New note</td></tr>
@@ -236,16 +412,10 @@
 <tr data-command="login"><td><code>launch at login</code></td><td>Launch at login</td></tr>
 <tr data-command="login-settings"><td><code>login items</code></td><td>Open macOS Login Items</td></tr>
 <tr data-command="language"><td><code>locale</code></td><td>Language</td></tr>
-<tr data-command="color-scheme"><td><code>color scheme</code></td><td>Appearance</td></tr>
-<tr data-command="ui-theme"><td><code>accent color</code></td><td>Accent color</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>Increase Font Size</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>Decrease Font Size</td></tr>
-<tr data-command="note-paper"><td><code>background material</code></td><td>Background texture</td></tr>
-<tr data-command="texture-strength"><td><code>texture strength</code></td><td>Texture strength</td></tr>
-<tr data-command="opacity"><td><code>window opacity</code></td><td>Window opacity</td></tr>
-<tr data-command="blur"><td><code>background blur</code></td><td>Background blur</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>Reset window size</td></tr>
-<tr data-command="code-theme"><td><code>code syntax theme</code></td><td>Code colors</td></tr>
+<tr data-command="editor-theme"><td><code>color theme</code></td><td>Color theme</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>Code indentation</td></tr>
 <tr data-command="code-line-numbers"><td><code>code line numbers</code></td><td>Show code line numbers</td></tr>
 <tr data-command="relative-line-numbers"><td><code>relative line numbers</code></td><td>Relative line numbers</td></tr>
@@ -277,7 +447,7 @@
     <li>Paste a copied image with <kbd>⌘V</kbd>, or drag image files from Finder into the editor. The vertical marker shows where the references will be inserted.</li>
     <li>Type <code>@</code> and select <b>Add Attachments…</b> (<code>@attach</code>) to choose one or more images or other files.</li>
     <li>Each attachment appears as a single icon. Vim moves over it as one character. Click the toolbar paperclip or press <kbd>⌘⇧A</kbd> to list and filter attachments in the current note by filename. Press <kbd>⌘⌥A</kbd> to choose files and <kbd>⌘⇧↩</kbd> to open the attachment at the cursor. All three actions are also in the command palette.</li>
-    <li>Hover over an image icon for a thumbnail. Click the icon to open a full-screen preview on the note's display. The complete image fits on screen against a translucent, blurred background. Use <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit, and drag to pan after zooming in. Trackpad pinch and <kbd>⌘</kbd> with the scroll wheel also zoom. Press <kbd>Esc</kbd> or click the close button to return. Click any other attachment to locate it in Finder.</li>
+    <li>Hover over an image icon for a thumbnail. Click the icon to open a full-screen preview on the note's display. The complete image fits on screen on a solid background. Use <kbd>+</kbd> and <kbd>−</kbd> to zoom, <kbd>0</kbd> to fit, and drag to pan after zooming in. Trackpad pinch and <kbd>⌘</kbd> with the scroll wheel also zoom. Press <kbd>Esc</kbd> or click the close button to return. Click any other attachment to locate it in Finder.</li>
   </ul>
   <p>Pasted or dragged images can be up to 25 MiB each. Common formats include PNG, JPEG, GIF, HEIC, TIFF and WebP. A preview shows the primary frame of an animated image.</p>
   <p>Inkflit stores new files in <code>attachments/&lt;note-key&gt;/</code>. The note keeps a Markdown reference such as <code>![Screenshot.png](../attachments/bm90ZQ/07c7bda0-55be-4859-b2e7-66a23970166c.png)</code>. Deleting a note moves its attachment folder into Inkflit’s Trash alongside the Markdown file. Undo or restoring from Settings recovers the attachments with the note.</p>
@@ -354,6 +524,7 @@
     <li>A snippet with stops inserted inside another one’s stop ends the outer stops.</li>
     <li>A snippet whose value takes a moment (an IP address): if you move the caret meanwhile, it is not pulled back.</li>
   </ul>
+  <p>Command-click an underlined URL in a note to open it.</p>
 </section>
 
 <section id="blocks">
@@ -596,7 +767,7 @@ ans / 2 =
     <li>In a math block, <code>@min</code> lists both the minimum function and <code>@minute</code>, which inserts <code>min</code>. <code>@ms</code> lists the timestamp and <code>@millisecond</code>.</li>
   </ul>
   <h3>Highlighting</h3>
-  <p>Math blocks are coloured with the code colors from <b>Settings → Appearance</b>, in both light and dark appearance:</p>
+  <p>Math blocks use the same syntax colors as code.</p>
   <table>
     <thead><tr><th>Part</th><th>Example</th></tr></thead>
     <tbody>
@@ -626,7 +797,7 @@ ans / 2 =
     <li>Brackets and quotes are closed for you. <kbd>Return</kbd> keeps the indentation, <kbd>Tab</kbd> indents and <kbd>⇧Tab</kbd> outdents.</li>
     <li>With nothing selected, <kbd>⌘C</kbd> copies the whole block.</li>
   </ul>
-  <p>Choose 2 spaces, 4 spaces, or tabs under <b>Settings → Edit → Code indentation</b>. Choose and preview a theme under <b>Settings → Appearance → Code colors</b>.</p>
+  <p>Choose 2 spaces, 4 spaces, or tabs under <b>Settings → Edit → Code indentation</b>.</p>
   <p>Use <b>Settings → Edit → Show code line numbers</b> to number each code block from 1. Turn on <b>Relative line numbers</b> to show the distance from the cursor within its block. The cursor line and other blocks still show absolute numbers.</p>
 </section>
 
@@ -641,6 +812,7 @@ ans / 2 =
   <p>This is Vim emulation in the editor, not Neovim, so a vimrc is not loaded.</p>
   <p>Turn it off in <b>Settings → Edit → Vim Mode</b> or from the command palette. Then you type directly. <kbd>Esc</kbd> hides an unpinned window, and <kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> undo and redo.</p>
   <p>Enable <b>Sync Vim clipboard with macOS</b> in Settings → Edit to copy <kbd>yy</kbd> and <kbd>dd</kbd> to the system clipboard. <kbd>p</kbd> and <kbd>P</kbd> then put the latest clipboard text, including text copied in another app. The setting is off by default. Use <kbd>"+yy</kbd>, <kbd>"+dd</kbd> or <kbd>"+p</kbd> to use the system clipboard for a single operation.</p>
+  <p>In Vim Normal mode, <kbd>j</kbd> and <kbd>k</kbd> preserve the screen column across lines with different character widths.</p>
 </section>
 
 <section id="settings">
@@ -651,17 +823,18 @@ ans / 2 =
     <thead><tr><th>Tab</th><th>Options</th></tr></thead>
     <tbody>
       <tr><td>General</td><td>Launch at login, language, the global shortcut</td></tr>
-      <tr><td>Appearance</td><td>Appearance mode, accent color, editor font and size, background texture, texture strength, window size reset, window opacity, background blur, code colors. Hold <kbd>⌥</kbd> while dragging a slider to move in 5% steps.</td></tr>
+      <tr><td>Appearance</td><td>Editor font, font size and window size reset.</td></tr>
       <tr><td>Edit</td><td>Vim mode, Double Esc to hide, Sync Vim clipboard with macOS, code indentation, code line numbers, relative line numbers</td></tr>
       <tr><td>Snippets</td><td>Custom snippets and <a href="#writing">snippet availability</a></td></tr>
       <tr><td>Data</td><td>Notes folder, automatic backups, previous versions, Trash, index recovery</td></tr>
       <tr><td>About</td><td>Installed version, Restore Guide Notes, and Open help</td></tr>
     </tbody>
   </table>
-  <p>Choose Follow System (the default), Light, or Dark under <b>Appearance</b>. Under <b>Accent color</b>, the multicolor palettes coordinate the toolbar, note, and menus. Choices include Cola Red &amp; Blue, Christmas, Lacquer Red, Midnight Gold, and Peacock &amp; Gold. Each follows your selected appearance mode.</p>
-  <h3>Background texture</h3>
-  <p>Choose Plain, Xuan paper, Wool felt, Fine sandstone, or Coarse linen under <b>Settings → Appearance → Background texture</b>. <b>Texture strength</b> starts at 50% and controls how visible the texture is. Set it to 0% for a solid background. Use <b>Window opacity</b> to control how much of the desktop shows through. Selecting Plain disables the texture strength slider and preserves its value.</p>
-  <p>In the command palette, type <code>background material</code> or search for a surface by name. With a texture selected, open <code>texture strength</code> and enter a value such as <code>37%</code>.</p>
+  <p>Choose a theme in Settings → Appearance or press ⌘⇧P and type its name. Your choice applies to the whole note and is saved when you quit. GitHub Light Default is the default.</p>
+  <ul>
+    <li><strong>Light</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
+    <li><strong>Dark</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+  </ul>
 </section>
 
 <section id="shortcuts">
@@ -787,8 +960,8 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p>搜索 <code>format</code> 并选择「格式化笔记」，可整理当前笔记里数学公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 代码块。在环境变量块和整页环境变量笔记中，条目会统一为 <code>KEY=value</code>，保留原值。代码沿用「代码缩进」设置，整次操作可以一步撤销。</p>
   <p>在命令面板可以执行笔记操作、修改设置。用过的命令按最后一次执行的先后排序，最近执行的排在最前。</p>
   <ul>
-    <li>带 <b>›</b> 的命令会打开第二级列表，比如界面主色、语言。当前生效的选项带 <b>✓</b>。</li>
-    <li>打开对应设置后，可以手动输入不透明度、模糊度、纹理强度或备份数量。例如，打开「纹理强度」后输入 <code>37%</code>。</li>
+    <li>带 <b>›</b> 的命令会打开第二级列表，比如语言。当前生效的选项带 <b>✓</b>。</li>
+    <li>可以直接输入要保留的备份数量。</li>
     <li>按 <kbd>Esc</kbd>，或在空输入框里按 <kbd>⌫</kbd>，返回上一级，之前选中的那一项仍然选中。</li>
     <li>在第一级直接输入，也能搜到第二级的选项，比如输入 <code>english</code> 会出现“语言：English”。</li>
   </ul>
@@ -799,7 +972,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="command-keywords">
   <h2>指令关键词</h2>
   <p>在命令面板输入下表的关键词即可找到对应指令。英文关键词适用于所有界面语言，也可以直接搜索当前界面显示的指令名。</p>
-  <p>部分指令只在适用时显示。例如，光标处于代码中时会显示「选择代码语言」，选用有纹理的背景后会显示「纹理强度」。</p>
+  <p>光标位于代码中时，可使用「选择代码语言」。</p>
   <table class="command-keywords"><thead><tr><th scope="col">输入关键词</th><th scope="col">对应指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">笔记</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新建笔记</td></tr>
@@ -851,16 +1024,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="login"><td><code>launch at login</code></td><td>开机启动</td></tr>
 <tr data-command="login-settings"><td><code>login items</code></td><td>打开 macOS 登录项</td></tr>
 <tr data-command="language"><td><code>locale</code></td><td>语言</td></tr>
-<tr data-command="color-scheme"><td><code>color scheme</code></td><td>显示模式</td></tr>
-<tr data-command="ui-theme"><td><code>accent color</code></td><td>界面主色</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>加大字号</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>缩小字号</td></tr>
-<tr data-command="note-paper"><td><code>background material</code></td><td>背景材质</td></tr>
-<tr data-command="texture-strength"><td><code>texture strength</code></td><td>纹理强度</td></tr>
-<tr data-command="opacity"><td><code>window opacity</code></td><td>窗口不透明度</td></tr>
-<tr data-command="blur"><td><code>background blur</code></td><td>背景模糊</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>重置窗口大小</td></tr>
-<tr data-command="code-theme"><td><code>code syntax theme</code></td><td>代码配色</td></tr>
+<tr data-command="editor-theme"><td><code>color theme</code></td><td>配色主题</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>代码缩进</td></tr>
 <tr data-command="code-line-numbers"><td><code>code line numbers</code></td><td>显示代码行号</td></tr>
 <tr data-command="relative-line-numbers"><td><code>relative line numbers</code></td><td>相对行号</td></tr>
@@ -892,7 +1059,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>复制图片后按 <kbd>⌘V</kbd> 粘贴，也可以把图片文件从 Finder 拖进编辑器。拖动时的竖线标出松手后的插入位置。</li>
     <li>输入 <code>@</code>，选择「添加附件…」（<code>@attach</code>），可以一次选择多张图片或其他文件。</li>
     <li>正文里每个附件用一个图标表示，Vim 光标会把它当作一个字符。点击工具栏回形针或按 <kbd>⌘⇧A</kbd>，可查看当前笔记的附件列表并按文件名筛选。按 <kbd>⌘⌥A</kbd> 添加附件，按 <kbd>⌘⇧↩</kbd> 打开光标处的附件。这三个操作也可从命令面板执行。</li>
-    <li>鼠标悬停在图片图标上会显示缩略图。点击图标，在笔记所在的显示器全屏预览，半透明模糊背景上会显示完整图片。用 <kbd>+</kbd> 和 <kbd>−</kbd> 缩放，按 <kbd>0</kbd> 恢复适屏，放大后可拖动图片。触控板捏合或按住 <kbd>⌘</kbd> 滚动也可缩放。按 <kbd>Esc</kbd> 或点击关闭按钮返回笔记。点击其他附件会在 Finder 中定位文件。</li>
+    <li>鼠标悬停在图片图标上会显示缩略图。点击图标，在笔记所在的显示器全屏预览，纯色背景上会显示完整图片。用 <kbd>+</kbd> 和 <kbd>−</kbd> 缩放，按 <kbd>0</kbd> 恢复适屏，放大后可拖动图片。触控板捏合或按住 <kbd>⌘</kbd> 滚动也可缩放。按 <kbd>Esc</kbd> 或点击关闭按钮返回笔记。点击其他附件会在 Finder 中定位文件。</li>
   </ul>
   <p>粘贴或拖入的图片单张上限为 25 MiB。常见格式包括 PNG、JPEG、GIF、HEIC、TIFF 和 WebP。动图预览显示主帧。</p>
   <p>新文件保存到对应笔记的 <code>attachments/&lt;笔记目录名&gt;/</code>。正文保存 Markdown 引用，例如 <code>![截图.png](../attachments/bm90ZQ/07c7bda0-55be-4859-b2e7-66a23970166c.png)</code>。删除笔记时，附件文件夹与 Markdown 正文一同进入 Inkflit 回收站。撤销删除或从设置恢复笔记时，附件也会恢复。</p>
@@ -969,6 +1136,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>在一个位置里再插入带光标位置的片段，外层剩下的位置会失效。</li>
     <li>值要等一会儿才拿到的片段（比如 IP）：如果期间光标移走了，插入时不会把光标拉回来。</li>
   </ul>
+  <p>按住 ⌘ 点按笔记里带下划线的网址即可打开。</p>
 </section>
 
 <section id="blocks">
@@ -1211,7 +1379,7 @@ ans / 2 =
     <li>在计算块里，<code>@min</code> 同时显示最小值函数和分钟单位 <code>@minute</code>，选中分钟会插入 <code>min</code>。<code>@ms</code> 同时显示时间戳和毫秒单位 <code>@millisecond</code>。</li>
   </ul>
   <h3>高亮</h3>
-  <p>计算块按“设置 → 外观”里的代码配色给式子上色，浅色和深色外观各有一套：</p>
+  <p>计算块和代码块共用语法高亮颜色。</p>
   <table>
     <thead><tr><th>元素</th><th>例子</th></tr></thead>
     <tbody>
@@ -1241,7 +1409,7 @@ ans / 2 =
     <li>括号和引号会自动补全。<kbd>Return</kbd> 保持缩进，<kbd>Tab</kbd> 缩进，<kbd>⇧Tab</kbd> 取消缩进。</li>
     <li>没有选中内容时，<kbd>⌘C</kbd> 复制整个代码块。</li>
   </ul>
-  <p>在「设置 → 编辑 → 代码缩进」可选 2 个空格、4 个空格或 Tab。在「设置 → 外观 → 代码配色」选择并预览配色。</p>
+  <p>在「设置 → 编辑 → 代码缩进」可选 2 个空格、4 个空格或 Tab。</p>
   <p>开启「设置 → 编辑 → 显示代码行号」后，每个代码块从 1 开始编号。再开启「相对行号」，光标所在代码块会显示各行与当前行的距离，当前行和其他代码块仍显示绝对行号。</p>
 </section>
 
@@ -1256,6 +1424,7 @@ ans / 2 =
   <p>这是编辑器里的 Vim 模拟，不是 Neovim，不会读取 vimrc。</p>
   <p>在“设置 → 编辑 → Vim 模式”或命令面板里可以关闭。关闭后直接输入。图钉关闭时，<kbd>Esc</kbd> 收起窗口。<kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> 撤销和重做。</p>
   <p>在「设置 → 编辑」打开 <b>Vim 剪贴板与系统同步</b> 后，<kbd>yy</kbd> 和 <kbd>dd</kbd> 会写入系统剪贴板，<kbd>p</kbd> 和 <kbd>P</kbd> 会粘贴最新的文本，包括在其他应用中复制的内容。此设置默认关闭。用 <kbd>"+yy</kbd>、<kbd>"+dd</kbd> 或 <kbd>"+p</kbd> 可单次访问系统剪贴板。</p>
+  <p>Vim 普通模式下，用 <kbd>j</kbd>、<kbd>k</kbd> 在中英文等不同字宽的行之间移动时，光标会保持在相同的屏幕列。</p>
 </section>
 
 <section id="settings">
@@ -1266,17 +1435,18 @@ ans / 2 =
     <thead><tr><th>标签页</th><th>选项</th></tr></thead>
     <tbody>
       <tr><td>通用</td><td>开机启动、语言、全局快捷键</td></tr>
-      <tr><td>外观</td><td>显示模式、界面主色、编辑器字体和字号、背景材质、纹理强度、恢复窗口大小、窗口不透明度、背景模糊、代码配色。拖动滑块时按住 <kbd>⌥</kbd>，每次调整 5%。</td></tr>
+      <tr><td>外观</td><td>编辑器字体、字号和窗口大小重置。</td></tr>
       <tr><td>编辑</td><td>Vim 模式、连按两次 Esc 收起窗口、Vim 剪贴板与系统同步、代码缩进、显示代码行号、相对行号</td></tr>
       <tr><td>片段</td><td>自定义片段和<a href="#writing">片段开关</a></td></tr>
       <tr><td>数据</td><td>笔记保存位置、自动备份、历史版本、回收站、索引恢复</td></tr>
       <tr><td>关于</td><td>当前版本、重新生成引导笔记、打开使用帮助</td></tr>
     </tbody>
   </table>
-  <p>在<b>外观</b>中选择跟随系统（默认）、浅色或深色。<b>界面主色</b>中的可乐红蓝、圣诞松绿、朱漆红、午夜黑金和孔雀蓝金会一起调整工具栏、正文和菜单的配色，每套都随显示模式切换。</p>
-  <h3>背景材质</h3>
-  <p>在「设置 → 外观 → 背景材质」选择空白、宣纸、羊毛毡、细砂石或粗亚麻。「纹理强度」默认是 50%，调到 0% 就是纯色背景。「窗口不透明度」单独控制窗口的透底程度。 选择「空白」时，纹理强度滑块会置灰，并保留原来的数值。</p>
-  <p>在命令面板输入 <code>background material</code>，也可以直接搜索「粗亚麻」等材质名称。选中材质后，打开「纹理强度」，输入 <code>37%</code> 等数值即可。</p>
+  <p>在「设置 → 外观」选择主题，或按 ⌘⇧P 搜索主题名。整张便签会一起换色，重启后保留选择。默认使用 GitHub Light Default。</p>
+  <ul>
+    <li><strong>浅色</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
+    <li><strong>深色</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+  </ul>
 </section>
 
 <section id="shortcuts">
@@ -1402,8 +1572,8 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p>搜尋 <code>format</code> 並選擇「格式化筆記」，可整理目前筆記中數學公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 程式碼區塊。在環境變數區塊和整頁環境變數筆記中，各項會統一為 <code>KEY=value</code>，保留原值。程式碼沿用「程式碼縮排」設定，整次操作可以一步復原。</p>
   <p>在命令面板可執行筆記操作、修改設定。用過的命令依最後一次執行的先後排序，最近執行的排在最前。</p>
   <ul>
-    <li>帶 <b>›</b> 的命令會開啟第二層清單，例如介面主色、語言。目前生效的選項帶 <b>✓</b>。</li>
-    <li>開啟對應設定後，可以手動輸入不透明度、模糊程度、紋理強度或備份數量。例如，開啟「紋理強度」後輸入 <code>37%</code>。</li>
+    <li>帶 <b>›</b> 的命令會開啟第二層清單，例如語言。目前生效的選項帶 <b>✓</b>。</li>
+    <li>可以直接輸入要保留的備份數量。</li>
     <li>按 <kbd>Esc</kbd>，或在空白輸入框裡按 <kbd>⌫</kbd>，返回上一層，之前選取的項目仍然選取。</li>
     <li>在第一層直接輸入，也能搜尋到第二層的選項，例如輸入 <code>english</code> 會出現「語言：English」。</li>
   </ul>
@@ -1414,7 +1584,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="command-keywords">
   <h2>指令關鍵詞</h2>
   <p>在命令面板輸入下表的關鍵詞即可找到對應指令。英文關鍵詞適用於所有介面語言，也可以直接搜尋目前介面顯示的指令名稱。</p>
-  <p>部分指令只在適用時顯示。例如，游標位於程式碼時會顯示「選擇程式碼語言」，選用有紋理的背景後會顯示「紋理強度」。</p>
+  <p>游標位於程式碼中時，可使用「選擇程式碼語言」。</p>
   <table class="command-keywords"><thead><tr><th scope="col">輸入關鍵詞</th><th scope="col">對應指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">筆記</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新增筆記</td></tr>
@@ -1466,16 +1636,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="login"><td><code>launch at login</code></td><td>登入時啟動</td></tr>
 <tr data-command="login-settings"><td><code>login items</code></td><td>開啟 macOS 登入項目</td></tr>
 <tr data-command="language"><td><code>locale</code></td><td>語言</td></tr>
-<tr data-command="color-scheme"><td><code>color scheme</code></td><td>顯示模式</td></tr>
-<tr data-command="ui-theme"><td><code>accent color</code></td><td>介面主色</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>放大字型</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>縮小字型</td></tr>
-<tr data-command="note-paper"><td><code>background material</code></td><td>背景材質</td></tr>
-<tr data-command="texture-strength"><td><code>texture strength</code></td><td>紋理強度</td></tr>
-<tr data-command="opacity"><td><code>window opacity</code></td><td>視窗不透明度</td></tr>
-<tr data-command="blur"><td><code>background blur</code></td><td>背景模糊</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>重設視窗大小</td></tr>
-<tr data-command="code-theme"><td><code>code syntax theme</code></td><td>程式碼配色</td></tr>
+<tr data-command="editor-theme"><td><code>color theme</code></td><td>配色主題</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>程式碼縮排</td></tr>
 <tr data-command="code-line-numbers"><td><code>code line numbers</code></td><td>顯示程式碼行號</td></tr>
 <tr data-command="relative-line-numbers"><td><code>relative line numbers</code></td><td>相對行號</td></tr>
@@ -1507,7 +1671,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>複製圖片後按 <kbd>⌘V</kbd> 貼上，也可以把圖片檔案從 Finder 拖進編輯器。拖曳時的直線標出放開後的插入位置。</li>
     <li>輸入 <code>@</code>，選擇「加入附件…」（<code>@attach</code>），可以一次選擇多張圖片或其他檔案。</li>
     <li>正文中每個附件用一個圖示表示，Vim 游標會將它視為一個字元。點擊工具列迴紋針或按 <kbd>⌘⇧A</kbd>，即可查看目前筆記的附件清單並依檔名篩選。按 <kbd>⌘⌥A</kbd> 加入附件，按 <kbd>⌘⇧↩</kbd> 開啟游標處的附件。這三項操作也可從命令面板執行。</li>
-    <li>將滑鼠停在圖片圖示上可顯示縮圖。點擊圖示，在筆記所在的顯示器全螢幕預覽，半透明模糊背景上會顯示完整圖片。用 <kbd>+</kbd> 和 <kbd>−</kbd> 縮放，按 <kbd>0</kbd> 恢復適合視窗，放大後可拖動圖片。觸控式軌跡板捏合或按住 <kbd>⌘</kbd> 捲動也可縮放。按 <kbd>Esc</kbd> 或點擊關閉按鈕返回筆記。點擊其他附件會在 Finder 中顯示檔案。</li>
+    <li>將滑鼠停在圖片圖示上可顯示縮圖。點擊圖示，在筆記所在的顯示器全螢幕預覽，純色背景上會顯示完整圖片。用 <kbd>+</kbd> 和 <kbd>−</kbd> 縮放，按 <kbd>0</kbd> 恢復適合視窗，放大後可拖動圖片。觸控式軌跡板捏合或按住 <kbd>⌘</kbd> 捲動也可縮放。按 <kbd>Esc</kbd> 或點擊關閉按鈕返回筆記。點擊其他附件會在 Finder 中顯示檔案。</li>
   </ul>
   <p>貼上或拖入的圖片每張上限為 25 MiB。常見格式包括 PNG、JPEG、GIF、HEIC、TIFF 和 WebP。動態圖片預覽會顯示主影格。</p>
   <p>新檔案儲存於對應筆記的 <code>attachments/&lt;筆記資料夾名稱&gt;/</code>。正文保存 Markdown 引用，例如 <code>![截圖.png](../attachments/bm90ZQ/07c7bda0-55be-4859-b2e7-66a23970166c.png)</code>。刪除筆記時，附件資料夾會隨 Markdown 正文移至 Inkflit 回收站。復原刪除或從設定還原筆記時，附件也會一併取回。</p>
@@ -1584,6 +1748,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>在一個位置中再插入帶游標位置的片段，外層剩下的位置會失效。</li>
     <li>值要等一下才取得的片段（例如 IP）：如果期間游標移開了，插入時不會把游標拉回來。</li>
   </ul>
+  <p>按住 ⌘ 點按筆記裡帶底線的網址即可開啟。</p>
 </section>
 
 <section id="blocks">
@@ -1826,7 +1991,7 @@ ans / 2 =
     <li>在計算區塊中，<code>@min</code> 同時顯示最小值函式和分鐘單位 <code>@minute</code>，選取分鐘會插入 <code>min</code>。<code>@ms</code> 同時顯示時間戳和毫秒單位 <code>@millisecond</code>。</li>
   </ul>
   <h3>醒目標示</h3>
-  <p>計算區塊依「設定 → 外觀」中的程式碼配色為算式上色，淺色和深色外觀各有一套：</p>
+  <p>計算區塊與程式碼區塊使用相同的語法醒目提示顏色。</p>
   <table>
     <thead><tr><th>元素</th><th>範例</th></tr></thead>
     <tbody>
@@ -1856,7 +2021,7 @@ ans / 2 =
     <li>括號和引號會自動補上。<kbd>Return</kbd> 保持縮排，<kbd>Tab</kbd> 縮排，<kbd>⇧Tab</kbd> 取消縮排。</li>
     <li>沒有選取內容時，<kbd>⌘C</kbd> 複製整個程式碼區塊。</li>
   </ul>
-  <p>在「設定 → 編輯 → 程式碼縮排」可選 2 個空格、4 個空格或 Tab。在「設定 → 外觀 → 程式碼配色」選擇並預覽配色。</p>
+  <p>在「設定 → 編輯 → 程式碼縮排」可選 2 個空格、4 個空格或 Tab。</p>
   <p>開啟「設定 → 編輯 → 顯示程式碼行號」後，每個程式碼區塊從 1 開始編號。再開啟「相對行號」，游標所在的程式碼區塊會顯示各行與目前行的距離，目前行和其他程式碼區塊仍顯示絕對行號。</p>
 </section>
 
@@ -1871,6 +2036,7 @@ ans / 2 =
   <p>這是編輯器裡的 Vim 模擬，不是 Neovim，不會讀取 vimrc。</p>
   <p>在「設定 → 編輯 → Vim 模式」或命令面板裡可以關閉。關閉後直接輸入。圖釘關閉時，<kbd>Esc</kbd> 收起視窗。<kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> 復原和重做。</p>
   <p>在「設定 → 編輯」開啟 <b>Vim 剪貼簿與系統同步</b> 後，<kbd>yy</kbd> 和 <kbd>dd</kbd> 會寫入系統剪貼簿，<kbd>p</kbd> 和 <kbd>P</kbd> 會貼上最新文字，包括從其他應用程式複製的內容。此設定預設關閉。用 <kbd>"+yy</kbd>、<kbd>"+dd</kbd> 或 <kbd>"+p</kbd> 可單次使用系統剪貼簿。</p>
+  <p>Vim 普通模式下，用 <kbd>j</kbd>、<kbd>k</kbd> 在中英文等字元寬度不同的行之間移動時，游標會留在相同的螢幕欄位。</p>
 </section>
 
 <section id="settings">
@@ -1881,17 +2047,18 @@ ans / 2 =
     <thead><tr><th>分頁</th><th>選項</th></tr></thead>
     <tbody>
       <tr><td>一般</td><td>登入時啟動、語言、全域快捷鍵</td></tr>
-      <tr><td>外觀</td><td>顯示模式、介面主色、編輯器字型與大小、背景材質、紋理強度、重設視窗大小、視窗不透明度、背景模糊、程式碼配色。拖曳滑桿時按住 <kbd>⌥</kbd>，每次調整 5%。</td></tr>
+      <tr><td>外觀</td><td>編輯器字型、大小與重設視窗大小。</td></tr>
       <tr><td>編輯</td><td>Vim 模式、連按兩次 Esc 收起視窗、Vim 剪貼簿與系統同步、程式碼縮排、顯示程式碼行號、相對行號</td></tr>
       <tr><td>片段</td><td>自訂片段和<a href="#writing">片段開關</a></td></tr>
       <tr><td>資料</td><td>筆記儲存位置、自動備份、歷史版本、回收站、索引還原</td></tr>
       <tr><td>關於</td><td>目前版本、重新產生引導筆記、開啟使用說明</td></tr>
     </tbody>
   </table>
-  <p>在<b>外觀</b>中選擇跟隨系統（預設）、淺色或深色。<b>介面主色</b>中的可樂紅藍、聖誕松綠、朱漆紅、午夜黑金和孔雀藍金會一起調整工具列、正文和選單的配色，每套都隨顯示模式切換。</p>
-  <h3>背景材質</h3>
-  <p>在「設定 → 外觀 → 背景材質」選擇空白、宣紙、羊毛氈、細砂石或粗亞麻。「紋理強度」預設為 50%，調到 0% 就是純色背景。「視窗不透明度」可另外調整桌面透出的程度。 選擇「空白」時，紋理強度滑桿會停用，並保留原來的數值。</p>
-  <p>在命令面板輸入 <code>background material</code>，也可以直接搜尋「粗亞麻」等材質名稱。選用材質後，開啟「紋理強度」，輸入 <code>37%</code> 等數值即可。</p>
+  <p>在「設定 → 外觀」選擇主題，或按 ⌘⇧P 搜尋主題名稱。整則筆記會一起換色，重新啟動後會保留選擇。預設使用 GitHub Light Default。</p>
+  <ul>
+    <li><strong>淺色</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
+    <li><strong>深色</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+  </ul>
 </section>
 
 <section id="shortcuts">
@@ -2017,8 +2184,8 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p><code>format</code> で検索して「ノートを整形」を選ぶと、現在のノートの数式の空白と、JavaScript、TypeScript、JSON、HTML、CSS、Markdown、YAML のコードブロックを整形できます。環境変数のブロックとノートでは、値を保持したまま各行を <code>KEY=value</code> 形式に揃えます。コードにはインデント設定が適用され、操作全体を一度で取り消せます。</p>
   <p>コマンドパレットからノートを操作したり、設定を変更したりできます。使ったコマンドを最終実行順に新しいものから表示します。</p>
   <ul>
-    <li><b>›</b> の付いたコマンドは、アクセントカラーや言語などの 2 段目の一覧を開きます。現在の値には <b>✓</b> が付きます。</li>
-    <li>該当の設定を開いて、不透明度、ぼかし、質感の強さ、バックアップ件数を直接入力できます。たとえば「質感の強さ」を開いて <code>37%</code> と入力します。</li>
+    <li><b>›</b> の付いたコマンドは、言語などの 2 段目の一覧を開きます。現在の値には <b>✓</b> が付きます。</li>
+    <li>バックアップの保存件数は数値で指定できます。</li>
     <li><kbd>Esc</kbd>、または空の入力欄で <kbd>⌫</kbd> を押すと 1 段戻ります。前に選んでいた行は選択されたままです。</li>
     <li>1 段目で入力すると 2 段目の項目も見つかります。たとえば <code>english</code> と入力すると「言語：English」が表示されます。</li>
   </ul>
@@ -2029,7 +2196,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="command-keywords">
   <h2>コマンドのキーワード</h2>
   <p>コマンドパレットに表のキーワードを入力すると、対応するコマンドが見つかります。英語のキーワードはどの表示言語でも使え、画面に表示されているコマンド名でも検索できます。</p>
-  <p>一部のコマンドは使える場面で表示されます。たとえば、カーソルがコード内にあるときは言語を選べます。質感のある背景を選ぶと、質感の強さを調整できます。</p>
+  <p>コード内にカーソルがあるときに「コード言語を選択」を利用できます。</p>
   <table class="command-keywords"><thead><tr><th scope="col">入力するキーワード</th><th scope="col">コマンド</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">ノート</td></tr>
 <tr data-command="new-note"><td><code>new note</code></td><td>新規ノート</td></tr>
@@ -2081,16 +2248,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="login"><td><code>launch at login</code></td><td>ログイン時に起動</td></tr>
 <tr data-command="login-settings"><td><code>login items</code></td><td>macOS のログイン項目を開く</td></tr>
 <tr data-command="language"><td><code>locale</code></td><td>言語</td></tr>
-<tr data-command="color-scheme"><td><code>color scheme</code></td><td>外観モード</td></tr>
-<tr data-command="ui-theme"><td><code>accent color</code></td><td>アクセントカラー</td></tr>
 <tr data-command="increase-editor-font-size"><td><code>increase font size</code></td><td>文字を拡大</td></tr>
 <tr data-command="decrease-editor-font-size"><td><code>decrease font size</code></td><td>文字を縮小</td></tr>
-<tr data-command="note-paper"><td><code>background material</code></td><td>背景の質感</td></tr>
-<tr data-command="texture-strength"><td><code>texture strength</code></td><td>質感の強さ</td></tr>
-<tr data-command="opacity"><td><code>window opacity</code></td><td>ウインドウの不透明度</td></tr>
-<tr data-command="blur"><td><code>background blur</code></td><td>背景のぼかし</td></tr>
 <tr data-command="reset-window-size"><td><code>reset window size</code></td><td>ウインドウのサイズをリセット</td></tr>
-<tr data-command="code-theme"><td><code>code syntax theme</code></td><td>コードの配色</td></tr>
+<tr data-command="editor-theme"><td><code>color theme</code></td><td>カラーテーマ</td></tr>
 <tr data-command="indent"><td><code>code indentation</code></td><td>コードのインデント</td></tr>
 <tr data-command="code-line-numbers"><td><code>code line numbers</code></td><td>コードの行番号を表示</td></tr>
 <tr data-command="relative-line-numbers"><td><code>relative line numbers</code></td><td>相対行番号</td></tr>
@@ -2122,7 +2283,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>コピーした画像は <kbd>⌘V</kbd> で貼り付けられます。Finder から画像ファイルをエディタにドラッグすることもできます。縦のマーカーが挿入位置を示します。</li>
     <li><code>@</code> を入力し、「添付ファイルを追加…」（<code>@attach</code>）を選ぶと、画像やほかのファイルをまとめて選択できます。</li>
     <li>添付ファイルはアイコンで表示され、Vim では 1 文字として移動できます。ツールバーのクリップか <kbd>⌘⇧A</kbd> で、現在のノートの添付ファイルを一覧表示し、ファイル名で絞り込めます。<kbd>⌘⌥A</kbd> で添付ファイルを追加し、<kbd>⌘⇧↩</kbd> でカーソル位置の添付ファイルを開けます。3 つの操作はコマンドパレットにもあります。</li>
-    <li>画像アイコンにポインタを重ねるとサムネイルを表示します。アイコンをクリックすると、ノートと同じディスプレイで画像全体を半透明のぼかし背景に表示します。<kbd>+</kbd> と <kbd>−</kbd> で拡大・縮小し、<kbd>0</kbd> で全体表示に戻します。拡大中はドラッグで移動できます。トラックパッドのピンチや <kbd>⌘</kbd> を押しながらのスクロールでも拡大・縮小できます。<kbd>Esc</kbd> または閉じるボタンで戻ります。ほかの添付ファイルは Finder に表示されます。</li>
+    <li>画像アイコンにポインタを重ねるとサムネイルを表示します。アイコンをクリックすると、ノートと同じディスプレイで画像全体を単色の背景に表示します。<kbd>+</kbd> と <kbd>−</kbd> で拡大・縮小し、<kbd>0</kbd> で全体表示に戻します。拡大中はドラッグで移動できます。トラックパッドのピンチや <kbd>⌘</kbd> を押しながらのスクロールでも拡大・縮小できます。<kbd>Esc</kbd> または閉じるボタンで戻ります。ほかの添付ファイルは Finder に表示されます。</li>
   </ul>
   <p>貼り付けやドラッグで追加する画像は 1 枚あたり最大 25 MiB です。PNG、JPEG、GIF、HEIC、TIFF、WebP などに対応します。アニメーション画像のプレビューには主要フレームが表示されます。</p>
   <p>新しいファイルはノートごとに <code>attachments/&lt;ノートのフォルダ名&gt;/</code> に保存されます。ノートには <code>![スクリーンショット.png](../attachments/bm90ZQ/07c7bda0-55be-4859-b2e7-66a23970166c.png)</code> のような Markdown の参照が記録されます。ノートを削除すると、Markdown ファイルと添付フォルダが Inkflit のゴミ箱に移動します。取り消しや設定からノートを復元すると、添付ファイルも戻ります。</p>
@@ -2199,6 +2360,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>位置の中にカーソル位置付きのスニペットを挿入すると、外側の残りの位置は終了します。</li>
     <li>値の取得に時間がかかるスニペット（IP アドレスなど）：その間にカーソルを動かしていれば、カーソルは戻されません。</li>
   </ul>
+  <p>ノート内の下線付き URL は ⌘ を押しながらクリックすると開けます。</p>
 </section>
 
 <section id="blocks">
@@ -2441,7 +2603,7 @@ ans / 2 =
     <li>計算ブロックの <code>@min</code> には最小値関数と分の単位 <code>@minute</code> が表示されます。分を選ぶと <code>min</code> が挿入されます。<code>@ms</code> にはタイムスタンプとミリ秒の単位 <code>@millisecond</code> が表示されます。</li>
   </ul>
   <h3>ハイライト</h3>
-  <p>計算ブロックは「設定 → 外観」のコードの配色で色分けされます。ライトとダークのどちらにも対応します：</p>
+  <p>計算ブロックにはコードと同じ構文色を使用します。</p>
   <table>
     <thead><tr><th>要素</th><th>例</th></tr></thead>
     <tbody>
@@ -2471,7 +2633,7 @@ ans / 2 =
     <li>括弧と引用符は自動で閉じられます。<kbd>Return</kbd> はインデントを保ち、<kbd>Tab</kbd> でインデント、<kbd>⇧Tab</kbd> でインデント解除します。</li>
     <li>何も選択していないときは、<kbd>⌘C</kbd> でブロック全体をコピーします。</li>
   </ul>
-  <p>「設定 → 編集 → コードのインデント」でスペース 2 つ、スペース 4 つ、タブから選べます。「設定 → 外観 → コードの配色」では配色を選び、プレビューを確認できます。</p>
+  <p>「設定 → 編集 → コードのインデント」でスペース 2 つ、スペース 4 つ、タブから選べます。</p>
   <p>「設定 → 編集 → コードの行番号を表示」をオンにすると、コードブロックごとに 1 から行番号が表示されます。「相対行番号」をオンにすると、カーソルのあるブロックで現在行からの距離を表示します。現在行とほかのブロックは絶対行番号のままです。</p>
 </section>
 
@@ -2486,6 +2648,7 @@ ans / 2 =
   <p>これはエディタ内の Vim エミュレーションで、Neovim ではありません。vimrc は読み込まれません。</p>
   <p>「設定 → 編集 → Vim モード」またはコマンドパレットでオフにできます。オフにすると直接入力できます。固定していないウインドウは <kbd>Esc</kbd> で隠せます。<kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd> で取り消しとやり直しができます。</p>
   <p>「設定 → 編集」の <b>Vim と macOS のクリップボードを同期</b> をオンにすると、<kbd>yy</kbd> と <kbd>dd</kbd> がシステムのクリップボードに書き込み、<kbd>p</kbd> と <kbd>P</kbd> でほかのアプリからコピーした最新のテキストも貼り付けられます。初期設定はオフです。<kbd>"+yy</kbd>、<kbd>"+dd</kbd>、<kbd>"+p</kbd> でシステムのクリップボードを一回だけ利用できます。</p>
+  <p>Vim のノーマルモードでは、半角と全角が混在する行でも <kbd>j</kbd> と <kbd>k</kbd> で画面上の桁位置を保って移動できます。</p>
 </section>
 
 <section id="settings">
@@ -2496,17 +2659,18 @@ ans / 2 =
     <thead><tr><th>タブ</th><th>項目</th></tr></thead>
     <tbody>
       <tr><td>一般</td><td>ログイン時に起動、言語、グローバルショートカット</td></tr>
-      <tr><td>外観</td><td>表示モード、アクセントカラー、エディタのフォントとサイズ、背景の質感、質感の強さ、ウインドウサイズのリセット、不透明度、背景のぼかし、コードの配色。<kbd>⌥</kbd> を押しながらスライダーを動かすと 5% 単位で調整できます。</td></tr>
+      <tr><td>外観</td><td>エディタのフォント、文字サイズ、ウインドウサイズのリセット。</td></tr>
       <tr><td>編集</td><td>Vim モード、Esc を 2 回押してウインドウを隠す設定、Vim と macOS のクリップボードを同期、コードのインデント、コードの行番号を表示、相対行番号</td></tr>
       <tr><td>スニペット</td><td>自分のスニペットと<a href="#writing">スニペットの有効設定</a></td></tr>
       <tr><td>データ</td><td>ノートの保存場所、自動バックアップ、履歴、ゴミ箱、インデックス復旧</td></tr>
       <tr><td>情報</td><td>現在のバージョン、ガイドノートを再作成、ヘルプを開く</td></tr>
     </tbody>
   </table>
-  <p><b>外観</b>で「システムに従う」（標準）、「ライト」、「ダーク」から選べます。<b>アクセントカラー</b>には「コーラの赤と青」「クリスマス」「漆の朱」「ミッドナイトゴールド」「ピーコックブルーと金」もあります。いずれもツールバー、本文、メニューに複数の色を組み合わせ、表示モードに合わせて切り替わります。</p>
-  <h3>背景の質感</h3>
-  <p>「設定 → 外観 → 背景の質感」で、無地、宣紙、ウールフェルト、細粒の砂岩、粗織りリネンから選べます。「質感の強さ」は初期値が 50% で、0% にすると無地になります。デスクトップの透け具合はウインドウの不透明度で調整します。 「無地」を選ぶと質感の強さのスライダーは無効になり、設定値は保持されます。</p>
-  <p>コマンドパレットに <code>background material</code> と入力するか、「粗織りリネン」などの名前で検索します。質感を選択したら <code>texture strength</code> を開き、<code>37%</code> などの値を入力できます。</p>
+  <p>「設定 → 外観」でテーマを選ぶか、⌘⇧P でテーマ名を検索します。テーマはノート全体に適用され、再起動後も保持されます。初期設定は GitHub Light Default です。</p>
+  <ul>
+    <li><strong>ライト</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
+    <li><strong>ダーク</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+  </ul>
 </section>
 
 <section id="shortcuts">
@@ -2583,7 +2747,7 @@ open 'inkflit://note/get?index=1'</code></pre>
 <script>
   const languages = [...document.querySelectorAll('template[data-lang]')].map(t => t.dataset.lang);
   function pickLanguage() {
-    const asked = params.get('lang');
+    const asked = new URLSearchParams(location.search).get('lang');
     if (languages.includes(asked)) return asked;
     for (const tag of navigator.languages.map(value => value.toLowerCase())) {
       if (tag.startsWith('zh')) return /hant|tw|hk|mo/.test(tag) ? 'zh-Hant' : 'zh-Hans';

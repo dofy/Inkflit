@@ -1,3 +1,4 @@
+import editorThemes from '../Resources/EditorThemes.json' with { type: 'json' };
 import { draft } from './note-protection.js';
 import { displayProtection, lockSelectedNote, noteIsProtected } from './protected-note-view.js';
 import { Vim, getCM } from '@replit/codemirror-vim';
@@ -9,8 +10,6 @@ import { deleteNote, hasDeleteNotices, restoreLastDeleted } from './delete-notic
 import { formatCurrentNote } from './note-format.js';
 import { copyText } from './clipboard.js';
 import { showToast } from './toast.js';
-import { codeThemes } from './code-themes.js';
-import { uiThemes } from './ui-themes.js';
 import { blockMenuOpen, closeBlockMenu, currentBlockScope, openInsertBlockMenu, canInsertBlock, deleteCurrentBlock, openCurrentBlockMenu, planAdjacentBlockLine, planAdjacentTextLine } from './block-menu.js';
 import { closeLanguageMenu, languageMenuOpen, openCurrentLanguageMenu, currentLanguageScope } from './language-menu.js';
 import { scopeAt, scopesOf } from './features.js';
@@ -213,10 +212,6 @@ function toggleComments(editor) {
 const choices = (action, pairs) => () => pairs.map(([value, label, aliases = []]) => ({ label: t(label), aliases: [value, ...aliases], current: commandState[action] === value, run: () => nativeCommand(action, value) }));
 // Presets plus the current value when it is not one of them.
 const withCurrent = (values, action) => { const value = Number(commandState[action]); return Number.isInteger(value) && !values.includes(value) ? [...values, value].sort((a, b) => b - a) : values; };
-const percent = (action, values, min, max) => Object.assign(
-  () => withCurrent(values, action).map(value => ({ label: `${value}%`, aliases: [String(value)], current: commandState[action] === String(value), run: () => nativeCommand(action, String(value)) })),
-  { typed: query => { const value = Number(query.trim().replace(/%$/, '')); return Number.isInteger(value) && value >= min && value <= max ? { label: `${value}%`, run: () => nativeCommand(action, String(value)) } : null; } }
-);
 const versions = count => t('palette.keepVersions').replace('%d', String(count));
 const backups = Object.assign(() => [
   { label: t('settings.off'), aliases: ['off'], current: commandState.backup === 'off', run: () => nativeCommand('backup', 'off') },
@@ -226,19 +221,12 @@ const backups = Object.assign(() => [
 
 const onOff = [['on', 'palette.on'], ['off', 'settings.off']];
 const settingsCommands = [
+  { id: 'editor-theme', label: 'settings.editorTheme', group: setting,
+    aliases: ['color theme palette', '配色 主题 切换配色', '配色 主題 切換配色', 'カラーテーマ'],
+    children: () => editorThemes.map(theme => ({ label: theme.name,
+      aliases: [theme.id, theme.appearance, t(theme.appearance === 'light' ? 'settings.lightThemes' : 'settings.darkThemes')],
+      current: commandState['editor-theme'] === theme.id, run: () => nativeCommand('editor-theme', theme.id) })) },
   { id: 'vim-double-escape', label: 'settings.vimDoubleEscape', group: setting, aliases: ['vim escape esc double single hide window', '两次 Esc 退出窗口 关闭窗口', '兩次 Esc 關閉視窗'], children: choices('vim-double-escape', onOff) },
-  { id: 'color-scheme', label: 'settings.colorScheme', group: setting, aliases: ['appearance color scheme dark light system'], children: choices('color-scheme', [['system', 'settings.appearanceSystem'], ['light', 'settings.appearanceLight'], ['dark', 'settings.appearanceDark']]) },
-  { id: 'ui-theme', label: 'settings.accentColor', group: setting, aliases: ['appearance accent theme color palette', '界面配色', '介面配色'],
-    children: choices('ui-theme', uiThemes.map(({ id, title, aliases }) => [id, title, aliases])) },
-  { id: 'note-paper', label: 'settings.notePaper', group: setting,
-    aliases: ['appearance background texture material', '背景 纸张 纸纹 布纹', '背景 紙張 紙紋 布紋'],
-    children: choices('note-paper', [['plain', 'settings.paperPlain'], ['xuan', 'settings.paperXuan'], ['felt', 'settings.paperFelt'],
-      ['sandstone', 'settings.paperSandstone'], ['linen', 'settings.paperLinen']]) },
-  { id: 'texture-strength', label: 'settings.textureStrength', group: setting,
-    aliases: ['background texture strength intensity', '背景强度 纹理浓淡', '背景強度 紋理濃淡'],
-    when: () => Boolean(commandState['note-paper']) && commandState['note-paper'] !== 'plain',
-    children: percent('texture-strength', [0, 25, 50, 75, 100], 0, 100) },
-  { id: 'code-theme', label: 'settings.codeColors', group: setting, aliases: ['code syntax theme'], children: choices('code-theme', codeThemes.map(({ id, title }) => [id, title])) },
   { id: 'indent', label: 'settings.codeIndentation', group: setting, aliases: ['code indentation indent'], children: choices('indent', [['spaces2', 'settings.indentTwoSpaces'], ['spaces4', 'settings.indentFourSpaces'], ['tabs', 'Tab']]) },
   { id: 'code-line-numbers', label: 'settings.codeLineNumbers', group: setting,
     aliases: ['code line numbers', '绝对行号', '絕對行號'],
@@ -248,8 +236,6 @@ const settingsCommands = [
     children: choices('relative-line-numbers', onOff) },
   { id: 'language', label: 'settings.language', group: setting, aliases: ['language locale'], children: choices('language', [['system', 'settings.languageSystem'], ['en', 'English'], ['zh-Hans', '简体中文'], ['zh-Hant', '繁體中文'], ['ja', '日本語']]) },
   { id: 'reset-window-size', label: 'settings.resetWindowSize', group: setting, aliases: ['restore reset default window size', '恢复窗口预设大小 恢复默认窗口大小', '恢復視窗預設大小'], run: () => nativeCommand('reset-window-size') },
-  { id: 'opacity', label: 'settings.windowOpacity', group: setting, aliases: ['window opacity transparency'], children: percent('opacity', [100, 90, 80, 70, 60, 50], 50, 100) },
-  { id: 'blur', label: 'settings.backgroundBlur', group: setting, aliases: ['background blur'], children: percent('blur', [0, 20, 40, 60, 80, 100], 0, 100) },
   { id: 'backup', label: 'settings.automaticBackups', group: setting, aliases: ['automatic backup versions'], children: backups },
   { id: 'login', label: 'settings.launchAtLogin', group: setting, aliases: ['launch at login startup'], children: choices('login', onOff) },
   { id: 'snippets', label: 'palette.manageSnippets', group: setting, aliases: ['snippets text replacement @'], run: () => nativeCommand('snippets') },
