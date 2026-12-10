@@ -1310,6 +1310,19 @@ final class NativeCodeEditingTest {
                     const mixed = 'env\nBEFORE=sample-before\n~~~ts\ncount = 42\n~~~\nAFTER=sample-after';
                     await window.inkflitNotesOperation({action:'replace',id,content:mixed});
                     assert(visible('count = 42') && !visible('sample-before') && !visible('sample-after'), 'only env entries are masked around code');
+                    const url = 'postgresql://demo_user:p%40ss@127.0.0.1:05432/books_test?mode=read#top';
+                    await window.inkflitNotesOperation({action:'replace',id,content:'env\nDB=' + url});
+                    const row = editor.querySelector('.cm-env-line');
+                    row.querySelector('.env-toggle').click();
+                    const roles = {scheme:'postgresql', username:'demo_user', password:'p%40ss', host:'127.0.0.1',
+                      port:'05432', path:'books_test', property:'mode', string:'read', fragment:'top'};
+                    for (const [kind, expected] of Object.entries(roles)) {
+                      assert(row.querySelector('.cm-env-' + kind)?.textContent === expected, 'URL highlight for ' + kind);
+                    }
+                    const colors = ['scheme','username','password','host','port'].map(kind => getComputedStyle(row.querySelector('.cm-env-' + kind)).color);
+                    assert(new Set(colors).size === colors.length && !row.querySelector('[data-note-url]'), 'URL component colors in the editor');
+                    row.querySelector('.env-toggle').click();
+                    assert(!visible('p%40ss') && !row.querySelector('.cm-env-value'), 'hiding removes URL component marks');
                     const first = 'FIRST = alpha beta', second = 'SECOND: bravo';
                     for (const [header, footer] of [['env: Test',''], [':::inkflit env','\n:::end']]) {
                       const original = [header, first, second].join('\n') + footer;
@@ -1335,8 +1348,7 @@ final class NativeCodeEditingTest {
                       move(original.indexOf('bravo'));
                       assert(!visible('alpha beta') && visible('bravo'), 'Insert reveal follows caret');
                       view.dispatch({changes:{from:view.state.selection.main.head,insert:'X'},userEvent:'input.type'});
-                      assert(visible('Xbravo') && editor.querySelector('.cm-env-upper')?.textContent === 'X' &&
-                        editor.querySelector('.cm-env-lower')?.textContent === 'bravo', 'Insert highlights edited value on current row');
+                      assert(editor.querySelector('.cm-env-string')?.textContent === 'Xbravo', 'Insert highlights the edited text as one value');
                       key('Escape');
                       assert(!visible('Xbravo') && !editor.querySelector('.cm-env-value') && !view.cm.state.vim.insertMode, 'Escape immediately after typing conceals the value');
                       move(at);

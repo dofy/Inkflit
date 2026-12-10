@@ -5,9 +5,10 @@
 .task-checkbox[aria-checked="true"]:hover{--task-tone:var(--ui-button)}
 .task-checkbox:active{transform:scale(.98)}
 .cm-completed-task-text{
-  color:color-mix(in srgb,var(--ink) 82%,var(--muted));
-  text-decoration:line-through;
-  text-decoration-color:color-mix(in srgb,currentColor 52%,transparent);
+  color:color-mix(in srgb,var(--ink) 45%,var(--muted));
+  text-decoration:line-through solid var(--ui-accent);
+  text-decoration-thickness:max(2px,.11em);
+  text-decoration-skip-ink:none;
 }
 .task-checkbox::before,.task-checkbox::after{content:"";grid-area:1/1;box-sizing:border-box;border-radius:50%}
 .task-checkbox::before{inline-size:100%;block-size:100%;border:1px solid var(--task-tone);border-right-color:transparent;transform:rotate(-45deg)}
@@ -288,13 +289,15 @@ footer{position:relative}
 .editor .cm-tooltip-autocomplete .cm-completionDetail{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .editor .cm-line .cm-env-key { color:var(--accent)!important; font-weight:600; }
-.cm-env-line {
-  --env-upper:var(--syntax-function); --env-lower:var(--syntax-string); --env-digit:var(--syntax-number); --env-symbol:var(--ui-error);
-}
-.editor .cm-line .cm-env-upper { color:var(--env-upper)!important; }
-.editor .cm-line .cm-env-lower { color:var(--env-lower)!important; }
-.editor .cm-line .cm-env-digit { color:var(--env-digit)!important; }
-.editor .cm-line .cm-env-symbol { color:var(--env-symbol)!important; }
+.editor .cm-line :is(.cm-env-upper,.cm-env-host) { color:var(--syntax-function)!important; }
+.editor .cm-line :is(.cm-env-lower,.cm-env-string,.cm-env-path) { color:var(--syntax-string)!important; }
+.editor .cm-line :is(.cm-env-digit,.cm-env-number,.cm-env-port) { color:var(--syntax-number)!important; }
+.editor .cm-line :is(.cm-env-symbol,.cm-env-password) { color:var(--ui-error)!important; }
+.editor .cm-line :is(.cm-env-scheme,.cm-env-unit) { color:var(--syntax-keyword)!important; }
+.editor .cm-line :is(.cm-env-username,.cm-env-reference) { color:var(--syntax-variable)!important; }
+.editor .cm-line :is(.cm-env-property,.cm-env-fragment) { color:var(--syntax-property)!important; }
+.editor .cm-line :is(.cm-env-literal,.cm-env-date,.cm-env-version,.cm-env-identifier) { color:var(--syntax-constant)!important; }
+.editor .cm-line .cm-env-punctuation { color:var(--syntax-comment)!important; }
 .editor .cm-line .cm-env-value span { color:inherit!important; }
 .env-toggle,.env-copy button {
   vertical-align:baseline; padding:1px 5px; border:0; border-radius:4px;

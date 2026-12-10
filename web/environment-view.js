@@ -2,6 +2,7 @@ import { EditorState, StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import { Vim } from '@replit/codemirror-vim';
 import { environmentEntry, environmentMask, environmentValueForCopy } from './environment.js';
+import { environmentValueTokens } from './environment-highlighting.js';
 import { scopeAt, scopesOf } from './features.js';
 import { lang, t } from './i18n.js';
 import { copyText } from './clipboard.js';
@@ -169,13 +170,11 @@ class CopyEntry extends WidgetType {
 
 const keyMark = Decoration.mark({ class: 'cm-env-key' });
 const envLine = Decoration.line({ class: 'cm-env-line' });
-// Keep combining marks and joined emoji in the same span as their base characters.
-const valueHighlights = [
-  { pattern: /[\p{Lu}\p{Lt}][\p{Lu}\p{Lt}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-upper' }) },
-  { pattern: /\p{Ll}[\p{Ll}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-lower' }) },
-  { pattern: /\p{Nd}[\p{Nd}\p{M}]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-digit' }) },
-  { pattern: /[\p{P}\p{S}][\p{P}\p{S}\p{M}\u200d]*/gu, mark: Decoration.mark({ class: 'cm-env-value cm-env-symbol' }) },
-];
+const valueMarks = new Map();
+function valueMark(kind) {
+  if (!valueMarks.has(kind)) valueMarks.set(kind, Decoration.mark({ class: 'cm-env-value cm-env-' + kind }));
+  return valueMarks.get(kind);
+}
 
 function decorate(view) {
   const { state } = view, doc = state.doc, shown = state.field(revealedLine), ranges = [];
@@ -191,11 +190,8 @@ function decorate(view) {
       const visible = shown === line.from, widget = new ValueToggle(visible, valueFrom === line.to);
       if (visible) {
         const value = line.text.slice(entry.valueFrom);
-        for (const { pattern, mark } of valueHighlights) {
-          for (const match of value.matchAll(pattern)) {
-            const from = valueFrom + match.index;
-            ranges.push(mark.range(from, from + match[0].length));
-          }
+        for (const { from, to, kind } of environmentValueTokens(entry.key, value)) {
+          ranges.push(valueMark(kind).range(valueFrom + from, valueFrom + to));
         }
       }
       if (!visible && valueFrom < line.to) ranges.push(Decoration.replace({ widget }).range(valueFrom, line.to));
