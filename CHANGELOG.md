@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
+- Create a note at the beginning with `⌘⇧N` or at the end with `⌘N`. Move the current note one place earlier or later with `⌘⌥[` or `⌘⌥]`. All four actions are available in the command palette. Moving a note keeps it selected, and its position is saved across restarts.
+- Dots separate the individual arrow, Return and Esc key hints in the command palette footer.
+- Revealed environment values highlight URLs, connection strings, paths, JSON and variable references. Completed tasks use a clearer strikethrough.
+
 ## [0.8.0] - 2026-12-07
 
 ### Changed

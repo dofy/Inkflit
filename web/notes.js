@@ -2,14 +2,29 @@ import { app, newNote } from './app.js';
 import { persist } from './persistence.js';
 import { changeEditor } from './editor-view.js';
 import { nudgePageEdge } from './page-slide.js';
+import { refreshNav } from './toolbar.js';
 
-// Notes are ordered like pages: the first is the oldest, new notes go last.
 export function select(id, direction = 0) { if (!app.state || app.state.selected === id) return; changeEditor(id, direction); persist(true); }
-export function createNote(content = '', id) {
+export function createNote({ content = '', id, position = 'last' } = {}) {
   if (!app.state) return;
   const note = newNote(content, id);
-  app.state.notes.push(note);
+  if (position === 'first') app.state.notes.unshift(note);
+  else app.state.notes.push(note);
   changeEditor(note.id);
+  persist(true);
+}
+
+export function moveCurrentNote(direction) {
+  if (!app.state) return;
+  const { notes, selected } = app.state;
+  const index = notes.findIndex(note => note.id === selected);
+  const next = index + direction;
+  if (next < 0 || next >= notes.length) {
+    nudgePageEdge(direction);
+    return;
+  }
+  [notes[index], notes[next]] = [notes[next], notes[index]];
+  refreshNav();
   persist(true);
 }
 

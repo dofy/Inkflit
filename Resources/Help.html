@@ -282,7 +282,7 @@
 <body>
 <div class="layout">
 <nav>
-  <div class="brand"><span class="app-icon" aria-hidden="true"></span><div><b>Inkflit</b><span><span id="brand-label"></span> · 0.8.0</span></div></div>
+  <div class="brand"><span class="app-icon" aria-hidden="true"></span><div><b>Inkflit</b><span><span id="brand-label"></span> · 0.9.0</span></div></div>
   <input id="q" type="search" autocomplete="off">
   <ol id="toc"></ol>
   <p class="empty" id="empty"></p>
@@ -293,7 +293,7 @@
     <div><h1 id="title"></h1><p id="tagline"></p></div>
   </header>
   <div id="content"></div>
-  <footer>Inkflit 0.8.0 · © 2026 phpz.org · <a href="https://inkflit.phpz.org/">inkflit.phpz.org</a> · <a href="https://github.com/dofy/Inkflit">GitHub</a></footer>
+  <footer>Inkflit 0.9.0 · © 2026 phpz.org · <a href="https://inkflit.phpz.org/">inkflit.phpz.org</a> · <a href="https://github.com/dofy/Inkflit">GitHub</a></footer>
 </main>
 </div>
 <template data-lang="en">
@@ -321,9 +321,10 @@
 <section id="notes">
   <h2>Notes</h2>
   <p>Choose <b>Encrypt Note</b> in the command palette (⌘⇧P) and confirm a password to protect the text, imported attachments and saved versions in this storage folder. Enter the password on the locked page to edit. Unlocked notes stay open as you turn pages. Hiding the note window or moving focus to another window locks all of them, even when the note window is pinned. Click the open padlock beside the page counter to lock just the current note. <b>Remove Note Encryption</b> asks for the password before returning the note and attachments to ordinary storage. The password cannot be reset.</p>
-  <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>. New notes from the toolbar or keyboard go at the end.</p>
+  <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>.</p>
   <ul>
-    <li><b>New note:</b> <kbd>⌘N</kbd> or the <b>+</b> button.</li>
+    <li>Use <kbd>⌘N</kbd> or <b>+</b> to add a note at the end. Use <kbd>⌘⇧N</kbd> to add one at the beginning.</li>
+    <li>Press <kbd>⌘⌥[</kbd> to move the current note one place earlier or <kbd>⌘⌥]</kbd> to move it later. All four actions are available in the command palette.</li>
     <li><b>Turn pages:</b> <kbd>⌘[</kbd> and <kbd>⌘]</kbd>, or the arrows in the toolbar. <kbd>⌘⇧[</kbd> and <kbd>⌘⇧]</kbd> jump to the first and the last note.</li>
     <li><b>Jump to a page:</b> <kbd>⌘1</kbd> to <kbd>⌘9</kbd> open notes 1 to 9.</li>
   </ul>
@@ -345,6 +346,7 @@
     <li>Backups and the Trash are not searched.</li>
   </ul>
   <h3>Command palette <kbd>⌘⇧P</kbd></h3>
+  <p>The dots between the keys in the lower right separate individual actions. Use ↑ or ↓ to select a command and ↵ to run it. Esc goes back one level or closes the palette.</p>
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
   <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>
@@ -363,7 +365,10 @@
   <p>Choose code language is available when the cursor is inside code.</p>
   <table class="command-keywords"><thead><tr><th scope="col">Type in the command palette</th><th scope="col">Command</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">Notes</td></tr>
-<tr data-command="new-note"><td><code>new note</code></td><td>New note</td></tr>
+<tr data-command="new-note"><td><code>append note</code></td><td>New note at end</td></tr>
+<tr data-command="new-note-first"><td><code>prepend note</code></td><td>New note at beginning</td></tr>
+<tr data-command="move-note-earlier"><td><code>move note earlier</code></td><td>Move current note earlier</td></tr>
+<tr data-command="move-note-later"><td><code>move note later</code></td><td>Move current note later</td></tr>
 <tr data-command="encrypt-note"><td><code>set note password</code></td><td>Encrypt Note</td></tr>
 <tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>Unlock Note</td></tr>
 <tr data-command="lock-note"><td><code>manual relock note</code></td><td>Lock Note</td></tr>
@@ -372,8 +377,8 @@
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>Note Attachments</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>Previous note</td></tr>
 <tr data-command="next-note"><td><code>next note</code></td><td>Next note</td></tr>
-<tr data-command="first-note"><td><code>first note</code></td><td>First note</td></tr>
-<tr data-command="last-note"><td><code>last note end</code></td><td>Last note</td></tr>
+<tr data-command="first-note"><td><code>go first note</code></td><td>First note</td></tr>
+<tr data-command="last-note"><td><code>go last note</code></td><td>Last note</td></tr>
 <tr data-command="format-note"><td><code>format note</code></td><td>Format Note</td></tr>
 <tr data-command="delete-note"><td><code>delete current note</code></td><td>Delete note</td></tr>
 <tr data-command="restore-last-note"><td><code>undo deleted note</code></td><td>Restore last deleted note</td></tr>
@@ -841,7 +846,7 @@ ans / 2 =
   <h2>Keyboard shortcuts</h2>
   <p>The global shortcut works from any app and can be changed in Settings. The others work while the note window is active.</p>
   <p>Use the command palette to choose a Markdown heading level or toggle a blockquote. The shortcut table below lists the inline formats and lists.</p>
-  <table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody><tr class="group"><td colspan="2">Window</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>Show or hide Inkflit from any app (default; change it in Settings)</td></tr><tr><td><kbd>Esc</kbd></td><td>Hide an unpinned window. In Vim Normal mode, press twice by default.</td></tr><tr><td><kbd>⌘W</kbd></td><td>Close the note window, including when pinned</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>Cycle Normal, Keep Open, and Always on Top</td></tr><tr><td><kbd>⌘,</kbd></td><td>Open Settings</td></tr><tr class="group"><td colspan="2">Notes</td></tr><tr><td><kbd>⌘N</kbd></td><td>New note at the end</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>List attachments in the current note</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Previous / next note</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>First / last note</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>Jump to note 1–9</td></tr><tr><td><kbd>⌘D</kbd></td><td>Delete the current note</td></tr><tr><td><kbd>⌘U</kbd></td><td>Restore the last deleted note (within 12 seconds)</td></tr><tr class="group"><td colspan="2">Search and commands</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>Search notes</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>Command palette</td></tr><tr class="group"><td colspan="2">Editing</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>Increase / decrease the editor font size (⌘= also increases it)</td></tr><tr><td><kbd>⌘↩</kbd></td><td>Toggle the current checklist or Markdown task</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>Choose files to attach</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>Open the attachment at the cursor</td></tr><tr><td><kbd>⌘/</kbd></td><td>Comment or uncomment lines</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>New line below / above the current line or block</td></tr><tr><td><kbd>⌘K</kbd></td><td>Change the current block type</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>Delete the current block</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>Choose the code block language</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>Toggle bold, italic, or strikethrough in Markdown</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>Toggle a numbered list or a bulleted list in Markdown</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>Expand the selection to the enclosing syntax</td></tr><tr><td><kbd>⌘C</kbd></td><td>Copy the whole code block when nothing is selected</td></tr><tr><td><kbd>==</kbd></td><td>Auto-indent in Vim Normal mode. Code uses language rules and the code indentation setting, and checklists follow their levels.</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>Shift indentation in Vim Normal mode. Checklist descendants move with their parent.</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>Undo / redo (with Vim off)</td></tr></tbody></table>
+  <table><thead><tr><th>Keys</th><th>Action</th></tr></thead><tbody><tr class="group"><td colspan="2">Window</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>Show or hide Inkflit from any app (default; change it in Settings)</td></tr><tr><td><kbd>Esc</kbd></td><td>Hide an unpinned window. In Vim Normal mode, press twice by default.</td></tr><tr><td><kbd>⌘W</kbd></td><td>Close the note window, including when pinned</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>Cycle Normal, Keep Open, and Always on Top</td></tr><tr><td><kbd>⌘,</kbd></td><td>Open Settings</td></tr><tr class="group"><td colspan="2">Notes</td></tr><tr><td><kbd>⌘N</kbd></td><td>New note at the end</td></tr><tr><td><kbd>⌘⇧N</kbd></td><td>New note at beginning</td></tr><tr><td><kbd>⌘⌥[</kbd> / <kbd>⌘⌥]</kbd></td><td>Move the current note one place earlier / later</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>List attachments in the current note</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>Previous / next note</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>First / last note</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>Jump to note 1–9</td></tr><tr><td><kbd>⌘D</kbd></td><td>Delete the current note</td></tr><tr><td><kbd>⌘U</kbd></td><td>Restore the last deleted note (within 12 seconds)</td></tr><tr class="group"><td colspan="2">Search and commands</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>Search notes</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>Command palette</td></tr><tr class="group"><td colspan="2">Editing</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>Increase / decrease the editor font size (⌘= also increases it)</td></tr><tr><td><kbd>⌘↩</kbd></td><td>Toggle the current checklist or Markdown task</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>Choose files to attach</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>Open the attachment at the cursor</td></tr><tr><td><kbd>⌘/</kbd></td><td>Comment or uncomment lines</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>New line below / above the current line or block</td></tr><tr><td><kbd>⌘K</kbd></td><td>Change the current block type</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>Delete the current block</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>Choose the code block language</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>Toggle bold, italic, or strikethrough in Markdown</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>Toggle a numbered list or a bulleted list in Markdown</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>Expand the selection to the enclosing syntax</td></tr><tr><td><kbd>⌘C</kbd></td><td>Copy the whole code block when nothing is selected</td></tr><tr><td><kbd>==</kbd></td><td>Auto-indent in Vim Normal mode. Code uses language rules and the code indentation setting, and checklists follow their levels.</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>Shift indentation in Vim Normal mode. Checklist descendants move with their parent.</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>Undo / redo (with Vim off)</td></tr></tbody></table>
 </section>
 
 <section id="data">
@@ -933,9 +938,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="notes">
   <h2>笔记</h2>
   <p>在命令面板（⌘⇧P）选择<b>加密笔记</b>并确认密码，即可保护当前存储目录中的正文、导入的附件和历史版本。在锁定页输入密码即可编辑。翻页时会保留已解锁的笔记。收起笔记窗口或将焦点切到其他窗口时，所有笔记都会重新锁定，钉住的窗口也一样。点击翻页旁的开锁图标可单独锁定当前笔记。选择<b>解除笔记加密</b>并再次输入密码，可将正文和附件恢复为普通存储。密码遗失后无法重置。</p>
-  <p>笔记像本子的书页一样依次排列。工具栏显示当前位置，例如 <code>2 / 5</code>。用工具栏或快捷键新建的笔记会加在最后。</p>
+  <p>笔记像本子的书页一样依次排列。工具栏显示当前位置，例如 <code>2 / 5</code>。</p>
   <ul>
-    <li><b>新建：</b><kbd>⌘N</kbd>，或工具栏上的 <b>+</b>。</li>
+    <li>按 <kbd>⌘N</kbd> 或点 <b>+</b> 在末尾新建笔记，按 <kbd>⌘⇧N</kbd> 在开头新建。</li>
+    <li>按 <kbd>⌘⌥[</kbd> 将当前笔记前移一位，按 <kbd>⌘⌥]</kbd> 后移一位。这四项操作都可从命令面板执行。</li>
     <li><b>翻页：</b><kbd>⌘[</kbd> 和 <kbd>⌘]</kbd>，或工具栏上的箭头。<kbd>⌘⇧[</kbd> 和 <kbd>⌘⇧]</kbd> 跳到第一条和最后一条笔记。</li>
     <li><b>跳到某一页：</b><kbd>⌘1</kbd> 到 <kbd>⌘9</kbd> 打开第 1 到第 9 篇。</li>
   </ul>
@@ -957,6 +963,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>不搜索备份和回收站。</li>
   </ul>
   <h3>命令面板 <kbd>⌘⇧P</kbd></h3>
+  <p>右下角的圆点分隔各个按键。按 ↑ 或 ↓ 选择命令，按 ↵ 执行，按 Esc 返回上一级或关闭面板。</p>
   <p>搜索 <code>format</code> 并选择「格式化笔记」，可整理当前笔记里数学公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 代码块。在环境变量块和整页环境变量笔记中，条目会统一为 <code>KEY=value</code>，保留原值。代码沿用「代码缩进」设置，整次操作可以一步撤销。</p>
   <p>在命令面板可以执行笔记操作、修改设置。用过的命令按最后一次执行的先后排序，最近执行的排在最前。</p>
   <ul>
@@ -975,7 +982,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p>光标位于代码中时，可使用「选择代码语言」。</p>
   <table class="command-keywords"><thead><tr><th scope="col">输入关键词</th><th scope="col">对应指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">笔记</td></tr>
-<tr data-command="new-note"><td><code>new note</code></td><td>新建笔记</td></tr>
+<tr data-command="new-note"><td><code>append note</code></td><td>在末尾新建笔记</td></tr>
+<tr data-command="new-note-first"><td><code>prepend note</code></td><td>在开头新建笔记</td></tr>
+<tr data-command="move-note-earlier"><td><code>move note earlier</code></td><td>前移当前笔记</td></tr>
+<tr data-command="move-note-later"><td><code>move note later</code></td><td>后移当前笔记</td></tr>
 <tr data-command="encrypt-note"><td><code>set note password</code></td><td>加密笔记</td></tr>
 <tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>解锁笔记</td></tr>
 <tr data-command="lock-note"><td><code>manual relock note</code></td><td>锁定笔记</td></tr>
@@ -984,8 +994,8 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>查看笔记附件</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>上一条笔记</td></tr>
 <tr data-command="next-note"><td><code>next note</code></td><td>下一条笔记</td></tr>
-<tr data-command="first-note"><td><code>first note</code></td><td>第一条笔记</td></tr>
-<tr data-command="last-note"><td><code>last note end</code></td><td>最后一条笔记</td></tr>
+<tr data-command="first-note"><td><code>go first note</code></td><td>第一条笔记</td></tr>
+<tr data-command="last-note"><td><code>go last note</code></td><td>最后一条笔记</td></tr>
 <tr data-command="format-note"><td><code>format note</code></td><td>格式化笔记</td></tr>
 <tr data-command="delete-note"><td><code>delete current note</code></td><td>删除笔记</td></tr>
 <tr data-command="restore-last-note"><td><code>undo deleted note</code></td><td>恢复最近删除的笔记</td></tr>
@@ -1453,7 +1463,7 @@ ans / 2 =
   <h2>快捷键</h2>
   <p>全局快捷键在任何应用里都能用，可以在设置中更改。其他快捷键在笔记窗口激活时可用。</p>
   <p>可在命令面板选择 Markdown 标题级别或切换引用。粗体、斜体、删除线和列表的按键见下方快捷键表。</p>
-  <table><thead><tr><th>按键</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">窗口</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>在任意应用中显示或隐藏 Inkflit（默认快捷键，可在设置中更改）</td></tr><tr><td><kbd>Esc</kbd></td><td>收起未固定的窗口（Vim Normal 模式下默认连按两次）</td></tr><tr><td><kbd>⌘W</kbd></td><td>收起笔记窗口，固定时也可用</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>循环切换普通、保持打开和置顶</td></tr><tr><td><kbd>⌘,</kbd></td><td>打开设置</td></tr><tr class="group"><td colspan="2">笔记</td></tr><tr><td><kbd>⌘N</kbd></td><td>在末尾新建笔记</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>查看当前笔记的附件</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>上一条 / 下一条笔记</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>第一条 / 最后一条笔记</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>跳到第 1–9 条笔记</td></tr><tr><td><kbd>⌘D</kbd></td><td>删除当前笔记</td></tr><tr><td><kbd>⌘U</kbd></td><td>恢复刚删除的笔记（12 秒内）</td></tr><tr class="group"><td colspan="2">搜索与命令</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>搜索笔记</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>命令面板</td></tr><tr class="group"><td colspan="2">编辑</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>增大 / 减小编辑器字号（⌘= 也可放大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>切换当前清单项或 Markdown 任务的完成状态</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>选择要添加的附件</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>打开光标处的附件</td></tr><tr><td><kbd>⌘/</kbd></td><td>注释或取消注释</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>在当前行或块下方 / 上方插入空行</td></tr><tr><td><kbd>⌘K</kbd></td><td>更改当前块类型</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>删除当前块</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>选择代码块语言</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>切换 Markdown 粗体、斜体或删除线</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>切换 Markdown 有序列表或无序列表</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>将选区扩大到外层语法结构</td></tr><tr><td><kbd>⌘C</kbd></td><td>未选中内容时复制整个代码块</td></tr><tr><td><kbd>==</kbd></td><td>在 Vim Normal 模式下自动缩进。代码遵循语言规则和缩进设置，清单按层级调整。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>在 Vim Normal 模式下缩进或反缩进。清单子项随父项一起移动。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>撤销 / 重做（关闭 Vim 时）</td></tr></tbody></table>
+  <table><thead><tr><th>按键</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">窗口</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>在任意应用中显示或隐藏 Inkflit（默认快捷键，可在设置中更改）</td></tr><tr><td><kbd>Esc</kbd></td><td>收起未固定的窗口（Vim Normal 模式下默认连按两次）</td></tr><tr><td><kbd>⌘W</kbd></td><td>收起笔记窗口，固定时也可用</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>循环切换普通、保持打开和置顶</td></tr><tr><td><kbd>⌘,</kbd></td><td>打开设置</td></tr><tr class="group"><td colspan="2">笔记</td></tr><tr><td><kbd>⌘N</kbd></td><td>在末尾新建笔记</td></tr><tr><td><kbd>⌘⇧N</kbd></td><td>在开头新建笔记</td></tr><tr><td><kbd>⌘⌥[</kbd> / <kbd>⌘⌥]</kbd></td><td>将当前笔记前移 / 后移一位</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>查看当前笔记的附件</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>上一条 / 下一条笔记</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>第一条 / 最后一条笔记</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>跳到第 1–9 条笔记</td></tr><tr><td><kbd>⌘D</kbd></td><td>删除当前笔记</td></tr><tr><td><kbd>⌘U</kbd></td><td>恢复刚删除的笔记（12 秒内）</td></tr><tr class="group"><td colspan="2">搜索与命令</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>搜索笔记</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>命令面板</td></tr><tr class="group"><td colspan="2">编辑</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>增大 / 减小编辑器字号（⌘= 也可放大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>切换当前清单项或 Markdown 任务的完成状态</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>选择要添加的附件</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>打开光标处的附件</td></tr><tr><td><kbd>⌘/</kbd></td><td>注释或取消注释</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>在当前行或块下方 / 上方插入空行</td></tr><tr><td><kbd>⌘K</kbd></td><td>更改当前块类型</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>删除当前块</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>选择代码块语言</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>切换 Markdown 粗体、斜体或删除线</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>切换 Markdown 有序列表或无序列表</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>将选区扩大到外层语法结构</td></tr><tr><td><kbd>⌘C</kbd></td><td>未选中内容时复制整个代码块</td></tr><tr><td><kbd>==</kbd></td><td>在 Vim Normal 模式下自动缩进。代码遵循语言规则和缩进设置，清单按层级调整。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>在 Vim Normal 模式下缩进或反缩进。清单子项随父项一起移动。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>撤销 / 重做（关闭 Vim 时）</td></tr></tbody></table>
 </section>
 
 <section id="data">
@@ -1545,9 +1555,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="notes">
   <h2>筆記</h2>
   <p>在命令面板（⌘⇧P）選擇<b>加密筆記</b>並確認密碼，即可保護目前儲存位置的內文、匯入的附件與歷史版本。在鎖定頁輸入密碼即可編輯。翻頁時會保留已解鎖的筆記。收起筆記視窗或將焦點切到其他視窗時，所有筆記都會重新鎖定，釘選的視窗也一樣。按一下翻頁旁的開鎖圖示可單獨鎖定目前的筆記。選擇<b>解除筆記加密</b>並再次輸入密碼，即可恢復一般儲存。遺失密碼後無法重設。</p>
-  <p>筆記像筆記本的書頁一樣依序排列。工具列顯示目前位置，例如 <code>2 / 5</code>。用工具列或快捷鍵新增的筆記會加在最後。</p>
+  <p>筆記像筆記本的書頁一樣依序排列。工具列顯示目前位置，例如 <code>2 / 5</code>。</p>
   <ul>
-    <li><b>新增：</b><kbd>⌘N</kbd>，或工具列上的 <b>+</b>。</li>
+    <li>按 <kbd>⌘N</kbd> 或點 <b>+</b> 在最後新增筆記，按 <kbd>⌘⇧N</kbd> 在開頭新增。</li>
+    <li>按 <kbd>⌘⌥[</kbd> 將目前筆記往前移一位，按 <kbd>⌘⌥]</kbd> 往後移一位。這四項操作都可從指令面板執行。</li>
     <li><b>翻頁：</b><kbd>⌘[</kbd> 和 <kbd>⌘]</kbd>，或工具列上的箭頭。<kbd>⌘⇧[</kbd> 和 <kbd>⌘⇧]</kbd> 跳到第一則和最後一則筆記。</li>
     <li><b>跳到某一頁：</b><kbd>⌘1</kbd> 到 <kbd>⌘9</kbd> 開啟第 1 到第 9 則。</li>
   </ul>
@@ -1569,6 +1580,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>不搜尋備份和垃圾桶。</li>
   </ul>
   <h3>命令面板 <kbd>⌘⇧P</kbd></h3>
+  <p>右下角的圓點分隔各個按鍵。按 ↑ 或 ↓ 選擇指令，按 ↵ 執行，按 Esc 返回上一層或關閉面板。</p>
   <p>搜尋 <code>format</code> 並選擇「格式化筆記」，可整理目前筆記中數學公式的空格，以及 JavaScript、TypeScript、JSON、HTML、CSS、Markdown 和 YAML 程式碼區塊。在環境變數區塊和整頁環境變數筆記中，各項會統一為 <code>KEY=value</code>，保留原值。程式碼沿用「程式碼縮排」設定，整次操作可以一步復原。</p>
   <p>在命令面板可執行筆記操作、修改設定。用過的命令依最後一次執行的先後排序，最近執行的排在最前。</p>
   <ul>
@@ -1587,7 +1599,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p>游標位於程式碼中時，可使用「選擇程式碼語言」。</p>
   <table class="command-keywords"><thead><tr><th scope="col">輸入關鍵詞</th><th scope="col">對應指令</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">筆記</td></tr>
-<tr data-command="new-note"><td><code>new note</code></td><td>新增筆記</td></tr>
+<tr data-command="new-note"><td><code>append note</code></td><td>在最後新增筆記</td></tr>
+<tr data-command="new-note-first"><td><code>prepend note</code></td><td>在開頭新增筆記</td></tr>
+<tr data-command="move-note-earlier"><td><code>move note earlier</code></td><td>將目前筆記往前移</td></tr>
+<tr data-command="move-note-later"><td><code>move note later</code></td><td>將目前筆記往後移</td></tr>
 <tr data-command="encrypt-note"><td><code>set note password</code></td><td>加密筆記</td></tr>
 <tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>解鎖筆記</td></tr>
 <tr data-command="lock-note"><td><code>manual relock note</code></td><td>鎖定筆記</td></tr>
@@ -1596,8 +1611,8 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>查看筆記附件</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>上一則筆記</td></tr>
 <tr data-command="next-note"><td><code>next note</code></td><td>下一則筆記</td></tr>
-<tr data-command="first-note"><td><code>first note</code></td><td>第一則筆記</td></tr>
-<tr data-command="last-note"><td><code>last note end</code></td><td>最後一則筆記</td></tr>
+<tr data-command="first-note"><td><code>go first note</code></td><td>第一則筆記</td></tr>
+<tr data-command="last-note"><td><code>go last note</code></td><td>最後一則筆記</td></tr>
 <tr data-command="format-note"><td><code>format note</code></td><td>格式化筆記</td></tr>
 <tr data-command="delete-note"><td><code>delete current note</code></td><td>刪除筆記</td></tr>
 <tr data-command="restore-last-note"><td><code>undo deleted note</code></td><td>復原最近刪除的筆記</td></tr>
@@ -2065,7 +2080,7 @@ ans / 2 =
   <h2>快捷鍵</h2>
   <p>全域快捷鍵在任何應用程式裡都能使用，可以在設定中變更。其他快捷鍵在筆記視窗作用中時可用。</p>
   <p>可在命令面板選擇 Markdown 標題級別或切換引用區塊。粗體、斜體、刪除線和清單的按鍵見下方快捷鍵表。</p>
-  <table><thead><tr><th>按鍵</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">視窗</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>在任何應用程式中顯示或隱藏 Inkflit（預設快捷鍵，可在設定中變更）</td></tr><tr><td><kbd>Esc</kbd></td><td>收起未固定的視窗（Vim 一般模式下預設連按兩次）</td></tr><tr><td><kbd>⌘W</kbd></td><td>收起筆記視窗，固定時也可用</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>循環切換一般、保持開啟和置頂</td></tr><tr><td><kbd>⌘,</kbd></td><td>開啟設定</td></tr><tr class="group"><td colspan="2">筆記</td></tr><tr><td><kbd>⌘N</kbd></td><td>在最後新增筆記</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>查看目前筆記的附件</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>上一則 / 下一則筆記</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>第一則 / 最後一則筆記</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>跳到第 1–9 則筆記</td></tr><tr><td><kbd>⌘D</kbd></td><td>刪除目前筆記</td></tr><tr><td><kbd>⌘U</kbd></td><td>還原剛刪除的筆記（12 秒內）</td></tr><tr class="group"><td colspan="2">搜尋與命令</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>搜尋筆記</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>命令面板</td></tr><tr class="group"><td colspan="2">編輯</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>放大 / 縮小編輯器字型（⌘= 也可放大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>切換目前清單項目或 Markdown 待辦的完成狀態</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>選擇要加入的附件</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>開啟游標處的附件</td></tr><tr><td><kbd>⌘/</kbd></td><td>註解或取消註解</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>在目前行或區塊下方 / 上方插入空行</td></tr><tr><td><kbd>⌘K</kbd></td><td>變更目前區塊類型</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>刪除目前區塊</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>選擇程式碼區塊語言</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>切換 Markdown 粗體、斜體或刪除線</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>切換 Markdown 編號清單或項目符號清單</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>將選取範圍擴大到外層語法結構</td></tr><tr><td><kbd>⌘C</kbd></td><td>未選取內容時複製整個程式碼區塊</td></tr><tr><td><kbd>==</kbd></td><td>在 Vim 一般模式下自動縮排。程式碼依語言規則和縮排設定調整，清單依層級調整。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>在 Vim 一般模式下增加或減少縮排。清單子項會跟隨父項移動。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>復原 / 重做（關閉 Vim 時）</td></tr></tbody></table>
+  <table><thead><tr><th>按鍵</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">視窗</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>在任何應用程式中顯示或隱藏 Inkflit（預設快捷鍵，可在設定中變更）</td></tr><tr><td><kbd>Esc</kbd></td><td>收起未固定的視窗（Vim 一般模式下預設連按兩次）</td></tr><tr><td><kbd>⌘W</kbd></td><td>收起筆記視窗，固定時也可用</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>循環切換一般、保持開啟和置頂</td></tr><tr><td><kbd>⌘,</kbd></td><td>開啟設定</td></tr><tr class="group"><td colspan="2">筆記</td></tr><tr><td><kbd>⌘N</kbd></td><td>在最後新增筆記</td></tr><tr><td><kbd>⌘⇧N</kbd></td><td>在開頭新增筆記</td></tr><tr><td><kbd>⌘⌥[</kbd> / <kbd>⌘⌥]</kbd></td><td>將目前筆記往前 / 往後移一位</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>查看目前筆記的附件</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>上一則 / 下一則筆記</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>第一則 / 最後一則筆記</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>跳到第 1–9 則筆記</td></tr><tr><td><kbd>⌘D</kbd></td><td>刪除目前筆記</td></tr><tr><td><kbd>⌘U</kbd></td><td>還原剛刪除的筆記（12 秒內）</td></tr><tr class="group"><td colspan="2">搜尋與命令</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>搜尋筆記</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>命令面板</td></tr><tr class="group"><td colspan="2">編輯</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>放大 / 縮小編輯器字型（⌘= 也可放大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>切換目前清單項目或 Markdown 待辦的完成狀態</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>選擇要加入的附件</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>開啟游標處的附件</td></tr><tr><td><kbd>⌘/</kbd></td><td>註解或取消註解</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>在目前行或區塊下方 / 上方插入空行</td></tr><tr><td><kbd>⌘K</kbd></td><td>變更目前區塊類型</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>刪除目前區塊</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>選擇程式碼區塊語言</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>切換 Markdown 粗體、斜體或刪除線</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>切換 Markdown 編號清單或項目符號清單</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>將選取範圍擴大到外層語法結構</td></tr><tr><td><kbd>⌘C</kbd></td><td>未選取內容時複製整個程式碼區塊</td></tr><tr><td><kbd>==</kbd></td><td>在 Vim 一般模式下自動縮排。程式碼依語言規則和縮排設定調整，清單依層級調整。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>在 Vim 一般模式下增加或減少縮排。清單子項會跟隨父項移動。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>復原 / 重做（關閉 Vim 時）</td></tr></tbody></table>
 </section>
 
 <section id="data">
@@ -2157,9 +2172,10 @@ open 'inkflit://note/get?index=1'</code></pre>
 <section id="notes">
   <h2>ノート</h2>
   <p>コマンドパレット（⌘⇧P）で<b>ノートを暗号化</b>を選び、パスワードを2回入力します。現在の保存先にある本文、取り込んだ添付ファイル、保存済みの版が保護されます。ロック画面でパスワードを入力すると編集できます。ページを移動してもロック解除は有効です。ノートのウインドウを隠すか、別のウインドウにフォーカスを移すと、解除したすべてのノートが再びロックされます。ウインドウを固定している場合も同様です。ページ番号の横の開いた鍵をクリックすると、現在のノートだけをロックできます。<b>ノートの暗号化を解除</b>でパスワードを入力すると通常の保存に戻ります。パスワードは再設定できません。</p>
-  <p>ノートはノートブックのページのように並びます。ツールバーに現在の位置（<code>2 / 5</code> など）が表示されます。ツールバーやショートカットで作成したノートは末尾に追加されます。</p>
+  <p>ノートはノートブックのページのように並びます。ツールバーに現在の位置（<code>2 / 5</code> など）が表示されます。</p>
   <ul>
-    <li><b>新規作成：</b><kbd>⌘N</kbd>、またはツールバーの <b>+</b>。</li>
+    <li><kbd>⌘N</kbd> または <b>+</b> で末尾に、<kbd>⌘⇧N</kbd> で先頭にノートを作成します。</li>
+    <li><kbd>⌘⌥[</kbd> で現在のノートを一つ前へ、<kbd>⌘⌥]</kbd> で一つ後ろへ移動します。どの操作もコマンドパレットから実行できます。</li>
     <li><b>ページをめくる：</b><kbd>⌘[</kbd> と <kbd>⌘]</kbd>、またはツールバーの矢印。<kbd>⌘⇧[</kbd> と <kbd>⌘⇧]</kbd> で最初と最後のノートへ移動します。</li>
     <li><b>ページへ移動：</b><kbd>⌘1</kbd>〜<kbd>⌘9</kbd> で 1〜9 番目のノートを開きます。</li>
   </ul>
@@ -2181,6 +2197,7 @@ open 'inkflit://note/get?index=1'</code></pre>
     <li>バックアップとゴミ箱は検索しません。</li>
   </ul>
   <h3>コマンドパレット <kbd>⌘⇧P</kbd></h3>
+  <p>右下の各キーは中点で区切られています。↑ または ↓ でコマンドを選び、↵ で実行します。Esc で一つ前の階層に戻るか、パレットを閉じます。</p>
   <p><code>format</code> で検索して「ノートを整形」を選ぶと、現在のノートの数式の空白と、JavaScript、TypeScript、JSON、HTML、CSS、Markdown、YAML のコードブロックを整形できます。環境変数のブロックとノートでは、値を保持したまま各行を <code>KEY=value</code> 形式に揃えます。コードにはインデント設定が適用され、操作全体を一度で取り消せます。</p>
   <p>コマンドパレットからノートを操作したり、設定を変更したりできます。使ったコマンドを最終実行順に新しいものから表示します。</p>
   <ul>
@@ -2199,7 +2216,10 @@ open 'inkflit://note/get?index=1'</code></pre>
   <p>コード内にカーソルがあるときに「コード言語を選択」を利用できます。</p>
   <table class="command-keywords"><thead><tr><th scope="col">入力するキーワード</th><th scope="col">コマンド</th></tr></thead><tbody>
 <tr class="group"><td colspan="2">ノート</td></tr>
-<tr data-command="new-note"><td><code>new note</code></td><td>新規ノート</td></tr>
+<tr data-command="new-note"><td><code>append note</code></td><td>末尾に新規ノートを作成</td></tr>
+<tr data-command="new-note-first"><td><code>prepend note</code></td><td>先頭に新規ノートを作成</td></tr>
+<tr data-command="move-note-earlier"><td><code>move note earlier</code></td><td>現在のノートを一つ前へ移動</td></tr>
+<tr data-command="move-note-later"><td><code>move note later</code></td><td>現在のノートを一つ後ろへ移動</td></tr>
 <tr data-command="encrypt-note"><td><code>set note password</code></td><td>ノートを暗号化</td></tr>
 <tr data-command="unlock-note"><td><code>unlock protected note</code></td><td>ノートのロックを解除</td></tr>
 <tr data-command="lock-note"><td><code>manual relock note</code></td><td>ノートをロック</td></tr>
@@ -2208,8 +2228,8 @@ open 'inkflit://note/get?index=1'</code></pre>
 <tr data-command="list-attachments"><td><code>list note attachments</code></td><td>ノートの添付ファイル</td></tr>
 <tr data-command="previous-note"><td><code>previous note</code></td><td>前のノート</td></tr>
 <tr data-command="next-note"><td><code>next note</code></td><td>次のノート</td></tr>
-<tr data-command="first-note"><td><code>first note</code></td><td>最初のノート</td></tr>
-<tr data-command="last-note"><td><code>last note end</code></td><td>最後のノート</td></tr>
+<tr data-command="first-note"><td><code>go first note</code></td><td>最初のノート</td></tr>
+<tr data-command="last-note"><td><code>go last note</code></td><td>最後のノート</td></tr>
 <tr data-command="format-note"><td><code>format note</code></td><td>ノートを整形</td></tr>
 <tr data-command="delete-note"><td><code>delete current note</code></td><td>ノートを削除</td></tr>
 <tr data-command="restore-last-note"><td><code>undo deleted note</code></td><td>最後に削除したノートを復元</td></tr>
@@ -2677,7 +2697,7 @@ ans / 2 =
   <h2>キーボードショートカット</h2>
   <p>グローバルショートカットはどのアプリからでも使え、設定で変更できます。そのほかはノートのウインドウがアクティブなときに使えます。</p>
   <p>Markdown の見出しレベルと引用はコマンドパレットから変更できます。太字、斜体、取り消し線、リストのキーは下の一覧を参照してください。</p>
-  <table><thead><tr><th>キー</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">ウインドウ</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>どのアプリからでも Inkflit を表示・非表示（初期設定。設定で変更可能）</td></tr><tr><td><kbd>Esc</kbd></td><td>固定していないウインドウを隠す（Vim のノーマルモードでは既定で 2 回）</td></tr><tr><td><kbd>⌘W</kbd></td><td>ノートウインドウを閉じる（固定中も有効）</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>通常・開いたまま・常に最前面を切り替える</td></tr><tr><td><kbd>⌘,</kbd></td><td>設定を開く</td></tr><tr class="group"><td colspan="2">ノート</td></tr><tr><td><kbd>⌘N</kbd></td><td>末尾に新規ノート</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>現在のノートの添付ファイルを表示</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>前 / 次のノート</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>最初 / 最後のノート</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>1〜9 番目のノートへ移動</td></tr><tr><td><kbd>⌘D</kbd></td><td>現在のノートを削除</td></tr><tr><td><kbd>⌘U</kbd></td><td>直前に削除したノートを復元（12 秒以内）</td></tr><tr class="group"><td colspan="2">検索とコマンド</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>ノートを検索</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>コマンドパレット</td></tr><tr class="group"><td colspan="2">編集</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>エディタの文字を拡大 / 縮小（⌘= でも拡大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>現在のチェック項目または Markdown タスクの完了状態を切り替える</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>追加する添付ファイルを選択</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>カーソル位置の添付ファイルを開く</td></tr><tr><td><kbd>⌘/</kbd></td><td>行をコメント / 解除</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>現在の行またはブロックの下 / 上に空行を追加</td></tr><tr><td><kbd>⌘K</kbd></td><td>現在のブロックの種類を変更</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>現在のブロックを削除</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>コードブロックの言語を選択</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>Markdown の太字・斜体・取り消し線を切り替える</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>Markdown の番号付きリスト・箇条書きを切り替える</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>選択範囲を外側の構文に広げる</td></tr><tr><td><kbd>⌘C</kbd></td><td>未選択時にコードブロック全体をコピー</td></tr><tr><td><kbd>==</kbd></td><td>Vim のノーマルモードで自動インデント。コードは言語の規則とインデント設定、チェックリストは階層に従います。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>Vim のノーマルモードでインデントを増減。チェックリストの子項目は親項目と一緒に移動します。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>取り消し / やり直し（Vim オフ時）</td></tr></tbody></table>
+  <table><thead><tr><th>キー</th><th>操作</th></tr></thead><tbody><tr class="group"><td colspan="2">ウインドウ</td></tr><tr><td><kbd>⌃⌥Space</kbd></td><td>どのアプリからでも Inkflit を表示・非表示（初期設定。設定で変更可能）</td></tr><tr><td><kbd>Esc</kbd></td><td>固定していないウインドウを隠す（Vim のノーマルモードでは既定で 2 回）</td></tr><tr><td><kbd>⌘W</kbd></td><td>ノートウインドウを閉じる（固定中も有効）</td></tr><tr><td><kbd>⌘⇧T</kbd></td><td>通常・開いたまま・常に最前面を切り替える</td></tr><tr><td><kbd>⌘,</kbd></td><td>設定を開く</td></tr><tr class="group"><td colspan="2">ノート</td></tr><tr><td><kbd>⌘N</kbd></td><td>末尾に新規ノート</td></tr><tr><td><kbd>⌘⇧N</kbd></td><td>先頭に新規ノートを作成</td></tr><tr><td><kbd>⌘⌥[</kbd> / <kbd>⌘⌥]</kbd></td><td>現在のノートを一つ前 / 後ろへ移動</td></tr><tr><td><kbd>⌘⇧A</kbd></td><td>現在のノートの添付ファイルを表示</td></tr><tr><td><kbd>⌘[</kbd> / <kbd>⌘]</kbd></td><td>前 / 次のノート</td></tr><tr><td><kbd>⌘⇧[</kbd> / <kbd>⌘⇧]</kbd></td><td>最初 / 最後のノート</td></tr><tr><td><kbd>⌘1</kbd>–<kbd>⌘9</kbd></td><td>1〜9 番目のノートへ移動</td></tr><tr><td><kbd>⌘D</kbd></td><td>現在のノートを削除</td></tr><tr><td><kbd>⌘U</kbd></td><td>直前に削除したノートを復元（12 秒以内）</td></tr><tr class="group"><td colspan="2">検索とコマンド</td></tr><tr><td><kbd>⌘⇧F</kbd></td><td>ノートを検索</td></tr><tr><td><kbd>⌘⇧P</kbd></td><td>コマンドパレット</td></tr><tr class="group"><td colspan="2">編集</td></tr><tr><td><kbd>⌘+</kbd> / <kbd>⌘-</kbd></td><td>エディタの文字を拡大 / 縮小（⌘= でも拡大）</td></tr><tr><td><kbd>⌘↩</kbd></td><td>現在のチェック項目または Markdown タスクの完了状態を切り替える</td></tr><tr><td><kbd>⌘⌥A</kbd></td><td>追加する添付ファイルを選択</td></tr><tr><td><kbd>⌘⇧↩</kbd></td><td>カーソル位置の添付ファイルを開く</td></tr><tr><td><kbd>⌘/</kbd></td><td>行をコメント / 解除</td></tr><tr><td><kbd>⌘O</kbd> / <kbd>⌘⇧O</kbd></td><td>現在の行またはブロックの下 / 上に空行を追加</td></tr><tr><td><kbd>⌘K</kbd></td><td>現在のブロックの種類を変更</td></tr><tr><td><kbd>⌘⇧D</kbd></td><td>現在のブロックを削除</td></tr><tr><td><kbd>⌘⇧L</kbd></td><td>コードブロックの言語を選択</td></tr><tr><td><kbd>⌘B</kbd> / <kbd>⌘I</kbd> / <kbd>⌘⇧X</kbd></td><td>Markdown の太字・斜体・取り消し線を切り替える</td></tr><tr><td><kbd>⌘⇧7</kbd> / <kbd>⌘⇧8</kbd></td><td>Markdown の番号付きリスト・箇条書きを切り替える</td></tr><tr><td><kbd>⌘⇧I</kbd></td><td>選択範囲を外側の構文に広げる</td></tr><tr><td><kbd>⌘C</kbd></td><td>未選択時にコードブロック全体をコピー</td></tr><tr><td><kbd>==</kbd></td><td>Vim のノーマルモードで自動インデント。コードは言語の規則とインデント設定、チェックリストは階層に従います。</td></tr><tr><td><kbd>&gt;&gt;</kbd> / <kbd>&lt;&lt;</kbd></td><td>Vim のノーマルモードでインデントを増減。チェックリストの子項目は親項目と一緒に移動します。</td></tr><tr><td><kbd>⌘Z</kbd> / <kbd>⌘⇧Z</kbd></td><td>取り消し / やり直し（Vim オフ時）</td></tr></tbody></table>
 </section>
 
 <section id="data">

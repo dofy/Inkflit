@@ -58,6 +58,21 @@ test('palette labels and keyboard lookup share command bindings', () => {
   assert.equal(commandShortcut({ ...event, key: 'p', code: 'KeyP', shiftKey: true }, 'palette').id, 'open-command-palette');
 });
 
+test('note creation and ordering shortcuts point to their searchable palette commands', () => {
+  const rows = availableCommands({includeUnavailable: true});
+  for (const [key, code, shiftKey, altKey, id, label, query] of [
+    ['n', 'KeyN', false, false, 'new-note', '⌘N', 'append note'],
+    ['N', 'KeyN', true, false, 'new-note-first', '⌘⇧N', 'prepend note'],
+    ['“', 'BracketLeft', false, true, 'move-note-earlier', '⌘⌥[', '排序 前移'],
+    ['‘', 'BracketRight', false, true, 'move-note-later', '⌘⌥]', '排序 后移'],
+  ]) {
+    const event = { key, code, metaKey: true, altKey, shiftKey };
+    assert.equal(commandShortcut(event, 'main')?.id, id);
+    assert.equal(commandShortcutLabel(id), label);
+    assert.deepEqual(filterCommands(rows, query).map(row => row.id), [id]);
+  }
+});
+
 test('editor font shortcuts accept plus, equals, and minus', () => {
   for (const [key, code, shiftKey, id] of [
     ['=', 'Equal', false, 'increase-editor-font-size'],

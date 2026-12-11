@@ -20,6 +20,8 @@
       "title": {"en": "Notes", "zh-Hans": "笔记", "zh-Hant": "筆記", "ja": "ノート"},
       "rows": [
         {"keys": ["⌘N"], "en": "New note at the end", "zh-Hans": "在末尾新建笔记", "zh-Hant": "在最後新增筆記", "ja": "末尾に新規ノート"},
+        {"keys": ["⌘⇧N"], "en": "New note at beginning", "zh-Hans": "在开头新建笔记", "zh-Hant": "在開頭新增筆記", "ja": "先頭に新規ノートを作成"},
+        {"keys": ["⌘⌥[", "⌘⌥]"], "en": "Move the current note one place earlier / later", "zh-Hans": "将当前笔记前移 / 后移一位", "zh-Hant": "將目前筆記往前 / 往後移一位", "ja": "現在のノートを一つ前 / 後ろへ移動"},
         {"keys": ["⌘⇧A"], "en": "List attachments in the current note", "zh-Hans": "查看当前笔记的附件", "zh-Hant": "查看目前筆記的附件", "ja": "現在のノートの添付ファイルを表示"},
         {"keys": ["⌘[", "⌘]"], "en": "Previous / next note", "zh-Hans": "上一条 / 下一条笔记", "zh-Hant": "上一則 / 下一則筆記", "ja": "前 / 次のノート"},
         {"keys": ["⌘⇧[", "⌘⇧]"], "en": "First / last note", "zh-Hans": "第一条 / 最后一条笔记", "zh-Hant": "第一則 / 最後一則筆記", "ja": "最初 / 最後のノート"},

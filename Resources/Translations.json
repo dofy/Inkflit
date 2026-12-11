@@ -1109,6 +1109,30 @@
     "zh-Hant": "新增筆記",
     "ja": "新規ノート"
   },
+  "note.newAtEnd": {
+    "en": "New note at end",
+    "zh-Hans": "在末尾新建笔记",
+    "zh-Hant": "在最後新增筆記",
+    "ja": "末尾に新規ノートを作成"
+  },
+  "note.newAtStart": {
+    "en": "New note at beginning",
+    "zh-Hans": "在开头新建笔记",
+    "zh-Hant": "在開頭新增筆記",
+    "ja": "先頭に新規ノートを作成"
+  },
+  "note.moveEarlier": {
+    "en": "Move current note earlier",
+    "zh-Hans": "前移当前笔记",
+    "zh-Hant": "將目前筆記往前移",
+    "ja": "現在のノートを一つ前へ移動"
+  },
+  "note.moveLater": {
+    "en": "Move current note later",
+    "zh-Hans": "后移当前笔记",
+    "zh-Hant": "將目前筆記往後移",
+    "ja": "現在のノートを一つ後ろへ移動"
+  },
   "note.delete": {
     "en": "Delete note",
     "zh-Hans": "删除笔记",

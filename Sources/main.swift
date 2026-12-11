@@ -845,7 +845,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             self.runNextAutomation()
         }
         #if INKFLIT_NATIVE_TEST
-        if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_PROTECTION_TEST"] == "1" {
+        if isolatedTest && (ProcessInfo.processInfo.environment["INKFLIT_PROTECTION_TEST"] == "1" ||
+                            ProcessInfo.processInfo.environment["INKFLIT_COMMAND_TEST"] == "1") {
             NativeCodeEditingTest.startCommandPalette(self)
             return
         }
@@ -928,9 +929,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_SNIPPETS_TEST"] == "1" {
             NativeCodeEditingTest.startSnippets(self)
-        }
-        if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_COMMAND_TEST"] == "1" {
-            NativeCodeEditingTest.startCommandPalette(self)
         }
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_DELETE_NOTICES_TEST"] == "1" {
             NativeCodeEditingTest.startDeleteNotices(self)

@@ -5,7 +5,7 @@ import { Vim, getCM } from '@replit/codemirror-vim';
 import { selectParentSyntax, toggleLineComment } from '@codemirror/commands';
 import { app, nativeCommand, nativeHandler, nextWindowPinMode } from './app.js';
 import { t } from './i18n.js';
-import { selectAt, createNote, navigate, selectFirst, selectLast } from './notes.js';
+import { selectAt, createNote, moveCurrentNote, navigate, selectFirst, selectLast } from './notes.js';
 import { deleteNote, hasDeleteNotices, restoreLastDeleted } from './delete-notices.js';
 import { formatCurrentNote } from './note-format.js';
 import { copyText } from './clipboard.js';
@@ -53,16 +53,19 @@ const editorCommands = [
   { id: 'unlock-note', label: 'protection.unlock', group: note, aliases: ['unlock protected note'], when: () => noteIsProtected() && !draft, run: () => displayProtection('unlock', true) },
   { id: 'lock-note', label: 'protection.lock', group: note, aliases: ['manual relock note'], when: () => !!draft, run: lockSelectedNote },
   { id: 'decrypt-note', label: 'protection.decrypt', group: note, aliases: ['decrypt remove password'], when: noteIsProtected, run: () => displayProtection('decrypt', true) },
-  { id: 'new-note', label: 'note.new', group: note, aliases: ['new create note'], key: 'n', repeat: true, run: () => createNote() },
+  { id: 'new-note', label: 'note.newAtEnd', group: note, aliases: ['new create note last end append'], key: 'n', repeat: true, run: () => createNote() },
+  { id: 'new-note-first', label: 'note.newAtStart', group: note, aliases: ['new create note first start beginning prepend', '开头 开始', '開頭 開始'], key: 'n', shift: true, run: () => createNote({ position: 'first' }) },
+  { id: 'move-note-earlier', label: 'note.moveEarlier', group: note, aliases: ['reorder move note earlier backward up', '排序 前移 上移', '並べ替え'], key: '[', code: 'BracketLeft', alt: true, repeat: true, run: () => moveCurrentNote(-1) },
+  { id: 'move-note-later', label: 'note.moveLater', group: note, aliases: ['reorder move note later forward down', '排序 后移 後移 下移', '並べ替え'], key: ']', code: 'BracketRight', alt: true, repeat: true, run: () => moveCurrentNote(1) },
   { id: 'find-note', label: 'palette.searchNotes', group: note, aliases: ['search find note'],
     key: 'f', shift: true, phase: 'palette', run: () => paletteActions?.toggleSearch() },
   { id: 'list-attachments', label: 'attachment.list', group: note, aliases: ['list note attachments', '附件列表', '添付ファイル一覧'],
     key: 'a', shift: true, phase: 'palette', when: editor => hasAttachments(editor.state), run: () => paletteActions?.toggleAttachments() },
   { id: 'previous-note', label: 'note.previous', group: note, aliases: ['previous note'], key: '[', repeat: true, run: () => navigate(-1) },
   { id: 'next-note', label: 'note.next', group: note, aliases: ['next note'], key: ']', repeat: true, run: () => navigate(1) },
-  { id: 'first-note', label: 'note.first', group: note, aliases: ['first note top start'], key: '[', code: 'BracketLeft', shift: true, run: () => selectFirst() },
+  { id: 'first-note', label: 'note.first', group: note, aliases: ['go to first note top start'], key: '[', code: 'BracketLeft', shift: true, run: () => selectFirst() },
   { id: 'restore-last-note', label: 'note.restoreLastDeleted', group: note, aliases: ['restore undo deleted note'], key: 'u', phase: 'early', when: () => hasDeleteNotices(), run: () => restoreLastDeleted() },
-  { id: 'last-note', label: 'note.last', group: note, aliases: ['last note bottom end'], key: ']', code: 'BracketRight', shift: true, run: () => selectLast() },
+  { id: 'last-note', label: 'note.last', group: note, aliases: ['go to last note bottom end'], key: ']', code: 'BracketRight', shift: true, run: () => selectLast() },
   { id: 'format-note', label: 'palette.formatNote', group: note, aliases: ['format note code math env beautify'], run: async () => {
     const changed = await formatCurrentNote();
     if (changed !== undefined) showToast(changed ? 'toast.noteFormatted' : 'toast.noFormattingChanges');

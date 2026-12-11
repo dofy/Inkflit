@@ -9,7 +9,10 @@
     {
       "title": "note.notes",
       "rows": [
-        {"id": "new-note", "keyword": "new note", "labels": ["note.new"]},
+        {"id": "new-note", "keyword": "append note", "labels": ["note.newAtEnd"]},
+        {"id": "new-note-first", "keyword": "prepend note", "labels": ["note.newAtStart"]},
+        {"id": "move-note-earlier", "keyword": "move note earlier", "labels": ["note.moveEarlier"]},
+        {"id": "move-note-later", "keyword": "move note later", "labels": ["note.moveLater"]},
         {"id": "encrypt-note", "keyword": "set note password", "labels": ["protection.encrypt"]},
         {"id": "unlock-note", "keyword": "unlock protected note", "labels": ["protection.unlock"]},
         {"id": "lock-note", "keyword": "manual relock note", "labels": ["protection.lock"]},
@@ -18,8 +21,8 @@
         {"id": "list-attachments", "keyword": "list note attachments", "labels": ["attachment.list"]},
         {"id": "previous-note", "keyword": "previous note", "labels": ["note.previous"]},
         {"id": "next-note", "keyword": "next note", "labels": ["note.next"]},
-        {"id": "first-note", "keyword": "first note", "labels": ["note.first"]},
-        {"id": "last-note", "keyword": "last note end", "labels": ["note.last"]},
+        {"id": "first-note", "keyword": "go first note", "labels": ["note.first"]},
+        {"id": "last-note", "keyword": "go last note", "labels": ["note.last"]},
         {"id": "format-note", "keyword": "format note", "labels": ["palette.formatNote"]},
         {"id": "delete-note", "keyword": "delete current note", "labels": ["note.delete"]},
         {"id": "restore-last-note", "keyword": "undo deleted note", "labels": ["note.restoreLastDeleted"]}

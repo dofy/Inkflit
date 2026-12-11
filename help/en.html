@@ -22,9 +22,10 @@
 <section id="notes">
   <h2>Notes</h2>
   <p>Choose <b>Encrypt Note</b> in the command palette (⌘⇧P) and confirm a password to protect the text, imported attachments and saved versions in this storage folder. Enter the password on the locked page to edit. Unlocked notes stay open as you turn pages. Hiding the note window or moving focus to another window locks all of them, even when the note window is pinned. Click the open padlock beside the page counter to lock just the current note. <b>Remove Note Encryption</b> asks for the password before returning the note and attachments to ordinary storage. The password cannot be reset.</p>
-  <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>. New notes from the toolbar or keyboard go at the end.</p>
+  <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>.</p>
   <ul>
-    <li><b>New note:</b> <kbd>⌘N</kbd> or the <b>+</b> button.</li>
+    <li>Use <kbd>⌘N</kbd> or <b>+</b> to add a note at the end. Use <kbd>⌘⇧N</kbd> to add one at the beginning.</li>
+    <li>Press <kbd>⌘⌥[</kbd> to move the current note one place earlier or <kbd>⌘⌥]</kbd> to move it later. All four actions are available in the command palette.</li>
     <li><b>Turn pages:</b> <kbd>⌘[</kbd> and <kbd>⌘]</kbd>, or the arrows in the toolbar. <kbd>⌘⇧[</kbd> and <kbd>⌘⇧]</kbd> jump to the first and the last note.</li>
     <li><b>Jump to a page:</b> <kbd>⌘1</kbd> to <kbd>⌘9</kbd> open notes 1 to 9.</li>
   </ul>
@@ -46,6 +47,7 @@
     <li>Backups and the Trash are not searched.</li>
   </ul>
   <h3>Command palette <kbd>⌘⇧P</kbd></h3>
+  <p>The dots between the keys in the lower right separate individual actions. Use ↑ or ↓ to select a command and ↵ to run it. Esc goes back one level or closes the palette.</p>
   <p>Run note actions and change settings from the palette. Commands you have used are ordered by last use, most recent first.</p>
   <p>Search for <code>format</code> and select <b>Format Note</b> to tidy expression spacing in math blocks and format JavaScript, TypeScript, JSON, HTML, CSS, Markdown, and YAML code blocks in the current note. In env blocks and notes, the command normalizes entries to <code>KEY=value</code> and preserves each value. Code uses your Code indentation setting. The whole operation can be undone in one step.</p>
   <ul>

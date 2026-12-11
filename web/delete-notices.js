@@ -17,14 +17,22 @@ let deletionQueue = 0, deleting = false;
 export const hasDeleteNotices = () => notices.size > 0;
 
 function syncDeleteOrder() {
-  const active = app.state.notes.map(note => note.id), available = new Set([...active, ...notices.keys()]);
-  deleteOrder = deleteOrder.filter(id => available.has(id));
+  const active = app.state.notes.map(note => note.id);
+  if (!notices.size) { deleteOrder = active; return; }
+  const activeIDs = new Set(active);
+  deleteOrder = deleteOrder.filter(id => activeIDs.has(id) || notices.has(id));
+  // Keep pending deletions in their slots while the visible notes change order.
+  const known = new Set(deleteOrder);
+  const reordered = active.filter(id => known.has(id));
+  let index = 0;
+  deleteOrder = deleteOrder.map(id => activeIDs.has(id) ? reordered[index++] : id);
   for (let i = 0; i < active.length; i++) {
-    const id = active[i]; if (deleteOrder.includes(id)) continue;
-    const next = active.slice(i + 1).find(value => deleteOrder.includes(value));
-    const previous = active.slice(0, i).reverse().find(value => deleteOrder.includes(value));
+    const id = active[i]; if (known.has(id)) continue;
+    const next = active.slice(i + 1).find(value => known.has(value));
+    const previous = active.slice(0, i).reverse().find(value => known.has(value));
     const at = next ? deleteOrder.indexOf(next) : previous ? deleteOrder.indexOf(previous) + 1 : deleteOrder.length;
     deleteOrder.splice(at, 0, id);
+    known.add(id);
   }
 }
 

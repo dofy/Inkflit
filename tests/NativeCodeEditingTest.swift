@@ -714,6 +714,9 @@ final class NativeCodeEditingTest {
           getComputedStyle(document.documentElement).colorScheme.includes('\(theme.appearance)') &&
           getComputedStyle(document.documentElement).getPropertyValue('--ui-paper').trim() === '\(theme.ui["paper"]!)' &&
           [...document.querySelectorAll('#shortcut kbd')].map(key => key.textContent).join('|') === '⌃|⌥|Space' &&
+          document.querySelectorAll('#command-panel .palette-keys > kbd + [aria-hidden=true] + kbd').length === 3 &&
+          [...document.querySelector('#command-panel .palette-keys').children].map(el =>
+            el.textContent.trim()).join('|') === '↑|·|↓|·|↵|·|Esc' &&
           ['backgroundColor','color','borderBottomWidth','borderRadius','paddingLeft','fontSize'].every(property =>
             getComputedStyle(document.querySelector('#shortcut kbd'))[property] ===
             getComputedStyle(document.querySelector('#command-panel .palette-keys kbd'))[property]) &&
@@ -1008,11 +1011,75 @@ final class NativeCodeEditingTest {
         running?.focusNoteEditor {
             if ProcessInfo.processInfo.environment["INKFLIT_PROTECTION_TEST"] == "1" {
                 running?.testProtectedNote()
+            } else if let stage = ProcessInfo.processInfo.environment["INKFLIT_NOTE_ORDER_TEST"] {
+                running?.testNoteOrdering(restart: stage == "restart")
             } else if ProcessInfo.processInfo.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
                 running?.testCommandHistoryOrder()
             } else {
                 running?.testCommandPalette()
             }
+        }
+    }
+    private func testNoteOrdering(restart: Bool) {
+        if restart {
+            waitForJavaScript("""
+                (() => {
+                  const state = JSON.parse(window.exportNotesJSON());
+                  return state.selected === 'first' && state.notes.map(note => note.content).join('|') === 'Back|initial|Front'
+                    && document.getElementById('position').textContent === '2 / 3';
+                })()
+                """) { print("PASS note order and selection survive restart"); exit(0) }
+            return
+        }
+        key(45, "N", "n", [.command, .shift])
+        let counter = "document.getElementById('position').textContent"
+        waitForJavaScript("\(counter) === '1 / 2'") { [self] in
+            key(30, "‘", "]", [.command, .option])
+            waitForJavaScript("\(counter) === '2 / 2'") { [self] in
+                key(33, "“", "[", [.command, .option])
+                waitForJavaScript("\(counter) === '1 / 2'") { [self] in testOrderCommands() }
+            }
+        }
+    }
+
+    private func testOrderCommands() {
+        Task { @MainActor in
+            do {
+                _ = try await app.web.callAsyncJavaScript("""
+                    const state = () => JSON.parse(window.exportNotesJSON());
+                    const check = (ok, message) => { if (!ok) throw Error(message + ': ' + JSON.stringify(state())); };
+                    const order = () => state().notes.map(note => note.content).join('|');
+                    const input = document.querySelector('#command-input');
+                    const choose = query => {
+                      window.openCommands(); input.value = query;
+                      input.dispatchEvent(new Event('input', { bubbles: true }));
+                      const rows = document.querySelectorAll('.command-row');
+                      check(rows.length === 1, query + ': expected one command');
+                      rows[0].click();
+                    };
+                    const move = right => document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', {
+                      key: right ? '‘' : '“', code: right ? 'BracketRight' : 'BracketLeft',
+                      bubbles: true, cancelable: true, metaKey: true, altKey: true
+                    }));
+                    const write = content => window.inkflitNotesOperation({ action: 'replace', id: state().selected, content });
+                    await write('Front');
+                    move(false); check(order() === 'Front|initial', 'first boundary');
+                    choose('append note'); await write('Back');
+                    const tail = state().selected, editor = document.querySelector('.cm-content');
+                    move(true); check(order() === 'Front|initial|Back', 'last boundary');
+                    move(false); check(order() === 'Front|Back|initial', 'move earlier shortcut');
+                    choose('move note earlier'); check(order() === 'Back|Front|initial', 'move earlier command');
+                    choose('move note later'); move(true);
+                    check(state().selected === tail && document.querySelector('.cm-content') === editor
+                      && order() === 'Front|initial|Back', 'moving must preserve the editor and selected note');
+                    window.inkflitSelectNote('first');
+                    await window.inkflitNotesOperation({action:'delete', id:'first'});
+                    move(false); choose('undo deleted note');
+                    check(order() === 'Back|initial|Front' && state().selected === 'first', 'restore after reordering');
+                    """, contentWorld: .page)
+                print("PASS first/last creation, order shortcuts and commands, boundaries and undo after reordering")
+                app.restoreInputSource(); exit(0)
+            } catch { fail("note ordering: \(error)") }
         }
     }
     private func testCommandPalette() {

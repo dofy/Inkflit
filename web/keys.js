@@ -142,7 +142,8 @@ function onKeyDown(event) {
     if (!event.metaKey) return;
     const navigation = commandShortcut(event, 'main');
     if (navigation && (navigation.id.startsWith('note-position-') ||
-        ['previous-note', 'next-note', 'first-note', 'last-note', 'new-note'].includes(navigation.id))) {
+        ['previous-note', 'next-note', 'first-note', 'last-note', 'new-note', 'new-note-first',
+          'move-note-earlier', 'move-note-later'].includes(navigation.id))) {
       if (runShortcut(event, 'main')) { consume(event); restoreLockedNoteFocus(); }
       return;
     }

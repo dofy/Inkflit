@@ -67,7 +67,7 @@ export function installBridge() {
     // A note restored from backups or the Trash goes last.
     restoreNoteBase64: (value, id) => {
       if (!app.state) throw new Error('No note state');
-      createNote(decodeBase64(value), id);
+      createNote({ content: decodeBase64(value), id });
     },
     // Regenerated guide notes go first and open the welcome note.
     addOnboardingNotesBase64: value => {

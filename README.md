@@ -66,9 +66,13 @@ Page turns slide horizontally. Each note keeps its cursor and scroll position wh
 
 Use `⌘B`, `⌘I` and `⌘⇧X` for bold, italic and strikethrough. Use `⌘⇧7` and `⌘⇧8` for numbered and bulleted lists. In the command palette, choose a heading level or toggle a blockquote.
 
+Open the command palette with `⌘⇧P` and search for `new note` or `move note`. Moving a note keeps it open, and Inkflit remembers the order and selected note after a restart.
+
 | Shortcut | Action |
 | --- | --- |
-| `⌘N` | New note |
+| `⌘N` | New note at end |
+| `⌘⇧N` | New note at beginning |
+| `⌘⌥[` / `⌘⌥]` | Move the current note one place earlier / later |
 | `⌘[` / `⌘]` | Previous / next note |
 | `⌘⇧[` / `⌘⇧]` | First / last note |
 | `⌘1`–`⌘9` | Jump to note 1–9 |
