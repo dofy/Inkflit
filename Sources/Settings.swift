@@ -628,13 +628,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     }
     private func aboutPage() -> NSView {
         let page = NSView()
-        let icon = NSImageView()
-        icon.image = Bundle.main.url(forResource: "Inkflit", withExtension: "icns")
-            .flatMap { NSImage(contentsOf: $0) } ?? NSApp.applicationIconImage
-        icon.imageScaling = .scaleProportionallyUpOrDown
-        icon.setAccessibilityElement(false)
-        icon.widthAnchor.constraint(equalToConstant: 104).isActive = true
-        icon.heightAnchor.constraint(equalTo: icon.widthAnchor).isActive = true
+        let tagline = label(L("settings.aboutTagline"), size: 13)
+        let icon = PaperBoatView(tagline: tagline)
 
         let title = label("Inkflit", size: 26, weight: .semibold)
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
@@ -642,7 +637,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         aboutVersion.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
         aboutVersion.textColor = .secondaryLabelColor
         aboutVersion.isSelectable = true
-        let tagline = label(L("settings.aboutTagline"), size: 13)
 
         onboardingButton.target = self
         onboardingButton.action = #selector(onboardingPressed)
@@ -674,6 +668,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         content.translatesAutoresizingMaskIntoConstraints = false
         page.addSubview(content)
         NSLayoutConstraint.activate([
+            icon.widthAnchor.constraint(equalTo: page.widthAnchor),
             content.centerXAnchor.constraint(equalTo: page.centerXAnchor),
             content.centerYAnchor.constraint(equalTo: page.centerYAnchor)
         ])

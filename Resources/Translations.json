@@ -569,6 +569,12 @@
     "zh-Hant": "支援 Markdown 和 Vim 的浮動筆記。",
     "ja": "Markdown と Vim に対応したフローティングノート。"
   },
+  "settings.paperBoat": {
+    "en": "A thought set sail to see the world.",
+    "zh-Hans": "有个念头，想去远方看看。",
+    "zh-Hant": "有個念頭，想去遠方看看。",
+    "ja": "ある思いつきが、遠くの世界を見に出かけた。"
+  },
   "settings.openHelp": {
     "en": "Open help",
     "zh-Hans": "打开使用帮助",

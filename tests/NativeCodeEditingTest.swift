@@ -685,7 +685,18 @@ final class NativeCodeEditingTest {
         guard settings.testSettingsNavigation() else { fail("Settings sidebar or navigation history is out of sync") }
         guard settings.testAboutControls() else { fail("About must show the bundle version and open Help") }
         print("PASS About shows the running bundle version and opens Help")
+        func aboutIcon(_ view: NSView) -> NSButton? {
+            if view is PaperBoatView { return view.subviews.first as? NSButton }
+            return view.subviews.lazy.compactMap(aboutIcon).first
+        }
+        guard let root = settings.window?.contentView, let icon = aboutIcon(root) else { fail("About icon missing") }
+        for _ in 0..<6 { icon.performClick(nil) }
+        guard !icon.isTransparent else { fail("Paper boat departed early") }
+        icon.performClick(nil)
+        guard icon.isTransparent else { fail("Seventh click did not launch the paper boat") }
         settings.testSelectSettingsTab(1)
+        guard !icon.isTransparent else { fail("Leaving About must cancel the paper boat") }
+        print("PASS Seven About clicks launch the paper boat and navigation resets it")
         guard settings.testEditingControlsVisible() else { fail("font or window-size controls are clipped") }
         let previousAnchor = defaults.dictionary(forKey: "windowAnchor") as? [String: Double]
         settings.testResetWindowSize()
