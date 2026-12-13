@@ -2,12 +2,27 @@
 
 ## [Unreleased]
 
-- Rebuilding the note index preserves unsaved drafts in a separate recovery file on conflict and retires the previous save retry.
-- Search, command and attachment dialogs keep keyboard focus while open. The note picker keeps the highlighted note selected when other notes move.
-- Coalesce edits before sending them to the background writer. Page turns and reordering only update the index. Large note lists render a window of results and reuse masked summaries during a search.
+## [0.10.0] - 2026-12-13
 
-- Preview Rosé Pine Dawn, Everforest Light, Gruvbox Dark, Everforest Dark and Monokai in the command palette. Press Return or click to save a theme.
-- Copy, delete and Esc notices now share a bottom-right stack with a subtle background tint from the current theme.
+### Added
+
+- Click the page number or press `⌘⇧F` to browse notes with previews and modification times. Drag any row to reorder it, or use the buttons below the list to move the current note. Clear the search field to resume sorting.
+- Preview themes on the current note and its code highlighting with `⌘⇧P`. Hover over a theme or use the arrow keys. Press Return or click to keep it, or Esc to cancel.
+- Five new themes bring the total to twelve. Try Rosé Pine Dawn, Everforest Light, Gruvbox Dark, Everforest Dark or Monokai.
+- Look for a small surprise in Settings → About.
+
+### Changed
+
+- Large note lists open and filter faster. Inkflit groups rapid edits into background saves and updates only the index when you change pages or reorder notes without editing them.
+- Search, commands and attachments share a consistent layout. Copy, delete and Esc notices appear at the bottom right with a subtle theme tint and a soft shadow.
+- A fine outline and a system shadow help the note window stand out against similar backgrounds.
+
+### Fixed
+
+- Open panels keep keyboard focus when notes change. The note list keeps the highlighted note selected when another note moves.
+- Page arrows line up with the counter and clear their highlight when the pointer leaves. The attachment dialog's dimming layer follows the window's rounded corners.
+- If saving fails during an index rebuild, Inkflit preserves the draft in `inkflit-save-conflict-*.json` before reloading notes. An earlier save retry can no longer overwrite the rebuilt library.
+- Quitting immediately after restoring a deleted note now finishes saving the restored note, its position and the selection.
 
 ## [0.9.0] - 2026-12-11
 
