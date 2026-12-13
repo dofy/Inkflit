@@ -11,7 +11,7 @@ import { vim, Vim, getCM, CodeMirror } from '@replit/codemirror-vim';
 import { app, $, current, nativeHandler } from './app.js';
 import { deferAutoSave, persist } from './persistence.js';
 import { preserveLineEndings } from './note-format.js';
-import { refreshNav } from './toolbar.js';
+import { refreshNav, refreshEmptyHint, startWritingFocus, stopWritingFocus } from './toolbar.js';
 import { codeLanguage } from './code-languages.js';
 import { blockProtection, nearestEditablePosition, visibleCopiedText, markerRanges } from './block-protection.js';
 import { checklistPrefixProtection, listPasteRules } from './list-editing.js';
@@ -86,6 +86,7 @@ export function lockNotesForBlur() {
 }
 
 export function prepareToHide() {
+  stopWritingFocus();
   lockNotesForBlur();
   const editor = app.editor;
   if (!editor) return;
@@ -120,6 +121,8 @@ const saveOnChange = EditorView.updateListener.of(update => {
   const text = preserveSeparators ? preserveLineEndings(draft?.text ?? note.content, update.startState.doc, update.state.doc, update.changes) : update.state.doc.toString();
   if (draft) { draft.text = text; draft.dirty = true; } else note.content = text;
   note.updated = new Date().toISOString();
+  refreshEmptyHint();
+  if (update.transactions.some(tr => tr.isUserEvent('input') || tr.isUserEvent('delete'))) startWritingFocus();
   refreshAttachments(update.state);
   refreshInsights(); updateBlockMenu(); if (isEditing()) openMenuAfterInput(update);
   if (!update.transactions.some(transaction => transaction.annotation(deferAutoSave))) persist();
@@ -153,6 +156,7 @@ function mountEditor(id, focus = true) {
   const locked = isProtected(current().content) && !draft;
   const cached = app.editorCache.get(id);
   app.editor = new EditorView({ parent: $('editor'), state: cached?.state ?? makeState(locked ? '' : draft?.text ?? current().content, locked), scrollTo: cached?.scroll });
+  stopWritingFocus();
   bindVimMode();
   refreshNav(); refreshAttachments(app.editor.state); refreshInsights(); displayProtection(null, locked && focus);
   if (locked) $('mode').hidden = true; else if (focus) app.editor.focus();
@@ -181,6 +185,11 @@ function forgetDraft(rememberUnlock = false) {
   Vim.resetVimGlobalState_();
 }
 
+export function lockSelectedNote() {
+  if (draft) remountProtectedNote();
+  else displayProtection(null, true);
+}
+
 export function remountProtectedNote(update, focus = true) {
   cancelPageMotion();
   if (draft) forgetDraft();
@@ -204,6 +213,7 @@ export function loadNoteSnapshot(snapshot) {
 
 function bindVimMode() {
   $('mode').hidden = !app.vimEnabled;
+  refreshEmptyHint('normal');
   const view = app.editor, cm = getCM(view);
   syncEnvironmentVimMode(view, cm?.state.vim?.insertMode ? 'insert' : app.vimEnabled ? 'normal' : 'off');
   if (!app.vimEnabled || !cm) {
@@ -217,6 +227,7 @@ function bindVimMode() {
     const mode = event.mode || 'normal';
     syncEnvironmentVimMode(view, mode);
     $('mode').textContent = String(mode).toUpperCase();
+    refreshEmptyHint(mode);
     // Wait for the native input source switch before the next keystroke can
     // reach the IME; a queued message can race with fast Vim/pinyin input.
     if (nativeHandler()) window.prompt('inkflit-input-mode', mode);

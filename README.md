@@ -23,7 +23,7 @@ A local-first floating note app for macOS, with Markdown, Vim editing, code high
 
 Use the Settings sidebar to browse categories and the arrows to go back or forward. When Esc would hide the note while Settings is open, Settings comes to the front on the note’s display.
 
-On first launch, Inkflit creates seven guide notes in your system language. Settings → About → Restore Guide Notes adds a fresh set before your existing notes and opens the welcome note, using the current app language.
+On first launch, Inkflit creates one welcome note in your system language. Settings → About → Restore Guide Notes adds all seven guides before your existing notes and opens the welcome note, using the current app language.
 
 The Mac release is built for Apple Silicon. Run `./scripts/package-release.sh` to create an unsigned-for-distribution DMG; the app is ad hoc signed and not notarized.
 
@@ -43,12 +43,12 @@ Install a local build with `./scripts/install.sh` (defaults to `~/Applications/I
 
 Run `npm test` for editor tests and `npm run test:native` for isolated native-window, code editing and Vim undo/redo tests. Builds use an ad hoc signature by default; set `INKFLIT_CODESIGN_IDENTITY` to use an Apple Development certificate. The app is not notarized.
 
-Inkflit lives in the menu bar. Press `Control + Option + Space` to open it. The keycaps at the bottom right show your current global shortcut. With the window unpinned, the same shortcut or switching apps hides it. Drag the top strip or empty middle of the toolbar to move the window. The default window is portrait 2:3 and can be resized freely. Open Settings from the menu bar or with `⌘,` to configure the shortcut, launch at login, note location, editor font and indentation. Choose a theme in Settings → Appearance or press ⌘⇧P and type its name. Your choice applies to the whole note and is saved when you quit. Language follows the system by default; English, Simplified Chinese, Traditional Chinese and Japanese can be selected in Settings. Offline help is available there.
+Inkflit lives in the menu bar. Press `Control + Option + Space` to open it. The keycaps at the bottom right show your current global shortcut. With the window unpinned, the same shortcut or switching apps hides it. Drag the top strip or empty middle of the toolbar to move the window. The default window is portrait 2:3 and can be resized freely. Open Settings from the menu bar or with `⌘,` to configure the shortcut, launch at login, note location, editor font and indentation. Choose a theme in Settings → Appearance or press ⌘⇧P and select Color theme. You can also search for a theme by name. Use ↑ and ↓ or hover over a theme to preview it on the note and its syntax highlighting. Press Return or click to save, or press Esc to cancel the preview. Language follows the system by default; English, Simplified Chinese, Traditional Chinese and Japanese can be selected in Settings. Offline help is available there.
 
 GitHub Light Default is the default.
 
-- **Light**　GitHub Light Default · Ayu Light · Catppuccin Latte
-- **Dark**　GitHub Dark Default · One Dark Pro · Dracula · Night Owl
+- **Light**　GitHub Light Default · Rosé Pine Dawn · Ayu Light · Everforest Light · Catppuccin Latte
+- **Dark**　GitHub Dark Default · Gruvbox Dark · One Dark Pro · Everforest Dark · Dracula · Monokai · Night Owl
 
 Command-click an underlined URL in a note to open it. In Vim Normal mode, `j` and `k` preserve the screen column across lines with different character widths.
 
@@ -63,6 +63,12 @@ Choose the editor font and size in **Settings → Appearance**.
 Page turns slide horizontally. Each note keeps its cursor and scroll position while Inkflit is running. Small arrows at the edges indicate content above or below the visible area.
 
 ## Keyboard shortcuts
+
+Click the page counter or press `⌘⇧F` to browse from the current note. Drag a row to reorder it, or use the arrows below the list to move the current note. Clear the search field to enable sorting again.
+
+Use **…** for help or deletion. Holding `⌘D` deletes one note. Release and press again to delete another. Click a save error in the footer for details.
+
+In Settings → Appearance, you can use the system font for prose while keeping the editor font for code, dim the bars while typing or show attachment names. All three options start off.
 
 Use `⌘B`, `⌘I` and `⌘⇧X` for bold, italic and strikethrough. Use `⌘⇧7` and `⌘⇧8` for numbered and bulleted lists. In the command palette, choose a heading level or toggle a blockquote.
 
@@ -95,7 +101,7 @@ Vim mode is enabled by default. Turn it off in Settings → Edit to type directl
 
 Vim is provided by CodeMirror and `@replit/codemirror-vim`; it is not Neovim and does not load vimrc. Undo history is retained per note while the app runs, but not after exit. Normal mode temporarily switches to an ASCII input source and restores the previous input method in insert mode or when the window loses focus. An active IME candidate is cancelled before Esc leaves insert mode.
 
-The command palette accepts command names and keywords. Commands you have used are ordered by last use, most recent first. Use ↑ / ↓ to select, Return to run, and Esc to close. It includes note actions and settings for Vim, indentation, and language. After a deletion, each notice has its own 12-second timer; `⌘U` restores the highlighted most recently deleted note, or you can click a specific notice.
+The command palette accepts command names and keywords. Commands you have used are ordered by last use, most recent first. Use ↑ / ↓ to select, Return to run, and Esc to close. It includes note actions and settings for Vim, indentation, and language. Copy, delete and Esc notices appear at the bottom right with a subtle tint from the current theme. Each deletion has a 12-second undo window. Press `⌘U` to restore the most recently deleted note or click Undo on a specific notice.
 
 Search `format note` to format supported code blocks, math expressions, and env entries in the current note. Env entries use `KEY=value`. Find all searchable commands under **Settings → About → Open help → Command keywords**.
 
@@ -134,6 +140,8 @@ Snippets do not appear inside code or right after a letter. The public IP is fet
 ## Notes and storage
 
 Notes are stored as individual UTF-8 Markdown files in `~/Documents/Inkflit/notes/`, with an `index.json` for ordering and selection. Feature blocks use Inkflit markers. In Settings, select another folder, configure per-note backup retention (off, a count, or unlimited), restore a backup or deleted note, and rebuild a damaged index from note files. A previous version is saved at most once per note every five minutes while editing. Changing retention does not immediately delete existing versions; the limit is applied when a new version is created. Deleted notes with text or attachments remain in `trash/`; restoring creates a new note and keeps the original. Changing folders copies the complete store and keeps the original. Inkflit does not provide cloud sync; regularly back up the whole store separately. Continuous edits are saved after 0.5 seconds of inactivity, normally at least every 2 seconds while typing. Switching notes, hiding the window, changing storage location or quitting flushes pending changes immediately. Save errors remain visible and a failed save blocks quitting; an unexpected crash can lose unsaved recent edits.
+
+If saving fails during an index rebuild, Inkflit keeps a separate copy of the local draft in `inkflit-save-conflict-*.json` in the notes folder. The editor reloads the Markdown files from disk. Keep the recovery copy until you have checked both versions.
 
 An encrypted note stores ciphertext in its `.md` file. To move it to another Mac with its attachments and history, copy the whole storage folder and unlock the note with its original password.
 

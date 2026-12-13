@@ -888,10 +888,10 @@
     "ja": "インデックスを再構築しました。"
   },
   "settings.rebuildIndexMessage": {
-    "en": "The index will be rebuilt from note files. Order may change and leftover files may reappear. The original index is kept. Copy any unsaved changes first.",
-    "zh-Hans": "将根据现有笔记文件重建索引，顺序可能变化，也可能重新显示遗留文件。原索引会保留。请先复制未保存的内容。",
-    "zh-Hant": "將依照現有筆記檔案重建索引，順序可能變更，遺留檔案也可能重新出現。原索引會保留。請先複製未儲存的內容。",
-    "ja": "ノートファイルからインデックスを再構築します。順序が変わり、残存ファイルが再表示される場合があります。元のインデックスは保持されます。未保存の内容は先にコピーしてください。"
+    "en": "Inkflit will reload notes from disk. The order may change and leftover files may reappear. The old index is kept. If saving fails, a separate recovery file will preserve your unsaved draft.",
+    "zh-Hans": "将从磁盘重新加载笔记，顺序可能变化，也可能重新显示遗留文件。原索引会保留。如果保存失败，未保存的草稿会另存为恢复文件。",
+    "zh-Hant": "將從磁碟重新載入筆記，順序可能變更，也可能重新顯示遺留檔案。原索引會保留。若儲存失敗，尚未儲存的草稿會另存為復原檔案。",
+    "ja": "ディスクからノートを読み直します。順番が変わったり、残っていたファイルが再表示されたりする場合があります。元のインデックスは保持されます。保存に失敗した場合は下書きを復旧用ファイルに保存します。"
   },
   "settings.restoreGuideNotes": {
     "en": "Restore Guide Notes",
@@ -1360,6 +1360,12 @@
     "zh-Hans": "选择笔记",
     "zh-Hant": "選擇筆記",
     "ja": "ノートを選択"
+  },
+  "palette.previewTheme": {
+    "en": "Preview · Enter to apply",
+    "zh-Hans": "预览中，回车应用",
+    "zh-Hant": "預覽中，按 Return 套用",
+    "ja": "プレビュー中・Enter で適用"
   },
   "palette.chooseOption": {
     "en": "Choose an option",
@@ -2230,5 +2236,113 @@
     "zh-Hans": "同时更换便签、工具栏和代码高亮的颜色。",
     "zh-Hant": "同時變更便箋、工具列和程式碼醒目提示的顏色。",
     "ja": "ノート、ツールバー、構文ハイライトの配色を変更します。"
+  },
+  "nav.earlier": {
+    "en": "Earlier",
+    "zh-Hans": "前移",
+    "zh-Hant": "前移",
+    "ja": "前へ"
+  },
+  "nav.later": {
+    "en": "Later",
+    "zh-Hans": "后移",
+    "zh-Hant": "後移",
+    "ja": "後ろへ"
+  },
+  "nav.browse": {
+    "en": "Browse and reorder notes",
+    "zh-Hans": "浏览和排序笔记",
+    "zh-Hant": "瀏覽和排序筆記",
+    "ja": "ノートの一覧と並べ替え"
+  },
+  "nav.current": {
+    "en": "Current",
+    "zh-Hans": "当前",
+    "zh-Hant": "目前",
+    "ja": "現在"
+  },
+  "nav.currentPage": {
+    "en": "Page %d",
+    "zh-Hans": "当前第 %d 篇",
+    "zh-Hant": "目前第 %d 篇",
+    "ja": "%d ページ目"
+  },
+  "nav.matches": {
+    "en": "Matches · %d",
+    "zh-Hans": "匹配 %d 篇",
+    "zh-Hant": "符合 %d 篇",
+    "ja": "%d 件の一致"
+  },
+  "nav.more": {
+    "en": "More actions",
+    "zh-Hans": "更多操作",
+    "zh-Hant": "更多操作",
+    "ja": "その他の操作"
+  },
+  "nav.modeHelp": {
+    "en": "Vim shortcuts and settings",
+    "zh-Hans": "Vim 快捷键与设置",
+    "zh-Hant": "Vim 快速鍵與設定",
+    "ja": "Vim の操作と設定"
+  },
+  "nav.modeHint": {
+    "en": "i   Start typing\nEsc   Return to Normal mode\nu   Undo    ⌃R   Redo",
+    "zh-Hans": "i   开始输入\nEsc   回到普通模式\nu   撤销    ⌃R   重做",
+    "zh-Hant": "i   開始輸入\nEsc   回到一般模式\nu   復原    ⌃R   重做",
+    "ja": "i   入力を開始\nEsc   ノーマルモードに戻る\nu   元に戻す    ⌃R   やり直す"
+  },
+  "nav.editSettings": {
+    "en": "Editing settings…",
+    "zh-Hans": "编辑设置…",
+    "zh-Hant": "編輯設定…",
+    "ja": "編集設定…"
+  },
+  "editor.startTyping": {
+    "en": "Press i to start typing",
+    "zh-Hans": "按 i 开始输入",
+    "zh-Hant": "按 i 開始輸入",
+    "ja": "i で入力を開始"
+  },
+  "editor.insertHint": {
+    "en": "/  Blocks    @  Snippets and files",
+    "zh-Hans": "/  功能块    @  片段和附件",
+    "zh-Hant": "/  功能區塊    @  片段和附件",
+    "ja": "/  ブロック    @  スニペットと添付"
+  },
+  "settings.systemBody": {
+    "en": "System font for prose",
+    "zh-Hans": "正文使用系统字体",
+    "zh-Hant": "內文使用系統字體",
+    "ja": "本文にシステムフォントを使用"
+  },
+  "settings.systemBodyDetail": {
+    "en": "Keep code in the editor font.",
+    "zh-Hans": "代码保留编辑器字体。",
+    "zh-Hant": "程式碼保留編輯器字體。",
+    "ja": "コードにはエディタのフォントを使用。"
+  },
+  "settings.focusWriting": {
+    "en": "Focus while typing",
+    "zh-Hans": "专注模式",
+    "zh-Hant": "專注模式",
+    "ja": "集中モード"
+  },
+  "settings.focusWritingDetail": {
+    "en": "Dim the toolbar and status bar as you write.",
+    "zh-Hans": "输入时淡化工具栏和底栏。",
+    "zh-Hant": "輸入時淡化工具列和狀態列。",
+    "ja": "入力中にツールバーとステータスバーを薄く表示。"
+  },
+  "settings.attachmentNames": {
+    "en": "Attachment names",
+    "zh-Hans": "显示附件名称",
+    "zh-Hant": "顯示附件名稱",
+    "ja": "添付ファイル名を表示"
+  },
+  "settings.attachmentNamesDetail": {
+    "en": "Show filenames beside icons in notes.",
+    "zh-Hans": "在正文的附件图标旁显示文件名。",
+    "zh-Hant": "在內文的附件圖示旁顯示檔名。",
+    "ja": "本文のアイコンの横に名前を表示。"
   }
 }

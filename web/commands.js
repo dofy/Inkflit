@@ -1,6 +1,7 @@
 import editorThemes from '../Resources/EditorThemes.json' with { type: 'json' };
 import { draft } from './note-protection.js';
-import { displayProtection, lockSelectedNote, noteIsProtected } from './protected-note-view.js';
+import { lockSelectedNote } from './editor-view.js';
+import { displayProtection, noteIsProtected } from './protected-note-view.js';
 import { Vim, getCM } from '@replit/codemirror-vim';
 import { selectParentSyntax, toggleLineComment } from '@codemirror/commands';
 import { app, nativeCommand, nativeHandler, nextWindowPinMode } from './app.js';
@@ -70,7 +71,7 @@ const editorCommands = [
     const changed = await formatCurrentNote();
     if (changed !== undefined) showToast(changed ? 'toast.noteFormatted' : 'toast.noFormattingChanges');
   } },
-  { id: 'delete-note', label: 'note.delete', group: note, aliases: ['delete current note trash'], key: 'd', repeat: true, run: () => deleteNote() },
+  { id: 'delete-note', label: 'note.delete', group: note, aliases: ['delete current note trash'], key: 'd', run: () => deleteNote() },
   { id: 'add-attachments', label: 'attachment.choose', group: edit, aliases: ['add attachments', 'insert image', '添加图片', '插入圖片'],
     key: 'a', code: 'KeyA', alt: true, phase: 'palette', when: canChooseAttachments, run: editor => {
       paletteActions?.close();
@@ -225,10 +226,14 @@ const backups = Object.assign(() => [
 const onOff = [['on', 'palette.on'], ['off', 'settings.off']];
 const settingsCommands = [
   { id: 'editor-theme', label: 'settings.editorTheme', group: setting,
-    aliases: ['color theme palette', '配色 主题 切换配色', '配色 主題 切換配色', 'カラーテーマ'],
-    children: () => editorThemes.map(theme => ({ label: theme.name,
-      aliases: [theme.id, theme.appearance, t(theme.appearance === 'light' ? 'settings.lightThemes' : 'settings.darkThemes')],
-      current: commandState['editor-theme'] === theme.id, run: () => nativeCommand('editor-theme', theme.id) })) },
+    aliases: ['color theme palette style', '配色 主题 样式 切换配色', '配色 主題 樣式 切換配色', 'カラーテーマ スタイル'],
+    children: () => {
+      // The saved theme is already on the page before the native command state arrives.
+      const saved = globalThis.document?.documentElement?.dataset?.editorTheme ?? commandState['editor-theme'];
+      return editorThemes.map(theme => ({ label: theme.name, themeId: theme.id,
+        aliases: [theme.id, theme.appearance, t(theme.appearance === 'light' ? 'settings.lightThemes' : 'settings.darkThemes')],
+        current: saved === theme.id, run: () => nativeCommand('editor-theme', theme.id) }));
+    } },
   { id: 'vim-double-escape', label: 'settings.vimDoubleEscape', group: setting, aliases: ['vim escape esc double single hide window', '两次 Esc 退出窗口 关闭窗口', '兩次 Esc 關閉視窗'], children: choices('vim-double-escape', onOff) },
   { id: 'indent', label: 'settings.codeIndentation', group: setting, aliases: ['code indentation indent'], children: choices('indent', [['spaces2', 'settings.indentTwoSpaces'], ['spaces4', 'settings.indentFourSpaces'], ['tabs', 'Tab']]) },
   { id: 'code-line-numbers', label: 'settings.codeLineNumbers', group: setting,

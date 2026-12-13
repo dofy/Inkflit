@@ -6,8 +6,9 @@ import { autocompletion, CompletionContext, closeCompletion, completionStatus, c
 import { StateEffect, StateField } from '@codemirror/state';
 import { Decoration, EditorView, ViewPlugin, WidgetType } from '@codemirror/view';
 import { syntaxTree } from '@codemirror/language';
+import { showSaveError } from './persistence.js';
 import { t, lang } from './i18n.js';
-import { app, nativeRequest, setCompletionInput } from './app.js';
+import { $, app, nativeRequest, setCompletionInput } from './app.js';
 import { isCodeAt } from './comments.js';
 import { matchSnippets, fuzzySnippetName, snippetContext, addSnippetSource, templateSnippet, allSnippets, hasFields, fieldTemplate, plainText, builtinSnippets, placeholderCatalog } from './snippets.js';
 import { functionSnippets, unitSnippets, unitCategories, currencySnippets, constantSnippets, constantCategories } from './math-snippets.js';
@@ -126,10 +127,7 @@ export const pending = StateField.define({
 const loading = Decoration.mark({ class: 'cm-snippet-loading' });
 
 function reportFailure(snippet) {
-  const footer = document.getElementById('save');
-  if (!footer) return;
-  footer.textContent = t('snippet.failed').replace('{name}', `@${snippet.trigger}`);
-  footer.className = 'error'; footer.title = footer.textContent;
+  if (!$('save').textContent) showSaveError(t('snippet.failed').replace('{name}', '@' + snippet.trigger));
 }
 
 // A value with caret stops goes through CodeMirror's snippet fields: the

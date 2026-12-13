@@ -60,7 +60,13 @@ enum NativeAttachmentTest {
             assert(links()[0].querySelector('.attachment-image') && !editor.textContent.includes(file.name), 'only an icon is displayed');
             assert(links()[0].getBoundingClientRect().width > 1.5 * view.defaultCharacterWidth, 'image has a larger icon and hit area');
             const attachmentLine = links()[0].closest('.cm-line');
-            const bodyText = [...attachmentLine.childNodes].find(node => node.textContent === 'First line');
+            // CodeMirror can split text into several DOM nodes when it repaints
+            // the active line. Check the entire text, then measure a body glyph.
+            const firstLine = view.state.doc.line(1);
+            assert(firstLine.text.endsWith('First line') && attachmentLine.textContent.includes('First line'),
+              'pasting an attachment preserves the text on its line');
+            const bodyText = view.domAtPos(firstLine.to - 1).node;
+            assert(attachmentLine.contains(bodyText) && bodyText.nodeType === Node.TEXT_NODE, 'body text is rendered');
             const labelText = links()[0].firstChild;
             const boundsOf = node => {
               const range = document.createRange();
@@ -70,8 +76,14 @@ enum NativeAttachmentTest {
             assert(Math.abs(boundsOf(labelText).top - boundsOf(bodyText).top) < .5, 'attachment text shares body baseline');
             const line = editor.querySelector('.cm-line:nth-child(2)');
             assert(Math.abs(attachmentLine.getBoundingClientRect().height - line.getBoundingClientRect().height) < .5, 'attachment preserves line height');
+            const saved = content(), iconWidth = links()[0].getBoundingClientRect().width;
+            window.setEditorTypography('', 14, {attachmentNames:true});
+            assert(links()[0].dataset.filename === file.name && links()[0].getBoundingClientRect().width > iconWidth &&
+              content() === saved, 'the optional attachment name is visible without changing the Markdown');
+            window.setEditorTypography('', 14, {attachmentNames:false});
+            assert(links()[0].getBoundingClientRect().width === iconWidth, 'hiding names restores icon layout');
+            assert(document.getElementById('attachment-count').textContent === '1', 'attachment count after paste');
             view.coordsAtPos(0);
-            const saved = content();
             const pointer = type => links()[0].dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }));
             pointer('pointerenter');
             const thumbnail = await waitFor(() => document.querySelector('.attachment-hover-preview'), 'hover thumbnail');
@@ -147,6 +159,12 @@ enum NativeAttachmentTest {
         }
         guard let picker else { throw Failure.check("@attach did not open the file picker") }
         try check(picker.canChooseFiles && picker.allowsMultipleSelection && !picker.canChooseDirectories, "file picker options")
+        let frameLayer = app.window.contentView?.superview?.layer
+        let radius = try await app.web.evaluateJavaScript("parseFloat(getComputedStyle(document.querySelector('.app')).borderTopLeftRadius)") as? NSNumber
+        let editorRadius = CGFloat(radius?.doubleValue ?? 0)
+        try check(app.window.hasShadow && app.window.backgroundColor.alphaComponent == 0, "transparent window with system shadow")
+        try check(frameLayer?.masksToBounds == true && editorRadius > 0 &&
+                  frameLayer?.cornerRadius == editorRadius, "sheet dimmer must share the editor corners")
         picker.cancel(nil)
         _ = try await app.web.callAsyncJavaScript("""
             document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', {

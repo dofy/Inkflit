@@ -324,21 +324,47 @@ final class NativeCodeEditingTest {
     private func testToolbarCursor(_ index: Int, original: CGPoint) {
         guard AXIsProcessTrusted() else { print("SKIP native cursor test: Accessibility permission unavailable"); exit(0) }
         guard let root=app.window.contentView, let primary=NSScreen.screens.first else { CGWarpMouseCursorPosition(original); fail("cursor test screen unavailable") }
-        guard app.toolbarDrag.buttonRects.count == 6 else { CGWarpMouseCursorPosition(original); fail("cursor test button regions unavailable") }
-        let button=app.toolbarDrag.buttonRects[2]
-        let points=[NSPoint(x:root.bounds.midX,y:root.bounds.height-110), NSPoint(x:root.bounds.midX,y:root.bounds.height-25), NSPoint(x:button.midX,y:root.bounds.height-button.midY), NSPoint(x:root.bounds.midX,y:root.bounds.height-110)]
-        guard index < points.count else { CGWarpMouseCursorPosition(original); print("PASS pointer switches between editor and toolbar"); app.restoreInputSource(); exit(0) }
-        let screen=app.window.convertPoint(toScreen:points[index]), location=CGPoint(x:screen.x,y:primary.frame.maxY-screen.y)
+        guard app.toolbarDrag.buttonRects.count == 7 else { CGWarpMouseCursorPosition(original); fail("cursor test button regions unavailable") }
+        func center(_ index: Int) -> NSPoint {
+            let rect = app.toolbarDrag.buttonRects[index]
+            return NSPoint(x: rect.midX, y: root.bounds.height - rect.midY)
+        }
+        let editor = NSPoint(x: root.bounds.midX, y: root.bounds.height - 110)
+        let gap = NSPoint(x: root.bounds.midX, y: root.bounds.height - 25)
+        let strip = NSPoint(x: center(0).x, y: root.bounds.height - 5)
+        let steps: [(point: NSPoint, cursor: NSCursor, hovered: String)] = [
+            (editor, .iBeam, ""), (gap, .arrow, ""),
+            (center(2), .pointingHand, "next"), (gap, .arrow, ""),
+            (center(0), .pointingHand, "previous"), (strip, .arrow, ""),
+            (center(1), .pointingHand, "position"), (gap, .arrow, ""),
+            (center(3), .pointingHand, "search"), (editor, .iBeam, "")
+        ]
+        guard index < steps.count else {
+            CGWarpMouseCursorPosition(original)
+            print("PASS pointer and hover clear across navigation buttons, drag gaps, top strip and editor")
+            app.restoreInputSource(); exit(0)
+        }
+        let step = steps[index]
+        let screen = app.window.convertPoint(toScreen: step.point)
+        let location = CGPoint(x: screen.x, y: primary.frame.maxY - screen.y)
         CGEvent(mouseEventSource:nil,mouseType:.mouseMoved,mouseCursorPosition:location,mouseButton:.left)?.post(tap:.cghidEventTap)
         DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { [self] in
-            guard let cursor=NSCursor.currentSystem else { CGWarpMouseCursorPosition(original); fail("system pointer unavailable") }
-            let data=cursor.image.tiffRepresentation
-            let expected=(index == 1 ? NSCursor.arrow : index == 2 ? NSCursor.pointingHand : NSCursor.iBeam).image.tiffRepresentation
-            guard data == expected else {
-                let kind=index == 1 ? "arrow" : index == 2 ? "hand" : "text"; CGWarpMouseCursorPosition(original)
-                fail("expected \(kind) pointer at step \(index), system hotspot \(cursor.hotSpot), size \(cursor.image.size)")
+            let pointerMatches = NSCursor.currentSystem?.image.tiffRepresentation == step.cursor.image.tiffRepresentation
+            app.web.evaluateJavaScript("document.querySelector('header button:hover')?.id ?? ''") { [self] value, error in
+                guard pointerMatches, error == nil, value as? String == step.hovered else {
+                    CGWarpMouseCursorPosition(original)
+                    fail("hover at step \(index): expected '\(step.hovered)', got \(String(describing: value)), pointer matches: \(pointerMatches)")
+                }
+                let advance = { [self] in testToolbarCursor(index + 1, original: original) }
+                if step.hovered == "next" {
+                    // Wait for WebKit to process the click before sending the
+                    // next mouse move through the system event queue.
+                    clickToolbarButton(2)
+                    waitForJavaScript("document.getElementById('next').disabled", advance)
+                } else {
+                    advance()
+                }
             }
-            testToolbarCursor(index+1,original:original)
         }
     }
     static func startRealToolbarDrag(_ app: AppDelegate) {
@@ -347,13 +373,22 @@ final class NativeCodeEditingTest {
     }
     private func testRealToolbarDrag(_ index: Int, original: CGPoint) {
         guard AXIsProcessTrusted() else { print("SKIP real toolbar drag: Accessibility permission unavailable"); exit(0) }
-        guard index<6 else { CGWarpMouseCursorPosition(original); print("PASS real mouse drags across toolbar gaps, top strip and page number"); app.restoreInputSource(); exit(0) }
+        guard index<6 else { CGWarpMouseCursorPosition(original); print("PASS real mouse drags across toolbar gaps, top strip and gaps around the page button"); app.restoreInputSource(); exit(0) }
         guard let root=app.window.contentView, let screen=app.window.screen, let primary=NSScreen.screens.first else { CGWarpMouseCursorPosition(original); fail("screen not available") }
         let buttons=app.toolbarDrag.buttonRects
-        guard buttons.count==6 else { CGWarpMouseCursorPosition(original); fail("toolbar buttons unavailable") }
-        let positions: [CGPoint] = [CGPoint(x:8,y:28), CGPoint(x:(buttons[0].maxX+buttons[1].minX)/2,y:28), CGPoint(x:root.bounds.midX,y:28), CGPoint(x:(buttons[2].maxX+buttons[3].minX)/2,y:28), CGPoint(x:root.bounds.midX,y:5), CGPoint(x:root.bounds.maxX-8,y:28)]
+        guard buttons.count==7 else { CGWarpMouseCursorPosition(original); fail("toolbar buttons unavailable") }
+        // Use the actual gaps. With compact margins a fixed 8pt inset
+        // lands on the first navigation button instead of the drag region.
+        let positions: [CGPoint] = [
+            CGPoint(x: buttons[0].minX / 2, y: 28),
+            CGPoint(x: (buttons[0].maxX + buttons[1].minX) / 2, y: 28),
+            CGPoint(x: (buttons[2].maxX + buttons[3].minX) / 2, y: 28),
+            CGPoint(x: (buttons[3].maxX + buttons[4].minX) / 2, y: 28),
+            CGPoint(x: root.bounds.midX, y: 5),
+            CGPoint(x: (buttons[6].maxX + root.bounds.maxX) / 2, y: 28)
+        ]
         let point=positions[index]
-        guard root.hitTest(NSPoint(x:point.x,y:root.bounds.height-point.y)) is ToolbarDragView else { CGWarpMouseCursorPosition(original); fail("real drag start is not draggable") }
+        guard root.hitTest(NSPoint(x:point.x,y:root.bounds.height-point.y)) is ToolbarDragView else { CGWarpMouseCursorPosition(original); fail("real drag start is not draggable at \(point)") }
         let before=app.window.frame, viewPoint=NSPoint(x:point.x,y:root.bounds.height-point.y)
         let appKitPoint=app.window.convertPoint(toScreen:viewPoint)
         let start=CGPoint(x:appKitPoint.x,y:primary.frame.maxY-appKitPoint.y)
@@ -382,7 +417,7 @@ final class NativeCodeEditingTest {
         DispatchQueue.main.asyncAfter(deadline: .now()+0.4) { [self] in
             guard let root=app.window.contentView else { fail("missing window content") }
             let overlay=app.toolbarDrag!
-            guard overlay.buttonRects.count==6, abs(overlay.measuredWidth-root.bounds.width)<1 else { fail("toolbar layout not synchronized") }
+            guard overlay.buttonRects.count==7, abs(overlay.measuredWidth-root.bounds.width)<1 else { fail("toolbar layout not synchronized") }
             var draggable=0, buttons=0
             for y in stride(from: CGFloat(2), through: 44, by: 4) {
                 for x in stride(from: CGFloat(2), through: root.bounds.width-2, by: 4) {
@@ -404,7 +439,7 @@ final class NativeCodeEditingTest {
             guard error == nil else { fail("could not enlarge page number") }
             DispatchQueue.main.asyncAfter(deadline:.now()+0.3) { [self] in
                 app.web.evaluateJavaScript("document.getElementById('next').getBoundingClientRect().x") { [self] value,error in
-                    guard error == nil, let x=value as? Double, abs(app.toolbarDrag.buttonRects[1].minX-x)<0.5 else { fail("toolbar button region did not follow page number width") }
+                    guard error == nil, let x=value as? Double, abs(app.toolbarDrag.buttonRects[2].minX-x)<0.5 else { fail("toolbar button region did not follow page number width") }
                     print("PASS toolbar regions track changing page-number width")
                     app.web.evaluateJavaScript("document.getElementById('position').textContent = '1 / 2'") { [self] _,error in
                         guard error == nil else { fail("could not restore page number") }
@@ -423,27 +458,30 @@ final class NativeCodeEditingTest {
         }
     }
     private func testToolbarClicks() {
-        clickToolbarButton(1)
+        clickToolbarButton(2)
         later { [self] in
             app.web.evaluateJavaScript("JSON.parse(window.exportNotesJSON()).selected") { [self] value,error in
                 guard error == nil, value as? String == "second" else { fail("next button click: \(String(describing:value))") }
                 clickToolbarButton(0); later { [self] in
                     app.web.evaluateJavaScript("JSON.parse(window.exportNotesJSON()).selected") { [self] value,error in
                         guard error == nil, value as? String == "first" else { fail("previous button click: \(String(describing:value))") }
-                        clickToolbarButton(3); later { [self] in
+                        clickToolbarButton(4); later { [self] in
                             app.web.evaluateJavaScript("JSON.parse(window.exportNotesJSON()).notes.length") { [self] value,error in
                                 guard error == nil, value as? Int == 3 else { fail("new button click: \(String(describing:value))") }
                                 app.web.evaluateJavaScript("window.confirm = () => { window.__deleteAsked = true; return false; }; true") { [self] _,error in
                                     guard error == nil else { fail("could not set up delete confirmation") }
-                                    clickToolbarButton(4); later { [self] in
-                                        app.web.evaluateJavaScript("[window.__deleteAsked === true, JSON.parse(window.exportNotesJSON()).notes.length]") { [self] value,error in
-                                            guard error == nil, let result=value as? [Any], result.count==2, result[0] as? Bool == false, result[1] as? Int == 2 else { fail("delete button did not delete without confirmation") }
-                                            clickToolbarButton(2); later { [self] in
-                                                app.web.evaluateJavaScript("document.getElementById('search-panel').hidden") { [self] value,error in
-                                                    guard error == nil, value as? Bool == false else { fail("search button did not open search") }
-                                                    print("PASS native toolbar mouse clicks, search and immediate delete")
-                                                    key(53, "\u{1b}")
-                                                    waitForJavaScript("document.getElementById('search-panel').hidden") { [self] in testPinnedWindow() }
+                                    clickToolbarButton(6); later { [self] in
+                                        app.web.evaluateJavaScript("if (!document.getElementById('more-panel').hidden) document.getElementById('delete').click()")
+                                        waitForNoteCount(2) { [self] in
+                                            app.web.evaluateJavaScript("[window.__deleteAsked === true, JSON.parse(window.exportNotesJSON()).notes.length]") { [self] value,error in
+                                                guard error == nil, let result=value as? [Any], result.count==2, result[0] as? Bool == false, result[1] as? Int == 2 else { fail("delete button did not delete without confirmation") }
+                                                clickToolbarButton(3); later { [self] in
+                                                    app.web.evaluateJavaScript("document.getElementById('search-panel').hidden") { [self] value,error in
+                                                        guard error == nil, value as? Bool == false else { fail("search button did not open search") }
+                                                        print("PASS native toolbar mouse clicks, search and delete from More")
+                                                        key(53, "\u{1b}")
+                                                        waitForJavaScript("document.getElementById('search-panel').hidden") { [self] in testPinnedWindow() }
+                                                    }
                                                 }
                                             }
                                         }
@@ -691,11 +729,15 @@ final class NativeCodeEditingTest {
         }
         guard let root = settings.window?.contentView, let icon = aboutIcon(root) else { fail("About icon missing") }
         for _ in 0..<6 { icon.performClick(nil) }
-        guard !icon.isTransparent else { fail("Paper boat departed early") }
+        guard !icon.isHidden else { fail("Paper boat departed early") }
         icon.performClick(nil)
-        guard icon.isTransparent else { fail("Seventh click did not launch the paper boat") }
+        guard icon.isHidden else { fail("Seventh click did not launch the paper boat") }
+        // Reproduce the pressed appearance left by a click during the transition.
+        icon.highlight(true)
         settings.testSelectSettingsTab(1)
-        guard !icon.isTransparent else { fail("Leaving About must cancel the paper boat") }
+        guard !icon.isHidden, icon.cell?.isHighlighted == false, icon.state == .off else {
+            fail("Leaving About must restore the unpressed icon")
+        }
         print("PASS Seven About clicks launch the paper boat and navigation resets it")
         guard settings.testEditingControlsVisible() else { fail("font or window-size controls are clipped") }
         let previousAnchor = defaults.dictionary(forKey: "windowAnchor") as? [String: Double]
@@ -706,13 +748,21 @@ final class NativeCodeEditingTest {
         }
         print("PASS Reset restores default window size and preserves position")
         guard app.window.contentView?.subviews.contains(where: { $0 is NSVisualEffectView }) == false,
-              EditorColorTheme.all.count == 7 else { fail("expected seven themes on an opaque note") }
+              EditorColorTheme.all.count == 12 else { fail("expected twelve themes on an opaque note") }
         let restarting = ProcessInfo.processInfo.environment["INKFLIT_TEST_THEME_RESTART"] == "1"
+        let options = app.editorTypography()
+        guard [options.systemBody, options.focusWriting, options.attachmentNames].allSatisfy({ $0 == restarting }) else {
+            fail("wrong reading options on launch")
+        }
+        if !restarting { settings.testToggleReadingOptions() }
         let initial = restarting ? "dracula" : "github-light"
         guard EditorColorTheme.current.id == initial else { fail("wrong initial theme") }
-        checkAppliedTheme(EditorColorTheme.current) { [self] in
-            if restarting { print("PASS selected theme survives restart"); app.restoreInputSource(); exit(0) }
-            testThemePicker(0, settings)
+        waitForJavaScript("['systemBody','focusWriting','attachmentNames'].every(key => document.documentElement.dataset[key] === 'true')") { [self] in
+            print("PASS reading options apply to editor" + (restarting ? " after restart" : " after toggling"))
+            checkAppliedTheme(EditorColorTheme.current) { [self] in
+                if restarting { print("PASS selected theme survives restart"); app.restoreInputSource(); exit(0) }
+                testThemePicker(0, settings)
+            }
         }
     }
 
@@ -737,23 +787,12 @@ final class NativeCodeEditingTest {
 
     private func testThemePicker(_ index: Int, _ settings: SettingsController) {
         if index == EditorColorTheme.all.count {
-            print("PASS all seven settings themes apply to AppKit and the editor")
+            print("PASS all settings themes apply to AppKit and the editor")
             app.showWindow()
             focusNoteEditor { [self] in
                 key(35, "P", "p", [.command, .shift])
                 waitForJavaScript("!document.getElementById('command-panel').hidden") { [self] in
-                    app.web.evaluateJavaScript("""
-                      const input = document.getElementById('command-input');
-                      input.value = 'Dracula'; input.dispatchEvent(new Event('input', {bubbles:true}));
-                      document.querySelector('.command-row[aria-selected=true]')?.click();
-                      """) { [self] _, error in
-                        if let error { fail("theme search: \(error)") }
-                        waitForJavaScript("document.documentElement.dataset.editorTheme === 'dracula'") { [self] in
-                            guard EditorColorTheme.current.id == "dracula" else { fail("command did not save theme") }
-                            print("PASS Cmd-Shift-P switches to a theme by name")
-                            app.restoreInputSource(); exit(0)
-                        }
-                    }
+                    testThemePreview()
                 }
             }
             return
@@ -761,6 +800,58 @@ final class NativeCodeEditingTest {
         let theme = EditorColorTheme.all[index]
         guard settings.testSelectColorTheme(theme.id), EditorColorTheme.current.id == theme.id else { fail("theme picker") }
         checkAppliedTheme(theme) { [self] in testThemePicker(index + 1, settings) }
+    }
+    private func testThemePreview() {
+        let saved = EditorColorTheme.current
+        let papers = Dictionary(uniqueKeysWithValues: EditorColorTheme.all.map { ($0.id, $0.ui["paper"]!) })
+        Task { @MainActor in
+            do {
+                _ = try await app.web.callAsyncJavaScript("""
+                    const root = document.documentElement, input = document.getElementById('command-input');
+                    const selected = () => document.querySelector('.command-row[aria-selected=true]');
+                    const filter = query => { input.value = query; input.dispatchEvent(new Event('input')); };
+                    const press = key => input.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
+                    const verify = preview => {
+                      const paper = getComputedStyle(root).getPropertyValue('--ui-paper').trim();
+                      if (root.dataset.editorTheme !== saved || root.dataset.previewTheme !== preview ||
+                          paper !== papers[preview ?? saved]) throw Error('theme mismatch at ' + preview + ' / ' + paper);
+                    };
+                    filter('color theme'); press('Enter');
+                    verify(saved);
+                    const checked = selected();
+                    if (!checked.matches('[aria-current=true]')) throw Error('missing saved theme');
+                    press('ArrowDown'); verify('github-light');
+                    if (!checked.matches('[aria-current=true]')) throw Error('preview moved checkmark');
+                    const target = [...document.querySelectorAll('.command-row')].find(row => row.textContent.includes('Dracula'));
+                    target.dispatchEvent(new PointerEvent('pointermove', {bubbles:true}));
+                    verify('dracula');
+                    if (selected() !== target) throw Error('pointer did not select theme');
+                    filter('no-such-theme'); verify(undefined);
+                    filter('Dracula'); verify('dracula');
+                    press('Escape'); verify(undefined);
+                    filter('Dracula'); verify('dracula');
+                    window.openNoteSearch(); verify(undefined);
+                    window.openCommands(); filter('Dracula'); verify('dracula');
+                    """, arguments: ["papers": papers, "saved": saved.id], contentWorld: .page)
+                guard EditorColorTheme.current.id == saved.id, app.web.underPageBackgroundColor == saved.paper
+                    else { fail("preview changed the saved theme") }
+                print("PASS palette theme preview, keyboard, pointer, filtering, cancel and switching panels")
+                _ = try await app.web.callAsyncJavaScript("""
+                    document.querySelector('.command-row[aria-selected=true]').click();
+                    const panel = document.getElementById('command-panel');
+                    if (!panel.hidden || document.documentElement.dataset.previewTheme) throw Error('preview still open');
+                    // Check keycap colors on the visible panel. WebKit can cache inherited
+                    // colors on hidden descendants until they participate in layout again.
+                    window.openCommands();
+                    if (!panel.getClientRects().length) throw Error('palette did not reopen');
+                    """, contentWorld: .page)
+                guard EditorColorTheme.current.id == "dracula" else { fail("command did not save theme") }
+                checkAppliedTheme(EditorColorTheme.current) { [self] in
+                    print("PASS Cmd-Shift-P switches to a theme by name")
+                    app.restoreInputSource(); exit(0)
+                }
+            } catch { fail("theme preview: \(error)") }
+        }
     }
     static func startBlockCalculation(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
@@ -874,7 +965,6 @@ final class NativeCodeEditingTest {
         sequence([{ self.key(34,"i") }, { self.key(19,"@","2",.shift) }, { self.key(34,"i") }, { self.key(35,"p") }]) { [self] in
             waitForJavaScript("\(rows).some(row => /^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(row[1]))", timeout: 8) { [self] in
                 app.web.evaluateJavaScript(rows) { [self] value,error in
-                    print("snippet rows: \(String(describing: value)) error: \(String(describing: error))")
                     // "@ip" opens the whole group; one of its rows previews the public IPv4.
                     guard error == nil, let list = value as? [[Any]], list.count == 4,
                           list.contains(where: { ($0.last as? String)?.range(of: #"^\d+\.\d+\.\d+\.\d+$"#, options: .regularExpression) != nil }) else { fail("@ip previews missing in the app") }
@@ -1048,9 +1138,68 @@ final class NativeCodeEditingTest {
             key(30, "‘", "]", [.command, .option])
             waitForJavaScript("\(counter) === '2 / 2'") { [self] in
                 key(33, "“", "[", [.command, .option])
-                waitForJavaScript("\(counter) === '1 / 2'") { [self] in testOrderCommands() }
+                waitForJavaScript("\(counter) === '1 / 2'") { [self] in testNotePicker() }
             }
         }
+    }
+
+    private func testNotePicker() {
+        app.web.evaluateJavaScript("""
+            (() => {
+              const el = id => document.getElementById(id);
+              const selected = () => el('search-results').querySelector('[aria-selected=true]')?.dataset.id;
+              const id = JSON.parse(window.exportNotesJSON()).selected;
+              if (!el('mode').hidden) {
+                el('mode').click();
+                if (el('mode-panel').hidden || !el('mode-help').textContent.includes('Esc')) return 'Vim hints';
+                el('mode').click();
+              }
+              const centers = ['previous', 'position', 'next'].map(name => {
+                const rect = el(name).getBoundingClientRect();
+                return rect.y + rect.height / 2;
+              });
+              if (Math.max(...centers) - Math.min(...centers) > 0.5) return 'page controls misaligned';
+              el('position').click();
+              if (selected() !== id || !el('earlier').disabled || el('later').disabled) return 'opening page';
+              el('later').click();
+              if (el('position').textContent !== '2 / 2' || selected() !== id || !el('later').disabled) return 'move down';
+              const input = el('search-input');
+              input.value = 'init'; input.dispatchEvent(new Event('input'));
+              if (!el('reorder').hidden || el('search-results').querySelector('mark')?.textContent !== 'init') return 'filter';
+              input.value = ''; input.dispatchEvent(new Event('input'));
+              if (selected() !== id || el('reorder').hidden) return 'clear filter';
+              el('earlier').click();
+              el('position').click();
+              if (!el('search-panel').hidden || el('position').textContent !== '1 / 2') return 'move up';
+              // Short and long lists share an anchor and input, but their heights can differ.
+              const geometry = name => {
+                const panel = el(name + '-panel');
+                const card = panel.querySelector('.palette-card').getBoundingClientRect();
+                const input = el(name + '-input').getBoundingClientRect();
+                return [card.x, card.y, card.width, input.x, input.y, input.height,
+                        panel.querySelector('.palette-footer').offsetHeight].join(',');
+              };
+              window.openNoteSearch();
+              if (!el('search-panel').querySelector('.palette-prompt svg')) return 'search icon';
+              const searchGeometry = geometry('search');
+              window.openCommands();
+              if (!el('search-panel').hidden || el('command-panel').hidden ||
+                  geometry('command') !== searchGeometry) return 'palette alignment';
+              if (el('command-panel').querySelector('.palette-prompt').textContent !== '›') return 'command icon';
+              el('command-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+              if (!el('command-panel').hidden) return 'close commands';
+              window.saveResult(false, 'test save failure');
+              el('save').click();
+              if (el('save-detail').hidden || el('save-detail').textContent !== 'test save failure') return 'save error';
+              window.saveResult(true);
+              if (!el('save-detail').hidden || el('save').textContent) return 'clear error';
+              return 'ok';
+            })()
+            """) { [self] value, error in
+                guard error == nil, value as? String == "ok" else { fail("note picker: \(String(describing: value)), \(String(describing: error))") }
+                print("PASS page picker, reorder, filtering, palette alignment, distinct icons and save error recovery")
+                focusNoteEditor { [self] in testOrderCommands() }
+            }
     }
 
     private func testOrderCommands() {
@@ -1089,7 +1238,9 @@ final class NativeCodeEditingTest {
                     check(order() === 'Back|initial|Front' && state().selected === 'first', 'restore after reordering');
                     """, contentWorld: .page)
                 print("PASS first/last creation, order shortcuts and commands, boundaries and undo after reordering")
-                app.restoreInputSource(); exit(0)
+                // Quit immediately through the production flush path. The next
+                // launch verifies the final restore reached disk before exit.
+                NSApp.terminate(nil)
             } catch { fail("note ordering: \(error)") }
         }
     }
@@ -1839,8 +1990,38 @@ final class NativeCodeEditingTest {
                 sequence([{ self.key(34,"i") }, { self.key(7,"x") }, { self.key(53,"\u{1b}") }]) { [self] in
                 key(2,"d","d",.command);key(2,"d","d",.command)
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) { [self] in
-                    app.web.evaluateJavaScript("[window.__deleteAsked===true,JSON.parse(window.exportNotesJSON()).notes.map(n=>n.content),[...document.querySelectorAll('.delete-notice-title')].map(n=>n.textContent),[...document.querySelectorAll('.delete-notice-time')].map(n=>parseInt(n.textContent)),getComputedStyle(document.querySelector('.delete-notice')).boxShadow]") { [self] value,error in
-                        guard error == nil,let v=value as? [Any],v[0] as? Bool == false,let notes=v[1] as? [String],notes == ["alpha"],let titles=v[2] as? [String],Set(titles)==Set(["xbeta","gamma"]),let times=v[3] as? [Int],times.count==2,times.allSatisfy({$0>0 && $0<=12}),v[4] as? String == "none" else { fail("rapid delete notices: \(String(describing:value))") }
+                    app.web.evaluateJavaScript("""
+                        (() => {
+                          const stack = document.getElementById('delete-notices');
+                          const first = stack.firstElementChild;
+                          const rect = first.getBoundingClientRect();
+                          window.showToast('toast.copied');
+                          const toast = document.getElementById('command-toast');
+                          const feedback = toast.getBoundingClientRect();
+                          const surface = getComputedStyle(document.querySelector('.app'));
+                          for (const card of [first, toast]) {
+                            const style = getComputedStyle(card);
+                            if (style.color !== surface.color || style.backgroundColor === surface.color ||
+                                style.backgroundColor === surface.backgroundColor)
+                              throw Error('notice should retain the theme text on a tinted surface');
+                            if (['Top', 'Bottom', 'Left', 'Right'].some(side => style['border'+side+'Width'] !== '0px'))
+                              throw Error('unexpected notice border');
+                            if (style.backgroundColor !== getComputedStyle(toast).backgroundColor)
+                              throw Error('copy and delete notices use different surfaces');
+                          }
+                          const shadow = getComputedStyle(stack).filter;
+                          if (!shadow.includes('drop-shadow') || shadow !== getComputedStyle(toast).filter)
+                            throw Error('apply a shared shadow outside the scrolling list');
+                          if (feedback.right !== rect.right || feedback.bottom >= rect.top ||
+                              first.getBoundingClientRect().top !== rect.top) throw Error('toast displaced or covered undo');
+                          return [window.__deleteAsked === true, JSON.parse(window.exportNotesJSON()).notes.map(n => n.content),
+                            [...stack.querySelectorAll('.delete-notice-title')].map(n => n.textContent),
+                            [...stack.querySelectorAll('.delete-notice-time')].map(n => parseInt(n.textContent)),
+                            rect.top >= stack.getBoundingClientRect().top &&
+                            stack.lastElementChild.getBoundingClientRect().bottom <= stack.getBoundingClientRect().bottom];
+                        })()
+                        """) { [self] value,error in
+                        guard error == nil,let v=value as? [Any],v[0] as? Bool == false,let notes=v[1] as? [String],notes == ["alpha"],let titles=v[2] as? [String],Set(titles)==Set(["xbeta","gamma"]),let times=v[3] as? [Int],times.count==2,times.allSatisfy({$0>0 && $0<=12}),v[4] as? Bool == true else { fail("rapid delete notices: \(String(describing:value)), \(String(describing:error))") }
                         if let path=ProcessInfo.processInfo.environment["INKFLIT_DELETE_CAPTURE"] {
                             app.web.takeSnapshot(with:nil) { image,_ in
                                 guard let tiff=image?.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let png=rep.representation(using:.png,properties:[:]) else { return }
@@ -2160,7 +2341,10 @@ final class NativeCodeEditingTest {
                     (() => {
                         const hint = document.getElementById('escape-hint');
                         const style = getComputedStyle(hint);
-                        return !hint.hidden && style.color === style.borderTopColor;
+                        const surface = getComputedStyle(document.querySelector('.app'));
+                        return !hint.hidden && style.color === surface.color && style.backgroundColor !== surface.color
+                            && style.backgroundColor === getComputedStyle(document.getElementById('command-toast')).backgroundColor
+                            && hint.getBoundingClientRect().bottom < document.querySelector('footer').getBoundingClientRect().top;
                     })()
                     """) { [self] in
                     guard app.window.isVisible else { fail("first Escape hid the Vim window") }
@@ -2572,7 +2756,14 @@ final class NativeCodeEditingTest {
           const luminance=value=>{const v=value.match(/\\d+(?:\\.\\d+)?/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
           const style=getComputedStyle(root), fg=color(style.getPropertyValue('--ui-button')), bg=color(style.getPropertyValue('--ui-paper'));
           const a=luminance(fg),b=luminance(bg);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5) errors.push('insufficient contrast');
-          for(const marker of [...markers,url]) if(getComputedStyle(marker).color!==fg) errors.push('unreadable Markdown marker '+marker.textContent);
+          const muted=color(style.getPropertyValue('--ui-muted'));
+          for(const marker of markers) {
+            const expected=marker.closest('.cm-activeLine') ? fg : muted;
+            if(getComputedStyle(marker).color!==expected) errors.push('Markdown marker chrome '+marker.textContent);
+            const m=luminance(getComputedStyle(marker).color);
+            if((Math.max(m,b)+.05)/(Math.min(m,b)+.05)<4.5) errors.push('unreadable Markdown marker '+marker.textContent);
+          }
+          if(getComputedStyle(url).color!==fg) errors.push('unreadable link');
           const token=lines.find(line=>line.textContent.includes('"value"'))?.querySelector('.tok-string');
           if(!token || getComputedStyle(token).color!==color(style.getPropertyValue('--syntax-string'))) errors.push('code string color changed');
           const p=document.getElementById('previous'),n=document.getElementById('next');
@@ -2843,7 +3034,7 @@ final class NativeCodeEditingTest {
         do {
             let snapshot = try NoteFiles.read(app.storageURL.deletingLastPathComponent())
             let contents = try Onboarding.contents(language: expected)
-            guard snapshot.notes.map(\.content) == contents, snapshot.selected == snapshot.notes.first?.id else { fail("first run did not create the system-language guides") }
+            guard snapshot.notes.map(\.content) == [contents[0]], snapshot.selected == snapshot.notes.first?.id else { fail("first run did not create the system-language guides") }
         } catch { fail("could not read first-run guides: \(error)") }
         print("PASS first-run guide language \(expected)")
         if ProcessInfo.processInfo.environment["INKFLIT_ONBOARDING_LOCALE_ONLY"] == "1" { app.restoreInputSource(); exit(0) }
@@ -2858,7 +3049,7 @@ final class NativeCodeEditingTest {
         app.generateOnboarding { [self] error in
             guard error != nil, (try? String(contentsOf: first, encoding: .utf8)) == "external change" else { fail("guide generation overwrote an external change") }
             app.web.evaluateJavaScript("JSON.parse(window.exportNotesJSON()).notes.length") { [self] value, error in
-                guard error == nil, (value as? NSNumber)?.intValue == guideCount else { fail("failed guide generation changed the editor") }
+                guard error == nil, (value as? NSNumber)?.intValue == 1 else { fail("failed guide generation changed the editor") }
                 do { try original.write(to: first, options: .atomic) } catch { fail("could not restore guide fixture") }
                 print("PASS guide regeneration preserves external changes")
                 createOnboardingUserNote()
@@ -2876,9 +3067,9 @@ final class NativeCodeEditingTest {
                         do {
                             let snapshot = try NoteFiles.read(app.storageURL.deletingLastPathComponent())
                             // New notes go last; ⌘1 returns to the first guide before deleting the guides.
-                            guard let user = snapshot.notes.last, user.content == "u", snapshot.notes.count == guideCount + 1 else { fail("user note missing") }
+                            guard let user = snapshot.notes.last, user.content == "u", snapshot.notes.count == 2 else { fail("user note missing") }
                             key(18, "1", "1", .command)
-                            later { [self] in deleteGuideNotes(guideCount, user: user) }
+                            later { [self] in deleteGuideNotes(1, user: user) }
                         } catch { fail("could not read user note: \(error)") }
                     }
                 }

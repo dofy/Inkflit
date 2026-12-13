@@ -26,3 +26,14 @@ except subprocess.TimeoutExpired:
 sys.exit(result.returncode)
 PY
 done
+for mode in rebuild palettes; do
+  root="$test_dir/$mode"
+  mkdir -p "$root"/{notes,backups,trash}
+  printf alpha > "$root/notes/YQ.md"
+  printf bravo > "$root/notes/Yg.md"
+  printf '%s' '{"version":1,"selected":"a","notes":[{"id":"a","updated":"1"},{"id":"b","updated":"2"}]}' > "$root/index.json"
+  INKFLIT_ISOLATED_TEST=1 INKFLIT_FILE_STORAGE_TEST=1 INKFLIT_DATA_PATH="$root/index.json" INKFLIT_CONSISTENCY_TEST="$mode" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
+import subprocess, sys
+sys.exit(subprocess.run([sys.argv[1]], timeout=20).returncode)
+PY
+done

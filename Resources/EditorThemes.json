@@ -33,6 +33,39 @@
     }
   },
   {
+    "id": "rose-pine-dawn",
+    "name": "Rosé Pine Dawn",
+    "appearance": "light",
+    "ui": {
+      "ink": "#575279",
+      "muted": "#67637d",
+      "accent": "#955265",
+      "bar": "#f2e9e1",
+      "paper": "#faf4ed",
+      "border": "#dfcfd2",
+      "hover": "#ebd7dd",
+      "button": "#955265",
+      "active": "#f3e3e4",
+      "cursor": "#955265",
+      "selection": "#e8d3da",
+      "code-paper": "#f6eee8",
+      "error": "#ad374f"
+    },
+    "syntax": {
+      "foreground": "#575279",
+      "property": "#26647c",
+      "string": "#87501d",
+      "keyword": "#894b5d",
+      "constant": "#665778",
+      "number": "#665778",
+      "comment": "#5e5b73",
+      "function": "#2d666d",
+      "variable": "#575279",
+      "operator": "#894b5d",
+      "punctuation": "#575279"
+    }
+  },
+  {
     "id": "ayu-light",
     "name": "Ayu Light",
     "appearance": "light",
@@ -63,6 +96,39 @@
       "variable": "#5c6166",
       "operator": "#885a51",
       "punctuation": "#5c6166"
+    }
+  },
+  {
+    "id": "everforest-light",
+    "name": "Everforest Light",
+    "appearance": "light",
+    "ui": {
+      "ink": "#505e57",
+      "muted": "#616d5c",
+      "accent": "#5a701d",
+      "bar": "#f1efd9",
+      "paper": "#fdf6e3",
+      "border": "#d4d5bd",
+      "hover": "#e0e6c3",
+      "button": "#5a701d",
+      "active": "#ebedcf",
+      "cursor": "#5a701d",
+      "selection": "#dbe2bf",
+      "code-paper": "#f7f1db",
+      "error": "#b64145"
+    },
+    "syntax": {
+      "foreground": "#56646b",
+      "property": "#21687f",
+      "string": "#546915",
+      "keyword": "#ab3a3b",
+      "constant": "#9f3d79",
+      "number": "#9f3d79",
+      "comment": "#5a6458",
+      "function": "#226e4e",
+      "variable": "#56646b",
+      "operator": "#964f19",
+      "punctuation": "#56646b"
     }
   },
   {
@@ -132,6 +198,39 @@
     }
   },
   {
+    "id": "gruvbox-dark",
+    "name": "Gruvbox Dark",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#ebdbb2",
+      "muted": "#ad9f8b",
+      "accent": "#fe921e",
+      "bar": "#32302f",
+      "paper": "#282828",
+      "border": "#504945",
+      "hover": "#584232",
+      "button": "#fe921e",
+      "active": "#41352c",
+      "cursor": "#fabd2f",
+      "selection": "#594533",
+      "code-paper": "#302e2c",
+      "error": "#fb7a67"
+    },
+    "syntax": {
+      "foreground": "#ebdbb2",
+      "property": "#a6beb5",
+      "string": "#bcbf33",
+      "keyword": "#fda095",
+      "constant": "#e0aab9",
+      "number": "#e0aab9",
+      "comment": "#c1b7a8",
+      "function": "#97c586",
+      "variable": "#a6beb5",
+      "operator": "#fea459",
+      "punctuation": "#ebdbb2"
+    }
+  },
+  {
     "id": "one-dark-pro",
     "name": "One Dark Pro",
     "appearance": "dark",
@@ -165,6 +264,39 @@
     }
   },
   {
+    "id": "everforest-dark",
+    "name": "Everforest Dark",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#d3c6aa",
+      "muted": "#adb7ab",
+      "accent": "#a7c080",
+      "bar": "#343f44",
+      "paper": "#2d353b",
+      "border": "#4c5c59",
+      "hover": "#485b4e",
+      "button": "#a7c080",
+      "active": "#3b4942",
+      "cursor": "#a7c080",
+      "selection": "#47564e",
+      "code-paper": "#323e43",
+      "error": "#eca0a1"
+    },
+    "syntax": {
+      "foreground": "#d3c6aa",
+      "property": "#a4cfc9",
+      "string": "#dfc38d",
+      "keyword": "#f2b9ba",
+      "constant": "#e4bccf",
+      "number": "#e4bccf",
+      "comment": "#c1c9c0",
+      "function": "#bace9c",
+      "variable": "#a4cfc9",
+      "operator": "#efbca5",
+      "punctuation": "#d3c6aa"
+    }
+  },
+  {
     "id": "dracula",
     "name": "Dracula",
     "appearance": "dark",
@@ -194,6 +326,39 @@
       "function": "#50fa7b",
       "variable": "#f8f8f2",
       "operator": "#ff95d2",
+      "punctuation": "#f8f8f2"
+    }
+  },
+  {
+    "id": "monokai",
+    "name": "Monokai",
+    "appearance": "dark",
+    "ui": {
+      "ink": "#f8f8f2",
+      "muted": "#a9a795",
+      "accent": "#fa6e9c",
+      "bar": "#303129",
+      "paper": "#272822",
+      "border": "#4d4e43",
+      "hover": "#55404a",
+      "button": "#fa6e9c",
+      "active": "#413037",
+      "cursor": "#fa6e9c",
+      "selection": "#51443d",
+      "code-paper": "#2e2f27",
+      "error": "#ff6f6f"
+    },
+    "syntax": {
+      "foreground": "#f8f8f2",
+      "property": "#66d9ef",
+      "string": "#e6db74",
+      "keyword": "#fc97bb",
+      "constant": "#c5a6ff",
+      "number": "#c5a6ff",
+      "comment": "#b9b6a4",
+      "function": "#a6e22e",
+      "variable": "#f8f8f2",
+      "operator": "#fc97bb",
       "punctuation": "#f8f8f2"
     }
   },

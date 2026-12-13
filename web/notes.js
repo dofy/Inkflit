@@ -23,7 +23,15 @@ export function moveCurrentNote(direction) {
     nudgePageEdge(direction);
     return;
   }
-  [notes[index], notes[next]] = [notes[next], notes[index]];
+  moveNoteTo(selected, next);
+}
+
+// Reordering changes only the index. Keep the current editor and its undo history.
+export function moveNoteTo(id, destination) {
+  const { notes } = app.state;
+  const index = notes.findIndex(note => note.id === id);
+  if (index < 0 || index === destination || !Number.isInteger(destination) || !notes[destination]) return;
+  notes.splice(destination, 0, ...notes.splice(index, 1));
   refreshNav();
   persist(true);
 }

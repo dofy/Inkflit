@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { searchNotes, notePreview } from '../web/note-search.js';
+import { lang, setLanguage, t } from '../web/i18n.js';
+import { searchNotes, notePreview, noteRows } from '../web/note-search.js';
 test('search finds all notes in order and returns editable source offsets',()=>{
   const notes=[{id:'1',content:'First\nChinese 中文'},{id:'2',content:'hello\nCHINESE text'},{id:'3',content:'unrelated'}];
   const result=searchNotes(notes,'chinese');
@@ -36,4 +37,77 @@ test('environment previews mask values and preserve editable search offsets', ()
   const mixed = { id:'page', content:'env\nHOST=masked\n~~~ts\ncount = 42\n~~~\nPORT=masked' };
   assert.equal(searchNotes([mixed], '42')[0].snippet, 'count = 42');
   assert.deepEqual(searchNotes([mixed], 'masked'), []);
+});
+
+
+test('browse selects the active page and never requests a cursor reset', () => {
+  const pages = [{id:'a', content:'# First\n\n- [ ] todo'}, {id:'b', content:'# Second\r\nChinese 中文'}];
+  const rows = noteRows(pages, 'b', '');
+  assert.equal(rows[0].title, 'First');
+  assert.equal(rows[0].preview, 'todo');
+  assert.equal(rows[1].current, true);
+  assert.equal(rows[1].at, null);
+  const [hit] = noteRows(pages, 'b', '中文');
+  assert.equal(hit.title, 'Second');
+  assert.equal(hit.preview.trim(), 'Chinese 中文');
+  assert.equal(hit.at, '# Second\nChinese '.length);
+  assert.equal(hit.current, false);
+});
+
+test('the switcher hides locked content, environment values and managed paths', () => {
+  const image = '![sketch.png](../attachments/demo/11111111-2222-3333-4444-555555555555.png)';
+  const pages = [{id:'a', content:image}, {id:'b', content:'\u001eInkflit encrypted note v1\nprivate'},
+    {id:'c', content:'env: Test\nKEY = private'}, {id:'d', content:':::inkflit env\nHOST='+image+'\n:::end'}];
+  const rows = noteRows(pages, 'a', '');
+  assert.equal(rows[0].title, 'sketch.png');
+  assert.equal(rows[0].file.image, true);
+  assert.equal(rows[1].type, 'locked');
+  assert.equal(rows[2].preview, 'KEY = ******');
+  assert.equal(rows[3].file, undefined);
+  assert.doesNotMatch(JSON.stringify(rows), /private|11111111|attachments/);
+  assert.deepEqual(noteRows(pages, 'b', '11111111'), []);
+  assert.deepEqual(noteRows(pages, 'a', 'private'), []);
+  const [hit] = noteRows(pages, 'a', 'sketch');
+  assert.equal(hit.at, 2);
+  assert.equal(hit.length, 6);
+});
+
+test('mixed previews keep escaped filenames and search only visible matches', () => {
+  const link = '[report \\[2\\].pdf](../attachments/n/11111111-2222-3333-4444-555555555555.pdf)';
+  const content = link + '\n:::inkflit env\nKEY=hidden\n:::end\n' + link + '\nhidden in plain text';
+  const notes = [{id:'a', content}];
+  assert.equal(noteRows(notes, 'a', '')[0].title, 'report [2].pdf');
+  const [result] = searchNotes(notes, 'hidden');
+  assert.equal(result.at, content.lastIndexOf('hidden'));
+  assert.equal(result.snippet, 'hidden in plain text');
+  assert.deepEqual(Object.keys(result).sort(), ['at','id','index','length','snippet']);
+  assert.deepEqual(searchNotes(notes, 'attachments'), []);
+});
+
+test('a mixed note keeps a clean task preview and literal syntax searches', () => {
+  const pages = [{id:'a', content:'# Meeting\nMinutes\n- [ ] export\n:::inkflit sum\n3\n:::end'}];
+  assert.equal(noteRows(pages, 'a', '')[0].type, '');
+  assert.equal(noteRows(pages, 'a', 'export')[0].preview, 'export');
+  assert.equal(noteRows(pages, 'a', '[ ]')[0].preview, '- [ ] export');
+});
+
+test('cached picker rows follow edits, masking, selection and language changes', () => {
+  const a = {id:'a',content:'env: demo\nFOO=hidden'}, b = {id:'b',content:'demo'};
+  const cache = new WeakMap();
+  const before = noteRows([a,b], 'b', '', cache);
+  const original = cache.get(a);
+  assert.equal(before[0].preview, 'FOO=******');
+  assert.deepEqual(noteRows([b,a], 'a', 'hidden', cache), []);
+  assert.equal(noteRows([b,a], 'a', '', cache)[1].current, true);
+  assert.equal(cache.get(a), original);
+  a.content = 'New title\nhidden in plain text';
+  assert.equal(noteRows([a], 'a', 'hidden', cache)[0].title, 'New title');
+  a.content = '\u001eInkflit encrypted note v1\nprivate';
+  const language = lang();
+  try {
+    for (const value of ['en', 'ja', 'zh-Hans']) {
+      setLanguage(value);
+      assert.equal(noteRows([a], 'a', '', cache)[0].title, t('protection.locked'));
+    }
+  } finally { setLanguage(language); }
 });

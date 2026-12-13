@@ -8,11 +8,11 @@ import { taskContentPosition } from './tasks.js';
 import { persist } from './persistence.js';
 import { scopeAt } from './features.js';
 import { t } from './i18n.js';
+import { reference, attachmentName } from './attachment-reference.js';
 import { showToast } from './toast.js';
 
 const handler = () => globalThis.window?.webkit?.messageHandlers?.inkflitAttachment;
 const maxImageBytes = 25 * 1024 * 1024;
-const reference = /(!?)\[((?:\\[\\[\]]|[^\r\n\\[\]])+)\]\(\.\.\/attachments\/([A-Za-z0-9_-]+\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\.[a-z0-9]{1,16})?)\)/g;
 const fileExtension = /\.([a-z0-9]+)$/i;
 const fileIconTypes = new Map(Object.entries({
   image: 'apng avif bmp gif heic heif ico jpeg jpg png svg tiff tif webp',
@@ -119,6 +119,7 @@ class AttachmentLink extends WidgetType {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'cm-attachment-link';
+    button.dataset.filename = this.name;
     if (!this.image) button.title = this.name;
     button.setAttribute('aria-label', this.name);
     button.tabIndex = -1;
@@ -154,7 +155,7 @@ function linkDecorations(doc) {
     const [text, image, label, path] = match, from = match.index;
     if (scopeAt(doc, doc.lineAt(from).number)?.mode === 'env') continue;
     decorations.push(Decoration.replace({
-      widget: new AttachmentLink(path, label.replace(/\\([\\[\]])/g, '$1'), image === '!')
+      widget: new AttachmentLink(path, attachmentName(label), image === '!')
     }).range(from, from + text.length));
   }
   return Decoration.set(decorations);
@@ -179,7 +180,7 @@ export function noteAttachments(state) {
   return [...items.values()];
 }
 
-function attachmentAt(state, position) {
+export function attachmentAt(state, position) {
   let match;
   state.field(links, false)?.between(position, position, (from, to, { widget }) => {
     if (from <= position && position < to) match = { from, to, widget };

@@ -16,6 +16,15 @@ let deletionQueue = 0, deleting = false;
 
 export const hasDeleteNotices = () => notices.size > 0;
 
+export function resetDeleteNotices() {
+  for (const entry of notices.values()) entry.element.remove();
+  notices.clear();
+  deleteOrder = [];
+  placeholderID = null;
+  stopDeletionQueue();
+  updateDeleteNotices();
+}
+
 function syncDeleteOrder() {
   const active = app.state.notes.map(note => note.id);
   if (!notices.size) { deleteOrder = active; return; }
@@ -56,7 +65,7 @@ export function updateDeleteNotices() {
 }
 
 function addDeleteNotice(note, savedEditor, placeholder) {
-  const element = document.createElement('div'); element.className = 'delete-notice';
+  const element = document.createElement('div'); element.className = 'notice delete-notice';
   const copy = document.createElement('div'); copy.className = 'delete-notice-copy';
   const label = document.createElement('div'); label.className = 'delete-notice-label';
   const title = document.createElement('div'); title.className = 'delete-notice-title';
@@ -105,7 +114,7 @@ export function restoreDeletedNote(id) {
 export function lastDeletedId() { updateDeleteNotices(); return [...notices.keys()].at(-1); }
 export function restoreLastDeleted() { const id = lastDeletedId(); if (id) restoreDeletedNote(id); }
 
-// ⌘D. Deletions queue up so fast repeats each save before the next delete.
+// ⌘D. Deletions queue up so separate key presses each save before the next delete.
 export function deleteNote() {
   if (!app.state) return;
   deletionQueue++; processDeletionQueue();

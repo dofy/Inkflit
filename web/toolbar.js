@@ -1,6 +1,5 @@
 import { t, lang } from './i18n.js';
 import { app, $, nativeHandler } from './app.js';
-import { commandShortcutLabel } from './commands.js';
 
 // Tell the native side where the toolbar buttons are, so the rest of the
 // toolbar can drag the window.
@@ -17,6 +16,14 @@ export function watchToolbarRegions() {
   const observer = new ResizeObserver(reportToolbarRegions);
   for (const element of document.querySelectorAll('header, .nav, .actions, header button, #position')) observer.observe(element);
   window.addEventListener('resize', reportToolbarRegions);
+  window.addEventListener('blur', stopWritingFocus);
+  document.addEventListener('pointermove', event => {
+    if (focusTimer && (event.clientY < 64 || event.clientY > window.innerHeight - 64)) stopWritingFocus();
+  });
+  document.addEventListener('pointerdown', stopWritingFocus, true);
+  document.addEventListener('focusin', event => {
+    if (!event.target.closest('#editor')) stopWritingFocus();
+  });
   reportToolbarRegions();
 }
 
@@ -32,6 +39,8 @@ export function refreshNav() {
   const { notes, selected } = app.state;
   const index = notes.findIndex(note => note.id === selected);
   $('position').textContent = `${index + 1} / ${notes.length}`;
+  $('position').setAttribute('aria-label', t('nav.browse') + ' ' + $('position').textContent);
+  $('position').title = $('position').getAttribute('aria-label');
   const created = new Date(notes[index]?.created ?? NaN);
   $('created').hidden = isNaN(created);
   $('created').textContent = isNaN(created) ? '' : createdFormat().format(created);
@@ -39,12 +48,18 @@ export function refreshNav() {
   $('next').disabled = index === notes.length - 1;
 }
 
-export function applyToolbarLanguage() {
-  for (const [id, key, shortcut] of [['previous', 'note.previous', '⌘['], ['next', 'note.next', '⌘]'], ['new', 'note.new', '⌘N'], ['delete', 'note.delete', '⌘D'], ['search', 'palette.searchNotes', '⌘⇧F']]) {
+export function applyToolbarLanguage(attachmentShortcut) {
+  for (const [id, key, shortcut] of [['previous', 'note.previous', '⌘['], ['next', 'note.next', '⌘]'], ['new', 'note.new', '⌘N'], ['search', 'palette.searchNotes', '⌘⇧F']]) {
     $(id).setAttribute('aria-label', t(key)); $(id).title = t(key) + ' ' + shortcut;
   }
-  $('attachments').setAttribute('aria-label', t('attachment.list'));
-  $('attachments').title = t('attachment.list') + ' ' + commandShortcutLabel('list-attachments');
+  for (const [id,key] of [['more','nav.more'], ['mode','nav.modeHelp']]) {
+    $(id).title = t(key);
+    if (id === 'more') $(id).setAttribute('aria-label', t(key));
+  }
+  if (app.state) refreshNav();
+  const count = $('attachment-count').textContent;
+  $('attachments').setAttribute('aria-label', t('attachment.list') + (count ? ' (' + count + ')' : ''));
+  $('attachments').title = t('attachment.list') + ' ' + attachmentShortcut;
   updateWindowPinButton();
 }
 
@@ -55,4 +70,24 @@ export function updateWindowPinButton() {
   pin.setAttribute('aria-pressed', String(mode !== 'off'));
   pin.setAttribute('aria-label', label);
   pin.title = label + ' ⌘⇧T';
+}
+
+export function refreshEmptyHint(mode = $('mode').textContent.toLowerCase()) {
+  const hint = $('empty-hint');
+  hint.hidden = !app.editor || !!app.editor.state.doc.length || (app.vimEnabled && !['normal','insert'].includes(mode));
+  if (!hint.hidden) hint.textContent = t(app.vimEnabled && mode === 'normal' ? 'editor.startTyping' : 'editor.insertHint');
+}
+
+let focusTimer;
+export function stopWritingFocus() {
+  if (!focusTimer) return;
+  clearTimeout(focusTimer);
+  focusTimer = null;
+  document.documentElement.classList.remove('writing');
+}
+export function startWritingFocus() {
+  if (document.documentElement.dataset.focusWriting !== 'true' || !app.editor?.hasFocus) return;
+  document.documentElement.classList.add('writing');
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(stopWritingFocus, 1600);
 }

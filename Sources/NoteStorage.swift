@@ -39,7 +39,7 @@ struct UserSnippet: Codable, Equatable {
 }
 private struct SnippetFile: Codable { var version = 1; var snippets: [UserSnippet] }
 private struct NoteIndex: Codable {
-    struct Entry: Codable { var id: String; var created: String?; var updated: String }
+    struct Entry: Codable, Equatable { var id: String; var created: String?; var updated: String }
     var version = 1
     var notes: [Entry]
     var selected: String
@@ -209,6 +209,21 @@ enum NoteFiles {
         guard try read(stage) == snapshot else { throw NoteStorageError.invalidSnapshot }
         try install(stage, in: destination)
     }
+    /// Use the same private conflict format as crash recovery. NoteProtection
+    /// also transforms these body fields when a note is later encrypted.
+    static func preserveDraft(_ snapshot: NoteSnapshot, in root: URL) throws {
+        struct Draft: Encodable {
+            var index: NoteIndex
+            var bodies: [NoteSave.Body]
+        }
+        try snapshot.validate()
+        let draft = Draft(index: NoteIndex(snapshot: snapshot),
+                          bodies: snapshot.notes.map { .init(id: $0.id, before: nil, after: $0.content) })
+        let backup = root.appendingPathComponent("inkflit-save-conflict-\(UUID().uuidString).json")
+        try installNewFile(JSONEncoder().encode(draft), at: backup, privateRecord: true)
+        onRecoveryConflict?(backup)
+    }
+
     static func rebuildIndex(_ directory: URL) throws -> NoteSnapshot {
         try NoteProtection.recover(in: directory)
         try recoverSave(in: directory)
@@ -345,6 +360,31 @@ enum NoteFiles {
         } else { try quarantine(); return }
         try files.removeItem(at: record)
     }
+    /// Navigation never writes bodies. Compare the index with the last known
+    /// order and metadata, leaving any outside body edits for the next full check.
+    static func commit(_ next: NoteSnapshot, replacing expected: NoteSnapshot, in root: URL, backupLimit: Int) throws {
+        let oldIDs = expected.notes.map(\.id)
+        if next.notes.count == oldIDs.count && (next.selected != expected.selected || next.notes.map(\.id) != oldIDs) {
+            let previous = Dictionary(uniqueKeysWithValues: zip(oldIDs, expected.notes))
+            if next.notes.allSatisfy({ previous[$0.id] == $0 }) {
+                try next.validate()
+                try NoteProtection.recover(in: root)
+                try recoverSave(in: root)
+                let url = index(root), before = try Data(contentsOf: url)
+                let disk = try JSONDecoder().decode(NoteIndex.self, from: before)
+                guard disk.version == 1, disk.selected == expected.selected,
+                      disk.notes == NoteIndex(snapshot: expected).notes else { throw outsideChange() }
+                let data = try JSONEncoder().encode(NoteIndex(snapshot: next, saveID: UUID()))
+                guard try Data(contentsOf: url) == before else { throw outsideChange() }
+                try data.write(to: url, options: .atomic)
+                return
+            }
+        }
+        let current = try read(root)
+        guard current == expected else { throw outsideChange() }
+        try save(next, directory: root, backupLimit: backupLimit, current: current)
+    }
+
     /// `current` is the store as just read by the caller (to detect outside
     /// changes), so it is not read a second time.
     static func save(_ snapshot: NoteSnapshot, directory: URL, backupLimit: Int, now: Date = Date(), current: NoteSnapshot? = nil) throws {

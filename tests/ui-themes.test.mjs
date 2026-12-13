@@ -15,12 +15,12 @@ function contrast(first, second) {
   return (Math.max(...amounts) + 0.05) / (Math.min(...amounts) + 0.05);
 }
 
-test('all seven VS Code themes keep text legible over editor, code and selection surfaces', () => {
+test('all VS Code themes keep text legible over editor, code and selection surfaces', () => {
   const themes = JSON.parse(readFileSync(new URL('../Resources/EditorThemes.json',import.meta.url),'utf8'));
-  assert.equal(themes.length,7);
-  assert.equal(new Set(themes.map(theme => theme.id)).size,7);
-  assert.equal(themes.filter(theme => theme.appearance === 'light').length,3);
-  assert.equal(themes.filter(theme => theme.appearance === 'dark').length,4);
+  assert.equal(themes.length, 12);
+  assert.equal(new Set(themes.map(theme => theme.id)).size, themes.length);
+  assert.equal(themes.filter(theme => theme.appearance === 'light').length, 5);
+  assert.equal(themes.filter(theme => theme.appearance === 'dark').length, 7);
   for (const {id,ui,syntax} of themes) {
     for (const key of ['ink','muted','accent','button','cursor','error']) {
       assert.ok(contrast(rgb(ui[key]),rgb(ui.paper)) >= 4.5, id+' '+key);

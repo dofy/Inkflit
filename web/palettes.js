@@ -2,11 +2,12 @@ import { t } from './i18n.js';
 import { app, $, focusNoteInput, focusNotePassword, nativeCommand, nativeHandler } from './app.js';
 import { createPalette } from './palette.js';
 import { filterCommands, rankCommands } from './command-palette.js';
-import { searchNotes, notePreview } from './note-search.js';
+import { installPicker, pickerRows, renderNoteRow, clearPickerCache } from './note-picker.js';
 import { blockMenuOpen, closeBlockMenu } from './block-menu.js';
 import { closeLanguageMenu, languageMenuOpen } from './language-menu.js';
 import { select } from './notes.js';
 import { availableCommands, bindPaletteActions, runCommand, updateCommandState } from './commands.js';
+import { attachmentAt } from './attachments.js';
 import { attachmentPalette } from './attachment-palette.js';
 
 export function activePalette() {
@@ -28,25 +29,31 @@ function showPalette(palette, query) {
 
 export const searchPalette = createPalette({
   id: 'search',
-  rows: query => query.trim()
-    ? searchNotes(app.state?.notes || [], query)
-    : (app.state?.notes || []).map((note, index) => ({ id: note.id, index: index + 1, at: 0, length: 0, snippet: notePreview(note.content) || t('note.empty') })),
-  renderRow: (row, result) => {
-    row.classList.add('search-result');
-    const number = document.createElement('span'); number.className = 'palette-row-index'; number.textContent = String(result.index);
-    const snippet = document.createElement('span'); snippet.className = 'palette-row-title'; snippet.textContent = result.snippet;
-    row.append(number, snippet);
-  },
+  rowHeight: 52,
+  actions: $('reorder'),
+  rows: pickerRows,
+  renderRow: renderNoteRow,
   empty: query => t(query.trim() ? 'palette.noMatchingNotes' : 'palette.typeToSearch'),
   choose: result => {
+    if (!app.state.notes.some(note => note.id === result.id)) return;
     select(result.id);
-    if (focusNotePassword()) return;
-    const doc = app.editor.state.doc;
-    const from = Math.min(result.at, doc.length), to = Math.min(from + result.length, doc.length);
-    app.editor.dispatch({ selection: { anchor: from, head: to }, scrollIntoView: true }); app.editor.focus();
+    if (focusNotePassword() || !result.length) return;
+    const state = app.editor.state;
+    const from = Math.min(result.at, state.doc.length);
+    // A filename match belongs to one atomic widget. Never put the caret
+    // inside its backing Markdown, where typing could break the attachment.
+    const file = attachmentAt(state, from);
+    const anchor = file?.from ?? from, head = file?.to ?? Math.min(from + result.length, state.doc.length);
+    app.editor.dispatch({ selection: { anchor, head }, scrollIntoView: true });
+    app.editor.focus();
   },
-  closed: focusNoteInput
+  closed: () => {
+    cancelDrag();
+    clearPickerCache();
+    focusNoteInput();
+  }
 });
+const cancelDrag = installPicker(searchPalette);
 
 export function openSearch(query = '') { if (app.state) showPalette(searchPalette, query); }
 
@@ -58,6 +65,8 @@ export function setCommandHistory(history) {
 }
 function chooseCommand(command) {
   if (!runCommand(command)) return;
+  // Keep the confirmed color on screen while AppKit applies it.
+  if (command.themeId) document.documentElement.dataset.editorTheme = command.themeId;
   restoreLockedNoteFocus();
   commandHistory = [command.id, ...commandHistory.filter(id => id !== command.id)];
   nativeHandler()?.postMessage({ type: 'commandHistory', ids: commandHistory });
@@ -80,8 +89,19 @@ function commandRows(query, parent) {
   return filterCommands([...commands, ...flattened], query);
 }
 
+function previewCommand(command, parent) {
+  const { dataset } = document.documentElement;
+  if (command?.themeId) dataset.previewTheme = command.themeId;
+  else delete dataset.previewTheme;
+  const hint = command?.themeId ? 'palette.previewTheme'
+    : !parent ? 'palette.chooseCommand'
+    : parent.children.typed ? 'palette.chooseOrTypeNumber' : 'palette.chooseOption';
+  $('command-hint').textContent = t(hint);
+}
+
 export const commandPalette = createPalette({
   id: 'command',
+  prompt: '›',
   rows: commandRows,
   renderRow: (row, command) => {
     row.classList.add('command-row');
@@ -98,10 +118,18 @@ export const commandPalette = createPalette({
     row.append(indicator);
   },
   empty: () => t('palette.noMatchingCommands'),
-  levelChanged: parent => { $('command-hint').textContent = parent ? t(parent.children.typed ? 'palette.chooseOrTypeNumber' : 'palette.chooseOption') : t('palette.chooseCommand'); },
+  selectionChanged: previewCommand,
+  selectOnHover: (item, selected) => item.themeId || selected?.themeId,
   choose: chooseCommand,
-  closed: focusNoteInput
+  closed: () => {
+    delete document.documentElement.dataset.previewTheme;
+    focusNoteInput();
+  }
 });
+
+export function cancelThemePreview() {
+  if (document.documentElement.dataset.previewTheme) commandPalette.close();
+}
 
 export function openCommands() { if (app.state) { nativeCommand('state'); showPalette(commandPalette); } }
 
@@ -113,8 +141,16 @@ bindPaletteActions({
 });
 
 export function applyPaletteLanguage() {
-  $('search-panel').setAttribute('aria-label', t('palette.searchNotes')); $('search-input').placeholder = t('palette.searchAllNotes'); $('search-input').setAttribute('aria-label', t('palette.searchAllNotes')); $('search-hint').textContent = t('palette.chooseNote');
-  $('command-panel').setAttribute('aria-label', t('palette.commandPalette')); $('command-input').placeholder = t('palette.searchCommands'); $('command-input').setAttribute('aria-label', t('palette.searchCommands')); $('command-hint').textContent = t('palette.chooseCommand');
-  $('attachment-panel').setAttribute('aria-label', t('attachment.list')); $('attachment-input').placeholder = t('attachment.filter'); $('attachment-input').setAttribute('aria-label', t('attachment.filter')); $('attachment-hint').textContent = t('attachment.chooseFromList');
+  for (const [id, label, placeholder, hint] of [
+    ['search', 'palette.searchNotes', 'palette.searchAllNotes', 'palette.chooseNote'],
+    ['command', 'palette.commandPalette', 'palette.searchCommands', 'palette.chooseCommand'],
+    ['attachment', 'attachment.list', 'attachment.filter', 'attachment.chooseFromList']
+  ]) {
+    const input = $(id + '-input');
+    $(id + '-panel').setAttribute('aria-label', t(label));
+    input.placeholder = t(placeholder);
+    input.setAttribute('aria-label', input.placeholder);
+    $(id + '-hint').textContent = t(hint);
+  }
   activePalette()?.render();
 }

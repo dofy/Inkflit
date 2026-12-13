@@ -35,6 +35,26 @@ https://github.com/sdras/night-owl-vscode-theme
 Source: ./themes/Night Owl-color-theme.json
 Copyright (c) 2018 Sarah Drasner
 
+Rosé Pine Dawn — mvllow.rose-pine 2.15.2
+https://github.com/rose-pine/vscode
+Source: ./themes/rose-pine-dawn-color-theme.json
+Copyright (c) 2021 Rosé Pine
+
+Everforest Light and Dark — sainnhe.everforest 0.3.0
+https://github.com/sainnhe/everforest-vscode
+Sources: ./themes/everforest-light.json and ./themes/everforest-dark.json
+Copyright (c) 2020 sainnhe
+
+Gruvbox Dark — jdinhlife.gruvbox
+https://github.com/jdinhify/vscode-theme-gruvbox
+Source: ./src/shared.ts (dark, medium contrast)
+Copyright © 2017 JD
+
+Monokai — VS Code built-in theme
+https://github.com/microsoft/vscode
+Source: ./extensions/theme-monokai/themes/monokai-color-theme.json
+Copyright (c) 2015 - present Microsoft Corporation
+
 Primer Primitives (used by GitHub Theme)
 https://github.com/primer/primitives
 Copyright (c) 2018 GitHub Inc.

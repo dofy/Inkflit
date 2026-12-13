@@ -1,9 +1,7 @@
-import { forgetFormatPreviews } from './automation.js';
 import { $, app, current, focusNotePassword } from './app.js';
 import { t } from './i18n.js';
 import { persistNow } from './persistence.js';
 import { draft, isProtected, NotePasswordRejected, openDraft, protectionRequest } from './note-protection.js';
-import { remountProtectedNote } from './editor-view.js';
 
 let action = null, generation = 0;
 let passwordShake;
@@ -62,13 +60,7 @@ export function displayProtection(next = null, focus = false) {
   if (focus) focusNotePassword();
 }
 
-export function lockSelectedNote() {
-  if (draft) remountProtectedNote();
-  else displayProtection(null, true);
-}
-
-export function installProtection() {
-  $('note-lock').onclick = lockSelectedNote;
+export function installProtection({ remountProtectedNote, forgetFormatPreviews }) {
   $('note-password-form').oninput = clearPasswordFeedback;
   $('protection-cancel').onclick = () => { displayProtection(null, true); if (!action) app.editor?.focus(); };
   $('note-password-form').onsubmit = async event => {

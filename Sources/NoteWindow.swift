@@ -20,6 +20,36 @@ enum WindowPinMode: String {
 final class NotePanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    func installContent(_ content: NSView, paper: NSColor) {
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        content.wantsLayer = true
+        content.layer?.backgroundColor = paper.cgColor
+        contentView = content
+
+        // AppKit inserts the sheet dimmer alongside the content view. Clip
+        // their common parent so both use the same outline during animation.
+        let frameView = content.superview ?? content
+        frameView.wantsLayer = true
+        frameView.layer?.cornerRadius = 12
+        frameView.layer?.masksToBounds = true
+        invalidateShadow()
+    }
+
+    // currentEvent can still refer to the last mouse move during a later
+    // layout or hit test. Pass through only while dispatching that event.
+    private(set) var dispatchingHover = false
+    override func sendEvent(_ event: NSEvent) {
+        let previous = dispatchingHover
+        defer { dispatchingHover = previous }
+        switch event.type {
+        case .mouseMoved, .mouseEntered, .mouseExited: dispatchingHover = true
+        default: dispatchingHover = false
+        }
+        super.sendEvent(event)
+    }
 }
 final class DragWebView: WKWebView {
     override var isOpaque: Bool { false }
@@ -50,6 +80,9 @@ final class ToolbarDragView: WindowDragView {
                 NSRect(x: max(0, bounds.width - 180), y: 10, width: 180, height: max(0, bounds.height - 10))]
     }
     override func hitTest(_ point: NSPoint) -> NSView? {
+        // WebKit needs the pointer transition from a button into the drag area
+        // to clear :hover and its tooltip. Keep mouse-downs here for dragging.
+        if (window as? NotePanel)?.dispatchingHover == true { return nil }
         let local = convert(point, from: superview)
         guard bounds.contains(local) else { return nil }
         // Until WebKit reports its current layout, leave both button groups alone.

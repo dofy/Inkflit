@@ -43,7 +43,12 @@ final class PaperBoatView: NSView {
         clicks = 0
         timer?.invalidate()
         timer = nil
-        icon.isTransparent = false
+        // The seventh click can start the animation while AppKit is still
+        // highlighting the button. Restore its idle appearance before showing it.
+        icon.highlight(false)
+        icon.state = .off
+        icon.isHidden = false
+        icon.needsDisplay = true
         tagline.stringValue = L("settings.aboutTagline")
         needsDisplay = true
     }
@@ -56,7 +61,7 @@ final class PaperBoatView: NSView {
         guard clicks == 7 else { return }
 
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        icon.isTransparent = true
+        icon.isHidden = true
         elapsed = still ? 1.8 : 0
         if still { tagline.stringValue = L("settings.paperBoat") }
         needsDisplay = true

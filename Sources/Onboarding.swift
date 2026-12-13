@@ -18,7 +18,7 @@ enum Onboarding {
     }
     static func snapshot(data: Data) throws -> NoteSnapshot {
         let now = ISO8601DateFormatter().string(from: Date())
-        let notes = try contents(data: data).map { StoredNote(id: UUID().uuidString, content: $0, created: now, updated: now) }
+        let notes = try contents(data: data).prefix(1).map { StoredNote(id: UUID().uuidString, content: $0, created: now, updated: now) }
         guard let first = notes.first else { throw OnboardingError.unavailable }
         return NoteSnapshot(notes: notes, selected: first.id)
     }

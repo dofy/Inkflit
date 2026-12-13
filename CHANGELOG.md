@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- Rebuilding the note index preserves unsaved drafts in a separate recovery file on conflict and retires the previous save retry.
+- Search, command and attachment dialogs keep keyboard focus while open. The note picker keeps the highlighted note selected when other notes move.
+- Coalesce edits before sending them to the background writer. Page turns and reordering only update the index. Large note lists render a window of results and reuse masked summaries during a search.
+
+- Preview Rosé Pine Dawn, Everforest Light, Gruvbox Dark, Everforest Dark and Monokai in the command palette. Press Return or click to save a theme.
+- Copy, delete and Esc notices now share a bottom-right stack with a subtle background tint from the current theme.
+
 ## [0.9.0] - 2026-12-11
 
 - Create a note at the beginning with `⌘⇧N` or at the end with `⌘N`. Move the current note one place earlier or later with `⌘⌥[` or `⌘⌥]`. All four actions are available in the command palette. Moving a note keeps it selected, and its position is saved across restarts.

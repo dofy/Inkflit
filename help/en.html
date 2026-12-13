@@ -14,15 +14,20 @@
   <p>Drag the toolbar's empty middle to move the window, and drag an edge to resize it. Restore the default size under <b>Settings → Appearance → Window size → Reset</b>.</p>
   <h3>Guide notes</h3>
   <ul>
-    <li>The first launch creates seven guide notes in your language. Edit or delete them freely.</li>
-    <li><b>Settings → About → Restore Guide Notes</b> adds a fresh set at the front and opens the welcome note.</li>
+    <li>The first launch creates one welcome note in your language. Edit or delete it freely.</li>
+    <li><b>Settings → About → Restore Guide Notes</b> adds all seven guides at the front and opens the welcome note.</li>
   </ul>
+  <p>In Settings → Appearance, you can use the system font for prose while keeping the editor font for code, dim the bars while typing or show attachment names. All three options start off.</p>
+  <p>Click the mode label at the bottom left for Vim keys and editing settings. In focus mode, moving the pointer to a bar or pausing for 1.6 seconds restores the controls.</p>
+  <p>Use <b>…</b> for help or deletion. Holding <kbd>⌘D</kbd> deletes one note. Release and press again to delete another. Click a save error in the footer for details.</p>
 </section>
 
 <section id="notes">
   <h2>Notes</h2>
   <p>Choose <b>Encrypt Note</b> in the command palette (⌘⇧P) and confirm a password to protect the text, imported attachments and saved versions in this storage folder. Enter the password on the locked page to edit. Unlocked notes stay open as you turn pages. Hiding the note window or moving focus to another window locks all of them, even when the note window is pinned. Click the open padlock beside the page counter to lock just the current note. <b>Remove Note Encryption</b> asks for the password before returning the note and attachments to ordinary storage. The password cannot be reset.</p>
   <p>Notes are arranged like pages in a notebook. The toolbar shows your position, such as <code>2 / 5</code>.</p>
+  <p>Click the page counter or press <kbd>⌘⇧F</kbd> to browse from the current note. Drag a row to reorder it, or use the arrows below the list to move the current note. Clear the search field to enable sorting again.</p>
+  <p>Opening a note from the full list restores your place. Opening a search result selects the first match. Previews hide encrypted content, environment values and internal attachment paths.</p>
   <ul>
     <li>Use <kbd>⌘N</kbd> or <b>+</b> to add a note at the end. Use <kbd>⌘⇧N</kbd> to add one at the beginning.</li>
     <li>Press <kbd>⌘⌥[</kbd> to move the current note one place earlier or <kbd>⌘⌥]</kbd> to move it later. All four actions are available in the command palette.</li>
@@ -33,7 +38,7 @@
   <p>The page gives a small nudge when you use the shortcut to turn past the first or last note. Page motion follows the system’s Reduce Motion setting.</p>
   <p>The footer shows when the current note was created, in your local time. Notes created before this was recorded show no date.</p>
   <h3>Deleting and undoing</h3>
-  <p><kbd>⌘D</kbd> deletes the current note right away. A notice stays for 12 seconds; press <kbd>⌘U</kbd> or click it to bring the note back.</p>
+  <p><kbd>⌘D</kbd> deletes the current note. Copy, delete and Esc notices appear at the bottom right with a subtle tint from the current theme. Each deletion has a 12-second undo window. Press <kbd>⌘U</kbd> to restore the most recently deleted note or click Undo on a specific notice.</p>
   <p class="tip">Deleted notes with text or attachments go to the Trash folder. <b>Settings → Data → Restore deleted note…</b> brings a Trash item back as a new note.</p>
 </section>
 
@@ -464,10 +469,10 @@ ans / 2 =
       <tr><td>About</td><td>Installed version, Restore Guide Notes, and Open help</td></tr>
     </tbody>
   </table>
-  <p>Choose a theme in Settings → Appearance or press ⌘⇧P and type its name. Your choice applies to the whole note and is saved when you quit. GitHub Light Default is the default.</p>
+  <p>Choose a theme in Settings → Appearance or press ⌘⇧P and select Color theme. You can also search for a theme by name. Use ↑ and ↓ or hover over a theme to preview it on the note and its syntax highlighting. Press Return or click to save, or press Esc to cancel the preview. GitHub Light Default is the default.</p>
   <ul>
-    <li><strong>Light</strong>　GitHub Light Default · Ayu Light · Catppuccin Latte</li>
-    <li><strong>Dark</strong>　GitHub Dark Default · One Dark Pro · Dracula · Night Owl</li>
+    <li><strong>Light</strong>　GitHub Light Default · Rosé Pine Dawn · Ayu Light · Everforest Light · Catppuccin Latte</li>
+    <li><strong>Dark</strong>　GitHub Dark Default · Gruvbox Dark · One Dark Pro · Everforest Dark · Dracula · Monokai · Night Owl</li>
   </ul>
 </section>
 
@@ -497,6 +502,7 @@ ans / 2 =
     <li>While you edit, the previous version of a note is kept at most once every five minutes. Choose how many to keep in <b>Settings → Data → Automatic backups</b>.</li>
     <li>Use <b>Restore a previous version…</b> or <b>Restore deleted note…</b> in Settings → Data or the command palette. Search and preview contents before restoring a copy. Blank notes without attachments stay out of Trash and can still be recovered with <kbd>⌘U</kbd> within 12 seconds.</li>
     <li>If <code>index.json</code> is damaged, <b>Rebuild index…</b> recreates it from the note files. The old index is kept.</li>
+    <li>If saving fails during an index rebuild, Inkflit keeps a separate copy of the local draft in <code>inkflit-save-conflict-*.json</code> in the notes folder. The editor reloads the Markdown files from disk. Keep the recovery copy until you have checked both versions.</li>
   </ul>
   <p>Choosing another folder copies the whole store there and keeps the original.</p>
   <p class="tip">Inkflit has no cloud sync. Include the notes folder in your own backups, or choose a folder that your sync service already covers.</p>

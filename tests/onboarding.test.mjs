@@ -9,6 +9,8 @@ test('every guide language contains usable examples of all feature blocks',()=>{
   assert.deepEqual(Object.keys(catalog).sort(),['en','ja','zh-Hans','zh-Hant'].sort());
   for(const [language,notes] of Object.entries(catalog)) {
     assert.equal(notes.length,7,language);
+    assert.ok(['⌘N', '`i`', '`/`', '`@`', '⌘U', '…'].every(key => notes[0].includes(key)), language);
+    assert.ok(notes[4].includes('⌘⇧L') && !notes[4].includes('⌘L'), language);
     assert.ok(['@date','⌘⇧F','⌘⇧P','{date#2}'].every(text=>notes.join('\n').includes(text)),`${language}: snippets, search and commands`);
     assert.ok(notes.every(note=>note.startsWith('# ') && note.length>100),language);
     const blocks=notes.flatMap(note=>featureScopes(note));

@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import editorThemes from '../Resources/EditorThemes.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import {filterCommands, rankCommands} from '../web/command-palette.js';
 import { app } from '../web/app.js';
@@ -107,10 +108,11 @@ test('Markdown and code-language shortcuts each have one binding across command 
   assert.ok(phases.every(phase => !commandShortcut({ key: 'l', code: 'KeyL', metaKey: true }, phase)));
 });
 
-test('the command palette offers seven named color themes and keeps background effects retired', () => {
+test('the command palette offers every named color theme and keeps background effects retired', () => {
   const theme = availableCommands().find(command => command.id === 'editor-theme');
-  const names = theme.children().map(option => option.label);
-  assert.deepEqual(names, ['GitHub Light Default','Ayu Light','Catppuccin Latte','GitHub Dark Default','One Dark Pro','Dracula','Night Owl']);
+  assert.deepEqual(theme.children().map(option => option.label), editorThemes.map(theme => theme.name));
+  assert.equal(filterCommands([theme], '样式')[0], theme);
+  assert.deepEqual(theme.children().map(option => option.themeId), editorThemes.map(theme => theme.id));
   const retired = new Set(['ui-theme','code-theme','color-scheme','note-paper','texture-strength','opacity','blur']);
   assert.ok(availableCommands().every(command => !retired.has(command.id)));
 });
@@ -152,4 +154,16 @@ test('the hide command is available only when the window is unpinned', async () 
     app.editor = null;
     app.windowPinMode = 'off';
   }
+});
+
+test('holding delete consumes repeats without deleting subsequent pages', async () => {
+  const { runShortcut } = await import('../web/commands.js');
+  const event = { metaKey: true, key: 'd', repeat: true };
+  assert.equal(commandShortcut(event, 'main').id, 'delete-note');
+  assert.ok(!commandShortcut(event, 'main').repeat);
+  const previous = app.editor;
+  try {
+    app.editor = {};
+    assert.equal(runShortcut(event, 'main'), true);
+  } finally { app.editor = previous; }
 });

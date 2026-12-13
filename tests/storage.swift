@@ -222,6 +222,29 @@ import Darwin
         check(try NoteFiles.read(directory) == original)
         check(try Data(contentsOf: sentinel) == Data("untouched".utf8))
         precondition(NoteFiles.noteURL(directory, "../危险").deletingLastPathComponent().lastPathComponent == "notes")
+        // A selection/index update leaves outside edits intact. A subsequent
+        // body write must still detect the conflict, including on another note.
+        let navigation = root.appendingPathComponent("navigation")
+        try NoteFiles.create(original, in: navigation)
+        let externalNoteFile = NoteFiles.noteURL(navigation, "two")
+        try Data("external".utf8).write(to: externalNoteFile, options: .atomic)
+        var moved = original
+        moved.selected = original.notes[0].id
+        moved.notes.reverse()
+        try NoteFiles.commit(moved, replacing: original, in: navigation, backupLimit: 0)
+        check(try String(contentsOf: externalNoteFile, encoding: .utf8) == "external")
+        var typing = moved
+        typing.notes[1].content += "!"
+        do {
+            try NoteFiles.commit(typing, replacing: moved, in: navigation, backupLimit: 0)
+            fatalError("navigation lost the previous body baseline")
+        } catch {}
+        try NoteFiles.writeIndex(original, root: navigation)
+        do {
+            try NoteFiles.commit(original, replacing: moved, in: navigation, backupLimit: 0)
+            fatalError("navigation overwrote an externally changed index")
+        } catch {}
+        check(try String(contentsOf: externalNoteFile, encoding: .utf8) == "external")
         let untouched = NoteFiles.noteURL(directory, "two")
         let initialDate = try files.attributesOfItem(atPath: untouched.path)[.modificationDate] as! Date
         var changed = original; changed.notes[0].content = "version 1"
@@ -300,7 +323,7 @@ import Darwin
             let resource = URL(fileURLWithPath: "Resources/Onboarding.\(language).json")
             let contents = try Onboarding.contents(data: Data(contentsOf: resource))
             let onboarding = try Onboarding.snapshot(data: Data(contentsOf: resource))
-            check(onboarding.notes.map(\.content) == contents)
+            check(onboarding.notes.map(\.content) == [contents[0]])
             check(onboarding.selected == onboarding.notes.first?.id)
             check(Set(onboarding.notes.map(\.id)).count == onboarding.notes.count)
         }

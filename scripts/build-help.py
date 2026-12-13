@@ -103,7 +103,11 @@ for language in LANGUAGES:
 themes = json.loads(Path('Resources/EditorThemes.json').read_text())
 rules = []
 for i, theme in enumerate(themes):
-    selector = ':root' if i == 0 else f':root[data-editor-theme="{theme["id"]}"]'
+    # Preview overrides the saved theme, including when previewing the default.
+    selector = ':root' if i == 0 else (
+        f':root[data-editor-theme="{theme["id"]}"]:not([data-preview-theme]),\n'
+        f':root[data-preview-theme="{theme["id"]}"]'
+    )
     declarations = [f'  color-scheme: only {theme["appearance"]};']
     for group in ('ui', 'syntax'):
         declarations.extend(f'  --{group}-{key}: {value};' for key, value in theme[group].items())
