@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-17
+
+### Fixed
+
+- In Vim Normal mode, `J` now joins lines in env notes and blocks while keeping values masked. Use a count such as `3J` to join several lines and `u` to undo the join. Inkflit blocks joins that would expose a hidden value or cross an env boundary.
+
 ## [0.10.1] - 2026-12-17
 
 ### Fixed
