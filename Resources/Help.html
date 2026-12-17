@@ -1027,7 +1027,7 @@ ans / 2 =
   <ul>
     <li>Saves half a second after you stop typing, and at least every two seconds while you type.</li>
     <li>Switching notes, hiding the window or quitting saves at once.</li>
-    <li>If a save fails, the footer shows the error. You can hide and reopen the window while Inkflit keeps your unsaved edits in memory and retries. Quitting requires a successful save.</li>
+    <li>Inkflit checks for changes on disk when the window reopens. If saving fails, the footer shows the error and Inkflit retries.</li>
   </ul>
   <h3>Backups and recovery</h3>
   <ul>
@@ -1077,7 +1077,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <h3>Launch at login stays off</h3>
   <p>macOS may need your approval. Allow Inkflit in <b>System Settings → General → Login Items</b>.</p>
   <h3>Notes changed outside Inkflit</h3>
-  <p>If the note files were edited by another app while Inkflit was running, Inkflit refuses to overwrite them. Copy your current text somewhere safe and restart Inkflit.</p>
+  <p>Reopen the window to load external changes. Inkflit can combine edits to different notes. If edits still conflict, the local draft stays in the editor. Quitting saves the draft in <code>inkflit-save-conflict-*.json</code> and leaves the files on disk intact. The next launch shows the recovery file location.</p>
 </section>
 </template>
 <template data-lang="zh-Hans">
@@ -1650,7 +1650,7 @@ ans / 2 =
   <ul>
     <li>停止输入半秒后保存；连续输入时至少每两秒保存一次。</li>
     <li>切换笔记、收起窗口、退出应用时立即保存。</li>
-    <li>保存失败时，底栏会显示错误。仍可收起并重新打开窗口，未保存的编辑会留在内存中，应用会继续重试。保存成功后可退出应用。</li>
+    <li>重新打开窗口时会检查磁盘上的改动。保存失败时，底栏显示错误，应用会继续重试。</li>
   </ul>
   <h3>备份与恢复</h3>
   <ul>
@@ -1700,7 +1700,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <h3>开机启动打不开</h3>
   <p>macOS 可能需要你授权。请在“系统设置 → 通用 → 登录项”中允许 Inkflit。</p>
   <h3>笔记在 Inkflit 之外被修改</h3>
-  <p>如果 Inkflit 运行时笔记文件被其他应用改过，Inkflit 会拒绝覆盖这些文件。请先把当前内容复制到安全的地方，然后重启 Inkflit。</p>
+  <p>重新打开窗口可加载外部改动。不同笔记上的修改可以合并保存。如果仍有冲突，本地草稿会留在编辑器中。退出时，Inkflit 会保留磁盘上的笔记，把草稿另存为 <code>inkflit-save-conflict-*.json</code>，下次启动时会显示恢复文件的位置。</p>
 </section>
 </template>
 <template data-lang="zh-Hant">
@@ -2273,7 +2273,7 @@ ans / 2 =
   <ul>
     <li>停止輸入半秒後儲存；連續輸入時至少每兩秒儲存一次。</li>
     <li>切換筆記、收起視窗、結束應用程式時立即儲存。</li>
-    <li>儲存失敗時，底列會顯示錯誤。仍可收起並重新開啟視窗，未儲存的編輯會留在記憶體中，應用程式會繼續重試。儲存成功後可結束應用程式。</li>
+    <li>重新開啟視窗時會檢查磁碟上的變更。儲存失敗時，底列會顯示錯誤，應用程式會繼續重試。</li>
   </ul>
   <h3>備份與還原</h3>
   <ul>
@@ -2323,7 +2323,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <h3>登入時啟動無法開啟</h3>
   <p>macOS 可能需要你授權。請在「系統設定 → 一般 → 登入項目」中允許 Inkflit。</p>
   <h3>筆記在 Inkflit 之外被修改</h3>
-  <p>如果 Inkflit 執行時筆記檔案被其他應用程式改過，Inkflit 會拒絕覆寫這些檔案。請先把目前內容複製到安全的地方，然後重新啟動 Inkflit。</p>
+  <p>重新開啟視窗可載入外部變更。不同筆記的修改可合併儲存。若仍有衝突，本機草稿會留在編輯器中。結束時，Inkflit 會保留磁碟上的筆記，將草稿另存為 <code>inkflit-save-conflict-*.json</code>，下次啟動時會顯示復原檔案的位置。</p>
 </section>
 </template>
 <template data-lang="ja">
@@ -2896,7 +2896,7 @@ ans / 2 =
   <ul>
     <li>入力を止めて 0.5 秒後に保存します。入力中も少なくとも 2 秒ごとに保存します。</li>
     <li>ノートの切り替え、ウインドウを隠す、アプリの終了ではすぐに保存します。</li>
-    <li>保存に失敗すると、フッターにエラーが表示されます。ウインドウを隠して開き直しても、未保存の編集はメモリに保持され、保存が再試行されます。保存が成功するとアプリを終了できます。</li>
+    <li>ウインドウを開き直すとディスク上の変更を確認します。保存に失敗した場合はフッターにエラーを表示し、保存を再試行します。</li>
   </ul>
   <h3>バックアップと復元</h3>
   <ul>
@@ -2946,7 +2946,7 @@ open 'inkflit://note/get?index=1'</code></pre>
   <h3>ログイン時に起動がオンにならない</h3>
   <p>macOS の承認が必要な場合があります。「システム設定 → 一般 → ログイン項目」で Inkflit を許可してください。</p>
   <h3>Inkflit の外でノートが変更された</h3>
-  <p>Inkflit の起動中にほかのアプリがノートファイルを変更すると、Inkflit は上書きを拒否します。現在の内容を安全な場所にコピーしてから、Inkflit を再起動してください。</p>
+  <p>ウインドウを開き直すと外部の変更を読み込みます。異なるノートへの変更はまとめて保存できます。競合が残る場合、下書きはエディタに残ります。終了時にはディスク上のノートをそのまま残し、下書きを <code>inkflit-save-conflict-*.json</code> に保存します。次回の起動時に復旧ファイルの場所が表示されます。</p>
 </section>
 </template>
 <script>

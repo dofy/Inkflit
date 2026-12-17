@@ -1,7 +1,7 @@
 import { refreshProtectionLanguage } from './protected-note-view.js';
 import { t, setLanguage, lang } from './i18n.js';
 import { app, $, focusNoteInput, newNote, resolveNativeRequest, windowPinModes } from './app.js';
-import { saveResult, snapshotForFlush, showSaveError, rebuildNoteIndex } from './persistence.js';
+import { saveResult, snapshotForFlush, showSaveError, rebuildNoteIndex, refreshNotes } from './persistence.js';
 import { loadNoteSnapshot, setVimEnabled, refreshBlockResults, prepareToHide, lockNotesForBlur } from './editor-view.js';
 import { applyToolbarLanguage, updateWindowPinButton, refreshEmptyHint, stopWritingFocus } from './toolbar.js';
 import { addGuideNotes, createNote, select } from './notes.js';
@@ -58,6 +58,7 @@ export function installBridge() {
     loadNotesBase64,
     saveResult,
     snapshotForFlush,
+    refreshNotes: quitting => refreshNotes(loadNotesBase64, quitting),
     rebuildNoteIndex: () => rebuildNoteIndex(loadNotesBase64),
     exportNotesJSON: () => app.state ? JSON.stringify(app.state) : null,
     inkflitNotesOperation: async request => {

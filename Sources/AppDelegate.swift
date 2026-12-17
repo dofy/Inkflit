@@ -47,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         set { saves.url = newValue }
     }
     private var rebuildRequested = false
+    private var refreshRequested = false
     private var noteSession: (id: String, cipher: NoteCipher)?
     private var inactiveNoteKeys: [String: NoteCipher] = [:]
     private var lockingNotes = false
@@ -343,6 +344,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func bringSettingsForward(_ settingsController: SettingsController, followPointer: Bool = false) {
         guard let settingsWindow = settingsController.window else { return }
+        if !window.isVisible { refreshNotesOnOpen() }
         prepareNoteWindow(followPointer: followPointer)
         window.orderFrontRegardless()
         if let screen = window.screen {
@@ -508,7 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 }
             }
             settingsController?.rebuildIndex = { [weak self] finish in
-                guard let self, !self.rebuildRequested, !self.saves.rebuilding else {
+                guard let self, !self.rebuildRequested, !self.saves.reloading else {
                     finish(L("error.settingsUnavailable")); return
                 }
                 self.rebuildRequested = true
@@ -529,8 +531,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     @objc func showWindow() {
         showNoteWindow()
     }
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showWindow()
+        return false
+    }
+    private func refreshNotesOnOpen() {
+        guard usesNoteFiles, loadedSnapshot != nil, !terminationPending,
+              !refreshRequested, !rebuildRequested, !saves.reloading, attachmentPicker == nil else { return }
+        refreshRequested = true
+        web.evaluateJavaScript("window.refreshNotes?.()") { [weak self] _, _ in self?.refreshRequested = false }
+    }
     private func showNoteWindow(followPointer: Bool = false) {
         prepareNoteWindow(followPointer: followPointer)
+        refreshNotesOnOpen()
         NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); web.evaluateJavaScript("window.focusEditor?.()", completionHandler: nil)
     }
     private func prepareNoteWindow(followPointer: Bool = false) {
@@ -578,6 +591,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func windowDidBecomeKey(_ notification: Notification) {
         updateInputSource()
+        refreshNotesOnOpen()
         web.evaluateJavaScript("window.restoreLockedNoteFocus?.()", completionHandler: nil)
     }
     func windowDidResignKey(_ notification: Notification) {
@@ -666,10 +680,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if terminationPending { return .terminateLater }
         terminationPending = true
-        requestFlush { [weak self] success, _ in
-            self?.terminationPending = false
-            if !success { self?.showWindow() }
+        func finish(_ success: Bool) {
+            if !success { showWindow() }
+            terminationPending = false
             sender.reply(toApplicationShouldTerminate: success)
+        }
+        requestFlush { [self] success, _ in
+            guard !success, saves.hasConflict else { finish(success); return }
+            web.evaluateJavaScript("window.refreshNotes(true)") { value, error in
+                finish(error == nil && value as? Bool == true)
+            }
         }
         return .terminateLater
     }
@@ -725,6 +745,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         web.evaluateJavaScript("window.exportNotesJSON?.()") { [weak self] value, error in
             guard let self else { return }
             guard error == nil, value is String else { return }
+            if let recovery = UserDefaults.standard.url(forKey: SaveCoordinator.quitRecoveryKey) {
+                self.showError(L("error.quitConflictBackup") + "\n" + recovery.path)
+                UserDefaults.standard.removeObject(forKey: SaveCoordinator.quitRecoveryKey)
+            }
             self.automation.start()
         }
         #if INKFLIT_NATIVE_TEST
@@ -750,6 +774,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
         // Keep WebKit paused across the snapshot swap. A new keystroke or
         // automation request must not slip between exporting and reloading.
+        if prompt == "inkflit-refresh-notes" || prompt == "inkflit-quit-conflict" {
+            let quitting = prompt == "inkflit-quit-conflict"
+            guard webView === web, frame.isMainFrame, frame.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
+                  let revision = Int(defaultText ?? ""), quitting ? terminationPending : refreshRequested && !terminationPending else {
+                completionHandler(nil); return
+            }
+            saves.refresh(revision: revision, quitting: quitting) { result in
+                do {
+                    guard let snapshot = try result.get(), !quitting else { completionHandler(""); return }
+                    completionHandler(try JSONEncoder().encode(snapshot).base64EncodedString())
+                } catch NoteStorageError.outsideChange { completionHandler("error:" + L("error.notesChangedOutside")) }
+                catch { completionHandler("error:" + L(quitting ? "error.saveFailedDetail" : "error.readNotes") + error.localizedDescription) }
+            }
+            return
+        }
         if prompt == "inkflit-rebuild-index" {
             guard rebuildRequested, webView === web, frame.isMainFrame,
                   frame.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,

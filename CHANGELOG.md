@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Reopening Inkflit picks up external changes to note files and the index. Changes to different notes can now be saved together when reopening or quitting.
+- If edits conflict, quitting keeps the files on disk and saves the local draft separately. Inkflit shows the recovery file location on the next launch.
+
 ## [0.10.0] - 2026-12-13
 
 ### Added

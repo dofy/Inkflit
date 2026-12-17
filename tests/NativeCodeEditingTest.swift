@@ -3195,10 +3195,11 @@ final class NativeCodeEditingTest {
     }
     private func testAutosaveFailureAndExit(_ directory: URL) {
         let first = NoteFiles.noteURL(directory, "first")
-        do { try Data("external".utf8).write(to: first, options: .atomic) } catch { fail("could not create conflict fixture") }
+        let unavailable = first.appendingPathExtension("unavailable")
+        do { try FileManager.default.moveItem(at: first, to: unavailable) } catch { fail("could not simulate missing file") }
         sequence([{ self.key(0, "a") }, { self.key(16, "y") }]) { [self] in
             app.requestFlush { [self] success, _ in
-                guard !success, (try? String(contentsOf: first, encoding: .utf8)) == "external" else { fail("external edit was overwritten") }
+                guard !success, !FileManager.default.fileExists(atPath: first.path) else { fail("missing file was recreated") }
                 app.web.evaluateJavaScript("window.confirm=()=>true; document.getElementById('delete').click()") { [self] _, error in
                 guard error == nil else { fail("could not request delete during failed save") }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
@@ -3210,13 +3211,13 @@ final class NativeCodeEditingTest {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                             guard app.window.isVisible else { fail("failed quit did not keep the note visible") }
                             guard app.testSaveRetryScheduled else { fail("failed save scheduled no automatic retry") }
-                            do { try Data("abcdone".utf8).write(to: first, options: .atomic) } catch { fail("could not restore conflict fixture") }
+                            do { try FileManager.default.moveItem(at: unavailable, to: first) } catch { fail("could not restore missing file") }
                             app.requestFlush { [self] success, _ in
                                 guard success else { fail("failed save did not retry") }
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
                                     app.web.evaluateJavaScript("document.querySelector('#save').textContent") { [self] value, error in
                                         guard error == nil, value as? String == "" else { fail("error did not clear after successful retry") }
-                                        print("PASS debounce, switch, hide, conflict and failed-quit recovery")
+                                        print("PASS debounce, switch, hide, missing file and failed-quit recovery")
                                         key(6, "z")
                                         NSApp.terminate(nil)
                                     }

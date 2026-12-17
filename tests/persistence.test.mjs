@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { app } from '../web/app.js';
-import { latestRevision, persist, saveResult, snapshotForFlush } from '../web/persistence.js';
+import { latestRevision, persist, refreshNotes, saveResult, snapshotForFlush } from '../web/persistence.js';
 
 test('typing coalesces before serialization, but force and flush publish the latest revision', context => {
   context.mock.timers.enable({ apis: ['setTimeout'] });
@@ -13,6 +13,7 @@ test('typing coalesces before serialization, but force and flush publish the lat
   try {
     const type = () => { note.content += 'x'; persist(); };
     for (let i = 0; i < 20; i++) type();
+    assert.equal(refreshNotes(assert.fail), false, 'never reload over a debounced edit');
     assert.equal(encodes, 0);
     context.mock.timers.tick(500);
     assert.equal(encodes, 1);
@@ -22,6 +23,7 @@ test('typing coalesces before serialization, but force and flush publish the lat
     type();
     let saved;
     persist(true, ok => { saved = ok; });
+    assert.equal(refreshNotes(assert.fail), false, 'do not interrupt a forced save');
     assert.equal(messages.length, 3);
     assert.equal(messages[2].force, true);
     saveResult(true, null, messages[2].revision);
@@ -32,6 +34,12 @@ test('typing coalesces before serialization, but force and flush publish the lat
     assert.equal(JSON.parse(flush.json).notes[0].content, note.content);
     context.mock.timers.tick(2500);
     assert.equal(messages.length, 3);
+    window.prompt = (name, revision) => {
+      assert.equal(name, 'inkflit-refresh-notes');
+      assert.equal(revision, String(flush.revision));
+      return '';
+    };
+    assert.equal(refreshNotes(assert.fail), true, 'no remount for an unchanged store');
   } finally {
     app.state = null;
     delete globalThis.window;

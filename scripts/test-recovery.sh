@@ -26,14 +26,37 @@ except subprocess.TimeoutExpired:
 sys.exit(result.returncode)
 PY
 done
-for mode in rebuild palettes; do
+for mode in reopen quit-merge quit rebuild palettes; do
   root="$test_dir/$mode"
   mkdir -p "$root"/{notes,backups,trash}
   printf alpha > "$root/notes/YQ.md"
   printf bravo > "$root/notes/Yg.md"
   printf '%s' '{"version":1,"selected":"a","notes":[{"id":"a","updated":"1"},{"id":"b","updated":"2"}]}' > "$root/index.json"
-  INKFLIT_ISOLATED_TEST=1 INKFLIT_FILE_STORAGE_TEST=1 INKFLIT_DATA_PATH="$root/index.json" INKFLIT_CONSISTENCY_TEST="$mode" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
-import subprocess, sys
-sys.exit(subprocess.run([sys.argv[1]], timeout=20).returncode)
+  INKFLIT_ISOLATED_TEST=1 INKFLIT_FILE_STORAGE_TEST=1 INKFLIT_DATA_PATH="$root/index.json" INKFLIT_CONSISTENCY_TEST="$mode" python3 - "$test_app/Contents/MacOS/Inkflit" "$root" "$mode" <<'PY'
+import json, os, pathlib, subprocess, sys, time
+binary, folder, mode = sys.argv[1:]
+root = pathlib.Path(folder)
+app = subprocess.Popen([binary])
+try:
+    if mode == 'quit-merge':
+        for _ in range(200):
+            if (root/'ready-to-quit').exists(): break
+            time.sleep(.05)
+        else: sys.exit('FAIL: window not ready for system quit')
+        subprocess.run(['swift', '-e', 'import AppKit; guard let app = NSRunningApplication(processIdentifier: ' + str(app.pid) + '), app.terminate() else { exit(1) }'], check=True, timeout=30)
+    if app.wait(timeout=20): sys.exit('FAIL: ' + mode)
+finally:
+    if app.poll() is None: app.kill(); app.wait()
+if mode.startswith('quit'):
+    records = list(root.glob('inkflit-save-conflict-*.json'))
+    bodies = [(root/'notes'/file).read_text() for file in ('YQ.md', 'Yg.md')]
+    if mode == 'quit':
+        assert bodies == ['external','bravo'] and len(records) == 1
+        assert records[0].stat().st_mode & 0o777 == 0o600
+        assert json.loads(records[0].read_text())['bodies'][0]['after'] == 'local-alpha'
+        subprocess.run([binary], env=dict(os.environ,INKFLIT_CONSISTENCY_TEST='restart'),check=True,timeout=15)
+    else:
+        assert bodies == ['local-alpha','external'] and not records
+    print('PASS', mode, 'saved both versions')
 PY
 done

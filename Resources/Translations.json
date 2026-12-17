@@ -2046,10 +2046,16 @@
     "ja": "復元に失敗："
   },
   "error.notesChangedOutside": {
-    "en": "Notes changed outside Inkflit. Copy the current text elsewhere and restart the app.",
-    "zh-Hans": "笔记文件已在外部更改，请先保存当前内容并重新启动应用。",
-    "zh-Hant": "筆記檔案已在外部更改，請先將目前內容複製到別處，再重新啟動應用程式。",
-    "ja": "ノートが外部で変更されました。現在の内容を別の場所にコピーしてからアプリを再起動してください。"
+    "en": "Notes changed outside Inkflit. Reopen the window to refresh. If changes still conflict, quitting saves a separate draft.",
+    "zh-Hans": "笔记已在外部更改。重新打开窗口可刷新数据。如果仍有冲突，退出时会另存本地草稿。",
+    "zh-Hant": "筆記已在外部更改。重新開啟視窗可重新載入資料。若仍有衝突，結束應用程式時會另存本機草稿。",
+    "ja": "ノートが外部で変更されました。ウインドウを開き直すと再読み込みします。競合が残る場合は、終了時に下書きを別途保存します。"
+  },
+  "error.quitConflictBackup": {
+    "en": "Changes conflicted when you last quit. Inkflit loaded the notes on disk and saved your local draft here.",
+    "zh-Hans": "上次退出时修改有冲突。已加载磁盘上的笔记，本地草稿另存于下方文件。",
+    "zh-Hant": "上次結束時修改有衝突。已載入磁碟上的筆記，本機草稿另存於下方檔案。",
+    "ja": "前回の終了時に変更が競合しました。ディスクのノートを読み込み、下書きは次のファイルに保存しました。"
   },
   "error.chooseRecoveryMarkdown": {
     "en": "Choose a Markdown file from the backup or Trash folder.",

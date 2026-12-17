@@ -495,7 +495,7 @@ ans / 2 =
   <ul>
     <li>Saves half a second after you stop typing, and at least every two seconds while you type.</li>
     <li>Switching notes, hiding the window or quitting saves at once.</li>
-    <li>If a save fails, the footer shows the error. You can hide and reopen the window while Inkflit keeps your unsaved edits in memory and retries. Quitting requires a successful save.</li>
+    <li>Inkflit checks for changes on disk when the window reopens. If saving fails, the footer shows the error and Inkflit retries.</li>
   </ul>
   <h3>Backups and recovery</h3>
   <ul>
@@ -545,5 +545,5 @@ open 'inkflit://note/get?index=1'</code></pre>
   <h3>Launch at login stays off</h3>
   <p>macOS may need your approval. Allow Inkflit in <b>System Settings → General → Login Items</b>.</p>
   <h3>Notes changed outside Inkflit</h3>
-  <p>If the note files were edited by another app while Inkflit was running, Inkflit refuses to overwrite them. Copy your current text somewhere safe and restart Inkflit.</p>
+  <p>Reopen the window to load external changes. Inkflit can combine edits to different notes. If edits still conflict, the local draft stays in the editor. Quitting saves the draft in <code>inkflit-save-conflict-*.json</code> and leaves the files on disk intact. The next launch shows the recovery file location.</p>
 </section>

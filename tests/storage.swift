@@ -216,6 +216,28 @@ import Darwin
         preferences.removeObject(forKey: "backupVersionLimit")
         try files.createDirectory(at: directory, withIntermediateDirectories: true)
         let original = NoteSnapshot(notes: [StoredNote(id: "../危险", content: "# 中文\n:::inkflit code js\n{}\n:::end", updated: "1"), StoredNote(id: "two", content: "second", updated: "2")], selected: "two")
+        var disk = original, draft = original
+        disk.notes[0].content = "external"
+        draft.notes[1].content = "local"
+        check(try disk.merging(draft, since: original).notes.map(\.content) == ["external", "local"])
+        disk.notes.append(.init(id: "remote", content: "disk only", updated: "3"))
+        disk.selected = "remote"
+        draft.notes.append(.init(id: "local", content: "", updated: "4"))
+        draft.selected = "local"
+        let combined = try disk.merging(draft, since: original)
+        check(combined.notes.map(\.content) == ["external", "local", "disk only", ""] && combined.selected == "local")
+        check(try combined.merging(draft, since: original) == combined)
+        var removed = original
+        removed.notes.removeFirst()
+        check(try removed.merging(draft, since: original).notes.map(\.id) == ["two", "local"])
+        draft.notes[0].content = "competing edit"
+        for store in [disk, removed] {
+            do {
+                _ = try store.merging(draft, since: original)
+                fatalError("overwrote a competing edit or deletion")
+            } catch NoteStorageError.outsideChange {}
+        }
+        print("PASS independent changes, concurrent additions, conflicting edits and deletions")
         let sentinel = directory.appendingPathComponent("unrelated.txt")
         try Data("untouched".utf8).write(to: sentinel)
         try NoteFiles.create(original, in: directory)
@@ -240,6 +262,10 @@ import Darwin
             fatalError("navigation lost the previous body baseline")
         } catch {}
         try NoteFiles.writeIndex(original, root: navigation)
+        do {
+            try NoteFiles.save(typing, directory: navigation, backupLimit: 0, current: moved)
+            fatalError("a stale snapshot overwrote a newer index")
+        } catch NoteStorageError.outsideChange {}
         do {
             try NoteFiles.commit(original, replacing: moved, in: navigation, backupLimit: 0)
             fatalError("navigation overwrote an externally changed index")

@@ -1,4 +1,4 @@
-import { sealDraft } from './note-protection.js';
+import { draft, sealDraft } from './note-protection.js';
 import { Annotation } from '@codemirror/state';
 import { t } from './i18n.js';
 import { app, $, focusNoteInput, nativeHandler } from './app.js';
@@ -92,6 +92,16 @@ export function snapshotForFlush() {
   sealDraft();
   cancelScheduledSave();
   return app.state ? { json: JSON.stringify(app.state), revision: saveRevision } : null;
+}
+
+// Native checks the revision as well, covering a flush or save message which
+// has already left WebKit. An unchanged store keeps the editor and its history.
+export function refreshNotes(load, quitting = false) {
+  if (!app.state || saveCallbacks.size || idleTimer !== undefined || draft?.dirty || app.editor?.composing) return false;
+  const result = window.prompt(quitting ? 'inkflit-quit-conflict' : 'inkflit-refresh-notes', String(saveRevision));
+  if (result === null) return false;
+  if (result.startsWith('error:')) { showSaveError(result.slice(6)); return false; }
+  return !result || quitting || load(result);
 }
 
 // Called only from the native confirmation sheet. A synchronous handoff keeps

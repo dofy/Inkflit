@@ -3,10 +3,12 @@ import Foundation
 enum NoteStorageError: LocalizedError {
     case destinationExists
     case invalidSnapshot
+    case outsideChange
     var errorDescription: String? {
         switch self {
         case .destinationExists: return L("error.destinationExists")
         case .invalidSnapshot: return L("error.storageUnchanged")
+        case .outsideChange: return L("error.notesChangedOutside")
         }
     }
 }
@@ -25,6 +27,44 @@ struct NoteSnapshot: Codable, Equatable {
     func validate() throws {
         let ids = notes.map(\.id)
         guard !notes.isEmpty, ids.allSatisfy({ !$0.isEmpty }), Set(ids).count == ids.count, ids.contains(selected) else { throw NoteStorageError.invalidSnapshot }
+    }
+
+    /// Replay changes made since the last successful save on top of the latest
+    /// files. Never infer a winner from timestamps (or resurrect a deleted note).
+    func merging(_ local: NoteSnapshot, since base: NoteSnapshot) throws -> NoteSnapshot {
+        let original = Dictionary(uniqueKeysWithValues: base.notes.map { ($0.id, $0) })
+        let edits = Dictionary(uniqueKeysWithValues: local.notes.map { ($0.id, $0) })
+        var result = Dictionary(uniqueKeysWithValues: notes.map { ($0.id, $0) })
+        for id in Set(original.keys).union(edits.keys) where edits[id] != original[id] {
+            guard result[id] == original[id] || result[id] == edits[id] else { throw NoteStorageError.outsideChange }
+            result[id] = edits[id]
+        }
+
+        // Keep an unambiguous reorder, and insert new local notes next to their
+        // following neighbor. Independent appends keep both new notes.
+        let common = Set(original.keys).intersection(result.keys)
+        let previous = base.notes.map(\.id).filter(common.contains)
+        let existing = notes.map(\.id).filter(common.contains)
+        let requested = local.notes.map(\.id).filter(common.contains)
+        var order = notes.map(\.id).filter { result[$0] != nil }
+        if requested != existing && requested != previous {
+            guard existing == previous else { throw NoteStorageError.outsideChange }
+            for (index, id) in zip(order.indices.filter({ common.contains(order[$0]) }), requested) { order[index] = id }
+        }
+        let onDisk = Set(order)
+        var insertions = [String: [String]](), additions = [String]()
+        for note in local.notes where result[note.id] != nil {
+            if !onDisk.contains(note.id) { additions.append(note.id) }
+            else if !additions.isEmpty { insertions[note.id] = additions; additions = [] }
+        }
+        order = order.flatMap { (insertions[$0] ?? []) + [$0] } + additions
+        let preferred = local.selected == base.selected ? selected : local.selected
+        guard let selection = [preferred, selected, local.selected].first(where: { result[$0] != nil }) ?? order.first else {
+            throw NoteStorageError.outsideChange
+        }
+        let merged = NoteSnapshot(notes: order.compactMap { result[$0] }, selected: selection)
+        try merged.validate()
+        return merged
     }
 }
 /// A user snippet: typing @trigger offers `content`. Rows may share a trigger,
@@ -49,6 +89,10 @@ private struct NoteIndex: Codable {
         notes = snapshot.notes.map { Entry(id: $0.id, created: $0.created, updated: $0.updated) }
         selected = snapshot.selected
         self.saveID = saveID
+    }
+
+    func matches(_ snapshot: NoteSnapshot) -> Bool {
+        version == 1 && selected == snapshot.selected && notes == NoteIndex(snapshot: snapshot).notes
     }
 }
 
@@ -211,7 +255,8 @@ enum NoteFiles {
     }
     /// Use the same private conflict format as crash recovery. NoteProtection
     /// also transforms these body fields when a note is later encrypted.
-    static func preserveDraft(_ snapshot: NoteSnapshot, in root: URL) throws {
+    @discardableResult
+    static func preserveDraft(_ snapshot: NoteSnapshot, in root: URL) throws -> URL {
         struct Draft: Encodable {
             var index: NoteIndex
             var bodies: [NoteSave.Body]
@@ -222,6 +267,7 @@ enum NoteFiles {
         let backup = root.appendingPathComponent("inkflit-save-conflict-\(UUID().uuidString).json")
         try installNewFile(JSONEncoder().encode(draft), at: backup, privateRecord: true)
         onRecoveryConflict?(backup)
+        return backup
     }
 
     static func rebuildIndex(_ directory: URL) throws -> NoteSnapshot {
@@ -296,9 +342,6 @@ enum NoteFiles {
         }
         try files.moveItem(at: temporary, to: url)
     }
-    private static func outsideChange() -> NSError {
-        NSError(domain: "Inkflit", code: 3, userInfo: [NSLocalizedDescriptionKey: L("error.notesChangedOutside")])
-    }
     // The atomic index replacement commits the save. Until then, the record
     // can restore old bodies even after the process exits between file writes.
     private static func recoverSave(in root: URL) throws {
@@ -342,7 +385,7 @@ enum NoteFiles {
                 let url = noteURL(root, body.id), before = body.before.map { Data($0.utf8) }
                 let current = try bodyData(url)
                 if current == before { continue }
-                guard current == Data(body.after.utf8) else { throw outsideChange() }
+                guard current == Data(body.after.utf8) else { throw NoteStorageError.outsideChange }
                 if let before { try before.write(to: url, options: .atomic) }
                 else { try files.removeItem(at: url) }
             }
@@ -372,16 +415,15 @@ enum NoteFiles {
                 try recoverSave(in: root)
                 let url = index(root), before = try Data(contentsOf: url)
                 let disk = try JSONDecoder().decode(NoteIndex.self, from: before)
-                guard disk.version == 1, disk.selected == expected.selected,
-                      disk.notes == NoteIndex(snapshot: expected).notes else { throw outsideChange() }
+                guard disk.matches(expected) else { throw NoteStorageError.outsideChange }
                 let data = try JSONEncoder().encode(NoteIndex(snapshot: next, saveID: UUID()))
-                guard try Data(contentsOf: url) == before else { throw outsideChange() }
+                guard try Data(contentsOf: url) == before else { throw NoteStorageError.outsideChange }
                 try data.write(to: url, options: .atomic)
                 return
             }
         }
         let current = try read(root)
-        guard current == expected else { throw outsideChange() }
+        guard current == expected else { throw NoteStorageError.outsideChange }
         try save(next, directory: root, backupLimit: backupLimit, current: current)
     }
 
@@ -400,6 +442,9 @@ enum NoteFiles {
         }
         let newIDs = Set(snapshot.notes.map(\.id))
         let beforeIndex = try Data(contentsOf: index(root))
+        // Another writer can add a note while we read the Markdown bodies.
+        // The index we are about to replace must still describe that same read.
+        guard try JSONDecoder().decode(NoteIndex.self, from: beforeIndex).matches(old) else { throw NoteStorageError.outsideChange }
         let afterIndex = try JSONEncoder().encode(NoteIndex(snapshot: snapshot, saveID: UUID()))
         let deletions = try old.notes.filter { !newIDs.contains($0.id) }.map { note in
             let folder = attachmentFolder(root, key: noteKey(note.id))
@@ -436,7 +481,7 @@ enum NoteFiles {
         }
         // Selection and ordering changes only need the atomic index write.
         if bodies.isEmpty && deletions.isEmpty {
-            guard try Data(contentsOf: index(root)) == beforeIndex else { throw outsideChange() }
+            guard try Data(contentsOf: index(root)) == beforeIndex else { throw NoteStorageError.outsideChange }
             try afterIndex.write(to: index(root), options: .atomic)
             return
         }
@@ -444,7 +489,7 @@ enum NoteFiles {
         try installNewFile(JSONEncoder().encode(save), at: saveRecord(root), privateRecord: true)
         do {
             for deletion in deletions {
-                guard try bodyData(noteURL(root, deletion.note.id)) == Data(deletion.note.content.utf8) else { throw outsideChange() }
+                guard try bodyData(noteURL(root, deletion.note.id)) == Data(deletion.note.content.utf8) else { throw NoteStorageError.outsideChange }
                 guard deletion.shouldArchive else { continue }
                 let url = archiveURL(root, deletion, date: now)
                 if deletion.moveAttachments == true {
@@ -460,12 +505,12 @@ enum NoteFiles {
             }
             for body in bodies {
                 let url = noteURL(root, body.id)
-                guard try bodyData(url) == body.before.map({ Data($0.utf8) }) else { throw outsideChange() }
+                guard try bodyData(url) == body.before.map({ Data($0.utf8) }) else { throw NoteStorageError.outsideChange }
                 let content = Data(body.after.utf8)
                 if body.before == nil { try installNewFile(content, at: url) }
                 else { try content.write(to: url, options: .atomic) }
             }
-            guard try Data(contentsOf: index(root)) == beforeIndex else { throw outsideChange() }
+            guard try Data(contentsOf: index(root)) == beforeIndex else { throw NoteStorageError.outsideChange }
             try afterIndex.write(to: index(root), options: .atomic)
         } catch {
             try? recoverSave(in: root)

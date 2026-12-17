@@ -23,8 +23,10 @@ final class SaveCoordinator {
     private var retryDelay: TimeInterval = 5
     private var completions: [Completion] = []
     private var acknowledgements: [Int] = []
-    private(set) var rebuilding = false
-    var hasPending: Bool { pending != nil || rebuilding }
+    private(set) var reloading = false
+    private(set) var hasConflict = false
+    static let quitRecoveryKey = "quitConflictBackup"
+    var hasPending: Bool { pending != nil || reloading }
     var current: NoteSnapshot? { pending.flatMap { try? NoteFiles.decode(Data($0.json.utf8)) } ?? loaded }
 
     #if INKFLIT_NATIVE_TEST
@@ -40,7 +42,7 @@ final class SaveCoordinator {
     /// WebKit already coalesces typing. An explicit flush joins an in-flight
     /// save of the same revision, even if the message reached us first.
     func submit(_ save: Save?, completion: Completion? = nil) {
-        guard !rebuilding else {
+        guard !reloading else {
             let message = L("error.settingsUnavailable")
             if let save { report?(false, message, save.revision) }
             completion?(false, message)
@@ -103,6 +105,7 @@ final class SaveCoordinator {
 
     private func finish(_ save: Save, _ result: Result<NoteSnapshot?, Error>) {
         writing = false
+        hasConflict = false
         var message: String?
         switch result {
         case let .success(snapshot):
@@ -117,6 +120,7 @@ final class SaveCoordinator {
             saveTimes.append(ProcessInfo.processInfo.systemUptime)
             #endif
         case let .failure(error):
+            hasConflict = (error as? NoteStorageError) == .outsideChange
             message = L("error.saveFailedDetail") + error.localizedDescription
         }
 
@@ -129,7 +133,7 @@ final class SaveCoordinator {
         }
         if pending?.revision != save.revision { start(); return }
         if message == nil { pending = nil }
-        else if !rebuilding { scheduleRetry() }
+        else if !reloading { scheduleRetry() }
         let waiting = completions
         completions.removeAll()
         for complete in waiting { complete(message == nil, message) }
@@ -148,12 +152,62 @@ final class SaveCoordinator {
         retryDelay = min(retryDelay * 2, 60)
     }
 
+    /// The editor is paused in a WebKit prompt. Only replace its exact saved
+    /// revision or a known failed save, never a newer edit still in WebKit.
+    func refresh(revision: Int, quitting: Bool, completion: @escaping (Result<NoteSnapshot?, Error>) -> Void) {
+        guard files, !writing, !reloading, let base = loaded,
+              revision == (pending?.revision ?? savedRevision), pending == nil || hasConflict else {
+            completion(quitting ? .failure(NoteStorageError.invalidSnapshot) : .success(nil)); return
+        }
+        reloading = true
+        cancelRetry()
+        let root = url.deletingLastPathComponent(), unsaved = pending, limit = NoteFiles.backupVersionLimit()
+        writer.async {
+            let result = Result { () throws -> (NoteSnapshot, URL?) in
+                let disk = try NoteFiles.read(root)
+                guard let unsaved else { return (disk, nil) }
+                let draft = try NoteFiles.decode(Data(unsaved.json.utf8))
+                let merged: NoteSnapshot
+                do { merged = try disk.merging(draft, since: base) }
+                catch NoteStorageError.outsideChange where quitting {
+                    // An overlapping edit remains in the editor on reopen. On
+                    // quit it must be durable before AppKit can end the process.
+                    return (disk, try NoteFiles.preserveDraft(draft, in: root))
+                }
+                if merged != disk { try NoteFiles.commit(merged, replacing: disk, in: root, backupLimit: limit) }
+                return (merged, nil)
+            }
+            RunLoop.main.perform(inModes: [.common, .modalPanel]) {
+                self.reloading = false
+                switch result {
+                case let .success((snapshot, recovery)):
+                    if let recovery { UserDefaults.standard.set(recovery, forKey: Self.quitRecoveryKey) }
+                    self.accept(snapshot, replacing: unsaved)
+                    completion(.success(unsaved == nil && snapshot == base ? nil : snapshot))
+                case let .failure(error):
+                    self.scheduleRetry()
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    private func accept(_ snapshot: NoteSnapshot, replacing unsaved: Save?) {
+        cancelRetry()
+        pending = nil
+        hasConflict = false
+        retryDelay = 5
+        if let unsaved { savedRevision = unsaved.revision }
+        loaded = snapshot
+        requireExisting = true
+    }
+
     /// The editor is paused in the native rebuild prompt for this transaction.
     /// If the store is damaged or has diverged, preserve the unsaved version
     /// separately before accepting the files on disk as the new baseline.
     func rebuild(_ save: Save?, completion: @escaping (Result<NoteSnapshot, Error>) -> Void) {
-        guard files, !rebuilding else { completion(.failure(NoteStorageError.invalidSnapshot)); return }
-        rebuilding = true
+        guard files, !reloading else { completion(.failure(NoteStorageError.invalidSnapshot)); return }
+        reloading = true
         enqueue(save) { [self] _, _ in
             let root = url.deletingLastPathComponent()
             let unsaved = pending
@@ -166,15 +220,10 @@ final class SaveCoordinator {
                     return try NoteFiles.rebuildIndex(root)
                 }
                 RunLoop.main.perform(inModes: [.common, .modalPanel]) {
-                    self.rebuilding = false
+                    self.reloading = false
                     switch result {
                     case let .success(snapshot):
-                        self.cancelRetry()
-                        self.pending = nil
-                        self.retryDelay = 5
-                        if let unsaved { self.savedRevision = unsaved.revision }
-                        self.loaded = snapshot
-                        self.requireExisting = true
+                        self.accept(snapshot, replacing: unsaved)
                         if !self.isolated { UserDefaults.standard.set(root.path, forKey: "notesDirectory") }
                     case .failure: self.scheduleRetry()
                     }
