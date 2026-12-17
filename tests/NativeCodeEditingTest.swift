@@ -1533,7 +1533,7 @@ final class NativeCodeEditingTest {
                     const editor = document.querySelector('#editor .cm-content'), view = editor.cmTile.root.view;
                     const doc = () => view.state.doc.toString();
                     const move = pos => view.dispatch({selection:{anchor:pos}});
-                    const key = key => editor.dispatchEvent(new KeyboardEvent('keydown', {key,bubbles:true,cancelable:true}));
+                    const key = key => editor.dispatchEvent(new KeyboardEvent('keydown', {key,shiftKey:key === 'J',bubbles:true,cancelable:true}));
                     const assert = (ok, why) => { if (!ok) throw Error(why); };
                     const visible = text => editor.textContent.includes(text);
                     const mixed = 'env\nBEFORE=sample-before\n~~~ts\ncount = 42\n~~~\nAFTER=sample-after';
@@ -1560,9 +1560,19 @@ final class NativeCodeEditingTest {
                       move(original.indexOf('FIRST'));
                       for (const ch of '"ayiw') key(ch);
                       move(at);
-                      for (const command of ['"ax','dw','cw','rz','D','J']) {
+                      for (const command of ['"ax','dw','cw','rz','rJ','D','gJ']) {
                         for (const ch of command) key(ch);
                         assert(doc() === original && !visible('alpha beta') && !view.cm.state.vim.insertMode, 'hidden value edited by ' + command);
+                      }
+                      for (const revealFirst of [false, true]) {
+                        if (revealFirst) editor.querySelector('.env-toggle').click();
+                        move(original.indexOf('FIRST'));
+                        key('J');
+                        assert(doc() === header + '\n' + first + ' ' + second + footer, 'Normal J should join env entries');
+                        assert(!visible('alpha beta') && !visible('bravo') && !view.cm.state.vim.insertMode &&
+                          editor.querySelectorAll('.env-toggle[aria-expanded=false]').length === 1, 'J masks the entire joined value');
+                        key('u');
+                        assert(doc() === original && !visible('alpha beta') && !visible('bravo'), 'u restores both masked entries');
                       }
                       move(original.indexOf('FIRST'));
                       for (const ch of '"aP') key(ch);
@@ -2138,10 +2148,56 @@ final class NativeCodeEditingTest {
                 key(15,"\u{12}","r",.control); later { [self] in content { [self] text in
                     expect(text,deleted,"Vim redo trailing empty line in \(mode)")
                     if mode == "list" { key(30,"]","]",.command); later { [self] in testTrailingBlank("code json") } }
-                    else { print("PASS Vim Tab and block-boundary deletion"); testNoteNavigationAndLinks() }
+                    else { print("PASS Vim Tab and block-boundary deletion"); testVimJoinLines() }
                 } }
             } }
         } }
+    }
+    private func testVimJoinLines() {
+        Task { @MainActor in
+            do {
+                _ = try await app.web.callAsyncJavaScript(#"""
+                    window.inkflitSelectNote('plain', true);
+                    const editor = document.querySelector('.cm-content'), view = editor.cmTile.root.view;
+                    const key = key => editor.dispatchEvent(new KeyboardEvent('keydown', {key,shiftKey:key === 'J',bubbles:true,cancelable:true}));
+                    async function check(name, content, at, expected = content, keys = 'J') {
+                      await window.inkflitNotesOperation({action:'replace',id:'plain',content});
+                      const anchor = content.indexOf(at);
+                      view.dispatch({selection:{anchor}});
+                      for (const ch of keys) key(ch);
+                      if (view.state.doc.toString() !== expected || view.cm.state.vim.insertMode) throw Error(name);
+                      if (expected === content && view.state.selection.main.head !== anchor) throw Error(name + ' moved the cursor');
+                      if (/sample-(one|two)/.test(editor.textContent)) throw Error(name + ' exposed an env value');
+                      if (expected !== content) {
+                        key('u');
+                        if (view.state.doc.toString() !== content || /sample-(one|two)/.test(editor.textContent)) throw Error(name + ' undo');
+                      }
+                    }
+                    const a = 'A=sample-one', b = 'B: sample-two';
+                    await check('indented continuation', 'env\n' + a + '\n  tail', 'sample-one', 'env\n' + a + ' tail');
+                    await check('empty value', 'env\nA=\n  tail', 'A=', 'env\nA= tail');
+                    await check('blank row', 'env\n' + a + '\n  \n' + b, 'A=', 'env\n' + a + '\n' + b);
+                    await check('counted J', 'env\n' + a + '\n  ' + b + '\nlast', 'A=', 'env\n' + a + ' ' + b + ' last', '3J');
+                    await check('EOF', 'env\n' + a, 'sample-one');
+                    await check('header', 'env: Test\n' + a, 'env');
+                    await check('header before code', 'env\n~~~js\ncode\n~~~\n' + b, 'env');
+                    await check('comment before entry', 'env\n# comment\n' + b, '#');
+                    await check('block end', ':::inkflit env\n' + a + '\n:::end\noutside', 'A=');
+                    await check('fence start', 'before\n~~~env\n' + a + '\n~~~', 'before');
+                    await check('inside fence', '~~~env\n' + a + '\n' + b + '\n~~~', 'A=', '~~~env\n' + a + ' ' + b + '\n~~~');
+                    await check('fence end', '~~~env\n' + a + '\n~~~\nafter', 'A=');
+                    await check('embedded code', 'env\n' + a + '\n~~~js\ncode\n~~~', 'A=');
+                    await check('inside code on env page', 'env\n~~~js\nleft\n  right\n~~~\n' + a, 'left', 'env\n~~~js\nleft right\n~~~\n' + a);
+                    for (const header of ['', 'list\n', 'math\n', 'sum\n', 'avg\n', 'count\n', 'code js\n']) {
+                      await check(header.trim() || 'plain', header + 'left\n  right', 'left', header + 'left right');
+                    }
+                    const block = '\n:::inkflit env\n' + b + '\n:::end';
+                    await check('prose outside env', 'left\nright' + block, 'left', 'left right' + block);
+                    """#, contentWorld: .page)
+                print("PASS Vim Normal J, env masking, boundaries and undo across note types")
+                testNoteNavigationAndLinks()
+            } catch { fail("Vim J: \(error)") }
+        }
     }
     private func testNoteNavigationAndLinks() {
         Task { @MainActor in

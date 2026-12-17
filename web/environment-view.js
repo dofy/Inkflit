@@ -74,6 +74,39 @@ export function runEnvironmentCommand(cm, run) {
   } finally { activeCommand = null; }
 }
 
+// Let Vim own spacing, counts, cursor placement and undo. Only its Normal J
+// action may extend a masked value, never gJ, a literal J or a raw edit.
+Vim.defineAction('joinEnvironmentLines', function (cm, args, vim) {
+  const command = activeCommand;
+  if (!command || command.view !== cm.cm6) return this.joinLines(cm, args, vim);
+  const doc = command.view.state.doc, line = cm.getCursor().line + 1;
+  // Vim otherwise moves to column zero when there is no next line.
+  if (line === doc.lines && scopeAt(doc, line)?.mode === 'env') return;
+  command.joining = true;
+  try { return this.joinLines(cm, args, vim); }
+  finally { command.joining = false; }
+});
+Vim.mapCommand('J', 'action', 'joinEnvironmentLines', {}, { context: 'normal', isEdit: true });
+
+function safeEnvironmentJoin(tr, from, to, inserted) {
+  const doc = tr.startState.doc, first = doc.lineAt(from), second = doc.lineAt(to);
+  // Only the newline and the next line's indentation can be replaced.
+  if (from !== first.to || second.number !== first.number + 1) return false;
+  const tail = second.text.trimStart();
+  if (to !== second.to - tail.length || inserted.toString() !== (tail ? ' ' : '')) return false;
+
+  const left = scopeAt(doc, first.number), right = scopeAt(doc, second.number);
+  if (left?.mode !== 'env' && right?.mode !== 'env') {
+    // Headers and fences have no body scope, even next to other markers.
+    const touches = n => n === first.number || n === second.number;
+    return !scopesOf(doc).some(s => s.mode === 'env' && (touches(s.start) || s.closed && touches(s.end)));
+  }
+  if (left !== right || scopeAt(tr.newDoc, first.number)?.mode !== 'env') return false;
+  // Joining a comment to an entry, for example, would unmask the second value.
+  if (!environmentEntry(first.text) && !environmentEntry(second.text)) return true;
+  return environmentEntry(tr.newDoc.line(first.number).text) !== null;
+}
+
 // Check the whole transaction, including edits that start in a key or on the
 // previous line. Removing a delimiter or joining lines can expose a value
 // without directly replacing any of its characters.
@@ -81,10 +114,15 @@ const protectHiddenValues = EditorState.changeFilter.of(tr => {
   const state = tr.startState;
   if (!tr.docChanged || state.field(vimMode) === 'off' || tr.isUserEvent('input.block') ||
       tr.isUserEvent('undo') || tr.isUserEvent('redo')) return true;
-  if (activeCommand?.view.state === state && activeCommand.blocked) return false;
+  const command = activeCommand?.view.state === state ? activeCommand : null;
+  if (command?.blocked) return false;
   const doc = state.doc, shown = state.field(revealedLine);
   let allowed = true;
   tr.changes.iterChanges((from, to, _fromB, _toB, inserted) => {
+    if (command?.joining) {
+      allowed &&= safeEnvironmentJoin(tr, from, to, inserted);
+      return;
+    }
     const last = doc.lineAt(to).number;
     for (let n = doc.lineAt(from).number; allowed && n <= last; n++) {
       if (scopeAt(doc, n)?.mode !== 'env') continue;
@@ -98,7 +136,7 @@ const protectHiddenValues = EditorState.changeFilter.of(tr => {
         after.text.slice(next.valueFrom) === line.text.slice(entry.valueFrom);
     }
   });
-  if (!allowed && activeCommand?.view.state === state) activeCommand.blocked = true;
+  if (!allowed && command) command.blocked = true;
   return allowed;
 });
 
