@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-17
+
 ### Fixed
 
 - Reopening Inkflit picks up external changes to note files and the index. Changes to different notes can now be saved together when reopening or quitting.
