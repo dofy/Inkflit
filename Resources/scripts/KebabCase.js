@@ -4,6 +4,7 @@
   "name": "Kebab Case",
   "description": "Join lowercase words with hyphens",
   "author": "Inkflit",
+  "icon": "case-sensitive",
   "tags": "kebab-case naming"
 }
 **/

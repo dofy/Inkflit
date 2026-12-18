@@ -4,6 +4,7 @@
   "name": "Format JSON",
   "description": "Indent JSON with two spaces",
   "author": "Inkflit",
+  "icon": "braces",
   "tags": "pretty print beautify"
 }
 **/

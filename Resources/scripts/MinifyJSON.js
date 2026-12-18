@@ -4,6 +4,7 @@
   "name": "Minify JSON",
   "description": "Remove whitespace outside JSON strings",
   "author": "Inkflit",
+  "icon": "minimize-2",
   "tags": "compact compress"
 }
 **/

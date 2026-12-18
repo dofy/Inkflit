@@ -4,6 +4,7 @@
   "name": "URL Decode",
   "description": "Decode percent escapes and keep plus signs",
   "author": "Inkflit",
+  "icon": "link",
   "tags": "uri percent unescape"
 }
 **/

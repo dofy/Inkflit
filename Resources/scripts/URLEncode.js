@@ -4,6 +4,7 @@
   "name": "URL Encode",
   "description": "Percent-encode a URL component",
   "author": "Inkflit",
+  "icon": "link",
   "tags": "uri percent escape"
 }
 **/

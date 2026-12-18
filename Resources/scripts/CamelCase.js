@@ -4,6 +4,7 @@
   "name": "Camel Case",
   "description": "Join words in camelCase",
   "author": "Inkflit",
+  "icon": "case-sensitive",
   "tags": "camelCase naming"
 }
 **/

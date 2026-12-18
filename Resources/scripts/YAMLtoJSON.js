@@ -4,6 +4,7 @@
   "name": "YAML to JSON",
   "description": "Convert one YAML document with string keys",
   "author": "Inkflit",
+  "icon": "arrow-left-right",
   "tags": "yml convert"
 }
 **/

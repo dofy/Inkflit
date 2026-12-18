@@ -4,6 +4,7 @@
   "name": "HTML Encode",
   "description": "Escape HTML symbols and non-ASCII text",
   "author": "Inkflit",
+  "icon": "code-xml",
   "tags": "entities escape"
 }
 **/

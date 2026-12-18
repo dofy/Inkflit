@@ -3,13 +3,27 @@ import { typography, comments, cursor, checklist } from './editor.js';
 import { environment } from './environment.js';
 import { chrome, themes } from './chrome.js';
 import { reading } from './reading.js';
+import { panels } from './panels.js';
+import { measurePanel } from './panel-contrast.js';
 
 const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading };
-window.runChecks = async (name) => {
+window.runChecks = async (name, theme) => {
   window.setLanguage('en');
   window.setEditorTheme('github-light');
   window.setVimEnabled(true);
   await document.fonts.ready;
   await scenes[name]();
+  if (name === 'chrome') {
+    window.setEditorTheme(theme);
+    if (innerWidth <= 340 && matchMedia('(prefers-reduced-motion: reduce)').matches) window.setLanguage('ja');
+    await panels(async stage => {
+      measurePanel();
+      if (stage === 'scripts') {
+        await window.hoverScript(true);
+        measurePanel();
+        await window.hoverScript(false);
+      }
+    });
+  }
   return [...visited];
 };

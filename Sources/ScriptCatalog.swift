@@ -11,6 +11,7 @@ struct ScriptListing {
     let detail: String
     let hasLongDetail: Bool
     let tags: String
+    let icon: String?
     let stamp: ScriptStamp?
     let version: String
     let issue: ScriptIssue?
@@ -21,7 +22,9 @@ struct ScriptListing {
         case .user: source = "user"
         case .bundled: source = "bundled"
         }
-        return ["id": id, "label": label, "detail": Self.preview(detail), "tags": tags, "source": source]
+        var row = ["id": id, "label": label, "detail": Self.preview(detail), "tags": tags, "source": source]
+        if let icon { row["icon"] = icon }
+        return row
     }
 
     static func digest(_ string: String) -> String {
@@ -133,6 +136,7 @@ extension ScriptManager {
                                                detail: ScriptListing.preview(metadata.description),
                                                hasLongDetail: (metadata.description?.utf16.count ?? 0) > 256,
                                                tags: ScriptListing.preview(metadata.tags),
+                                               icon: metadata.icon.flatMap { $0.utf8.count <= 64 ? $0 : nil },
                                                stamp: stamp, version: version, issue: nil))
                 } catch {
                     let issue: ScriptIssue
@@ -143,7 +147,7 @@ extension ScriptManager {
                     default: issue = ScriptIssue(.read)
                     }
                     items.append(ScriptListing(id: "", script: script, label: script.displayFile,
-                                               detail: "", hasLongDetail: false, tags: "",
+                                               detail: "", hasLongDetail: false, tags: "", icon: nil,
                                                stamp: stamp, version: "", issue: issue))
                 }
             }

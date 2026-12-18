@@ -4,6 +4,7 @@
   "name": "Sort Lines",
   "description": "Sort lines in ascending UTF-16 order",
   "author": "Inkflit",
+  "icon": "arrow-down-a-z",
   "tags": "ascending alphabetical"
 }
 **/

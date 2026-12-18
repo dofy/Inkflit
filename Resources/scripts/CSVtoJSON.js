@@ -4,6 +4,7 @@
   "name": "CSV to JSON",
   "description": "Use the first row as keys and keep cells as strings",
   "author": "Inkflit",
+  "icon": "table-2",
   "tags": "comma table convert"
 }
 **/

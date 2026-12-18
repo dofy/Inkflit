@@ -4,6 +4,8 @@ import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { performance } from 'node:perf_hooks';
+import { dragNote } from '../tests/headless/panel-pointer.mjs';
+import themes from '../Resources/EditorThemes.json' with { type: 'json' };
 
 if (process.argv.length !== 2) throw Error('Usage: npm run test:headless');
 
@@ -26,7 +28,7 @@ const browser = await chromium.launch({ headless: true }).catch(error => {
 });
 const visited = new Set();
 
-async function run(name, seconds, { width = 600, height = 700, reducedMotion = 'no-preference' } = {}) {
+async function run(name, seconds, { width = 600, height = 700, reducedMotion = 'no-preference', theme } = {}) {
   const since = performance.now();
   const context = await browser.newContext({
     viewport: { width, height }, reducedMotion, locale: 'en-US', serviceWorkers: 'block'
@@ -46,7 +48,17 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
     const exercise = async () => {
       await page.goto(origin + '/index.html');
       await page.addScriptTag({ content: checks });
-      return page.evaluate(scene => window.runChecks(scene), name);
+      if (name === 'chrome') {
+        await page.exposeFunction('hoverScript', async enabled => {
+          if (!enabled) return page.mouse.move(0, 0);
+          const row = page.locator('#script-option-1');
+          await row.hover();
+          if (!await row.evaluate(node => node.matches(':hover'))) throw Error('script hover');
+        });
+      }
+      const sites = await page.evaluate(args => window.runChecks(...args), [name, theme]);
+      if (name === 'chrome') await dragNote(page);
+      return sites;
     };
     const ids = await Promise.race([failure, exercise()]);
     for (const id of ids) visited.add(id);
@@ -67,12 +79,16 @@ try {
   await run('checklist', 15);
   await run('environment', 15);
   await run('themes', 15);
+  const panelThemes = themes.map(theme => theme.id);
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await run('reading', 20, { width: 440, height: 530, reducedMotion });
     for (const width of [300, 340, 341, 420, 421, 680]) {
-      await run('chrome', 15, { width, height: width <= 340 ? 280 : 460, reducedMotion });
+      const theme = panelThemes.shift();
+      if (!theme) throw Error('missing theme for panel checks');
+      await run('chrome', 15, { width, height: width <= 340 ? 280 : 460, reducedMotion, theme });
     }
   }
+  if (panelThemes.length) throw Error('unmeasured panel themes: ' + panelThemes.join(', '));
   const table = await readFile('docs/native-assertions.tsv', 'utf8');
   const expected = new Set();
   for (const row of table.trimEnd().split('\n')) {

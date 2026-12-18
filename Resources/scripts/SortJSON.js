@@ -4,6 +4,7 @@
   "name": "Sort JSON",
   "description": "Sort object keys recursively and keep array order",
   "author": "Inkflit",
+  "icon": "arrow-down-a-z",
   "tags": "keys alphabetical"
 }
 **/

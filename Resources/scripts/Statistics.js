@@ -4,6 +4,7 @@
   "name": "Text Statistics",
   "description": "Show line, whitespace-delimited word and Unicode code point counts without editing",
   "author": "Inkflit",
+  "icon": "chart-no-axes-column",
   "tags": "count lines words characters stats"
 }
 **/
