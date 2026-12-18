@@ -12,11 +12,13 @@ import AppKit
         }
         let root = URL(fileURLWithPath: path, isDirectory: true)
         let notes = root.appendingPathComponent("store", isDirectory: true)
+        guard let original = proofStamp(root), let fixture = try? ScriptDirectory.root(root),
+              fixture.stamp == original else {
+            NativeDesktop.fail("invalid fixture root")
+        }
         for name in ["store", "images", "home", "tmp"] {
-            let folder = root.appendingPathComponent(name, isDirectory: true)
             // Foundation can populate the private home and caches during startup.
-            guard folder.resolvingSymlinksInPath().path == folder.path,
-                  let contents = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+            guard let folder = try? fixture.child(name), let contents = try? folder.names(limit: 1),
                   name == "home" || name == "tmp" || contents.isEmpty else {
                 NativeDesktop.fail("fixture directory unavailable")
             }
@@ -111,6 +113,7 @@ import AppKit
                 request.syntax == .user("Broken.js") ? ScriptIssue(.token, 5) : nil
             }
         })
+        library.changeRoot(notes)
         settings.scriptLibrary = library
         library.didChange = { [weak settings] in settings?.refreshScripts() }
         guard let window = settings.window as? SettingsWindow, let content = window.contentView else {

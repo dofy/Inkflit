@@ -54,6 +54,17 @@ final class RecoveryBrowser {
     }
 }
 
+// Python passes a physical root. Foundation may spell the same reference
+// under /var. Expand only that system alias, never links inside the fixture.
+func proofStamp(_ url: URL) -> ScriptStamp? {
+    guard url.isFileURL, url.host?.isEmpty != false, !url.path.utf8.contains(0) else { return nil }
+    let path = url.path.hasPrefix("/var/") ? "/private" + url.path : url.path
+    let fd = open(path, O_EVTONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
+    guard fd >= 0 else { return nil }
+    defer { close(fd) }
+    return try? ScriptStamp.read(fd)
+}
+
 final class ProofDesktop {
     let notes: URL
     let newFile = "New Script.js"
@@ -64,20 +75,26 @@ final class ProofDesktop {
 
     init(notes: URL) { self.notes = notes }
 
+    private func matches(_ reference: URL, _ expected: URL, directory: Bool = false) -> Bool {
+        guard let stamp = proofStamp(expected), directory ? stamp.type == S_IFDIR : stamp.regular,
+              let path = (reference as NSURL).filePathURL else { return false }
+        return proofStamp(path) == stamp
+    }
+
     func actions(_ folder: ScriptFolder) -> ScriptActions {
         guard folder.base == notes else { NativeDesktop.fail("unexpected script root") }
         return ScriptActions(folder: folder, editor: { url in
-            guard url.path == self.created.path else { NativeDesktop.fail("wrong editor file") }
+            guard self.matches(url, self.created) else { NativeDesktop.fail("wrong editor file") }
             self.calls.append("edit")
         }, trash: { url in
-            guard url.path == self.created.path, self.calls.last == "confirm" else {
+            guard self.matches(url, self.created), self.calls.last == "confirm" else {
                 NativeDesktop.fail("wrong or unconfirmed removal")
             }
             // Move only this freshly created fixture within its private store.
             try FileManager.default.moveItem(at: self.created, to: self.removed)
             self.calls.append("trash")
         }, reveal: { url in
-            guard url.path == self.scripts.path else { NativeDesktop.fail("wrong reveal directory") }
+            guard self.matches(url, self.scripts, directory: true) else { NativeDesktop.fail("wrong reveal directory") }
             self.calls.append("reveal")
         })
     }
