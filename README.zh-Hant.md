@@ -38,6 +38,8 @@ open build/Inkflit.app
 
 執行 `./scripts/install.sh` 可安裝到 `~/Applications/Inkflit.app`，也可傳入其他絕對 `.app` 路徑。腳本拒絕覆寫既有應用程式。
 
+執行 `node scripts/test-headless.mjs` 驗證瀏覽器版面配置與編輯器行為。詳見[測試準備與涵蓋範圍](docs/native-assertions.md)。
+
 `npm test` 測試編輯邏輯；`npm run test:native` 使用獨立筆記測試原生視窗、程式碼編輯與 Vim 復原。預設使用臨時簽章，可透過 `INKFLIT_CODESIGN_IDENTITY` 指定 Apple 開發者憑證；目前未經公證。
 
 應用程式常駐選單列，按 `Control + Option + Space` 開啟筆記。右下角的按鍵標示會顯示目前的全域快速鍵。圖釘關閉時，再按一次或切換至其他應用程式即可收起視窗。拖曳視窗頂部或工具列中央空白處可移動視窗。預設寬高比為 2:3，可自由調整大小。選單列或 `⌘,` 可開啟設定，調整快捷鍵、登入時啟動、儲存位置、字型與縮排。在「設定 → 外觀」選擇主題，或按 ⌘⇧P 開啟「配色主題」，也可直接搜尋主題名稱。使用 ↑ ↓ 或將滑鼠移到主題上，即可預覽便箋與程式碼的配色。按 Return 或點選主題儲存，按 Esc 取消預覽。語言預設跟隨系統，也可選英語、簡體中文、繁體中文或日語。設定內附離線使用說明。

@@ -102,7 +102,7 @@ class Plans(unittest.TestCase):
 
     def test_default(self):
         self.plan(native, "", [
-            "attachments spaces2 spaces4 tabs type type-vim files comment layout group boundary plain "
+            "attachments spaces2 spaces4 tabs type-vim files comment group boundary plain "
             "AUTOSAVE_STREAM en-US zh-CN zh-TW ja-JP fr-FR regenerate collision reading checklist scripts",
             "guide-restart AUTOSAVE", "journal-1 reopen quit",
             "quit-restart journal-0 rebuild palettes quit-merge",

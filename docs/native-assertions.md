@@ -4,19 +4,50 @@
 
 Each source ID uses the baseline path, line and column (one-based). The target is the new line and column in that same file unless it includes a destination path. Moved launcher rows point to the binding `timeout` or `check=True` argument in the fixture plan, or to the specific postcondition. The `check` column describes the original site. A row represents one static check site. The inventory includes assertion calls, failure branches, timeouts, embedded script checks and test helper predicates. A loop or a shared helper can execute many times. Multiple predicates in one assertion stay together.
 
-| Baseline group | L1 Node | L2 Swift CLI | L4 isolated | L5 interactive | Total |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Node test files | 855 | | | | 855 |
-| Storage and script engine | | 195 | | | 195 |
-| Editor, commands, settings and window tests | | | 730 | 82 | 812 |
-| Attachment and preview tests | | | 206 | 4 | 210 |
-| Consistency tests | | | 37 | | 37 |
-| Text script tests | | | 90 | 1 | 91 |
-| Settings, snippets and MCP helper predicates | | | 36 | | 36 |
-| Shell launchers and their embedded checks | | | 121 | 6 | 127 |
-| **Total** | **855** | **195** | **1220** | **93** | **2363** |
+## Choosing a test
+
+Run from the repository root with the project's locked Node dependencies available. For a page change, start with L1 and L3. Run the ledger checker whenever moving or editing a mapped site. No command at L1 or L3 starts Inkflit. Get separate approval for every native or interactive run.
+
+| Layer | Entry | Evidence |
+| --- | --- | --- |
+| L1 | `npm test` | Node unit tests, including dispatcher tests with inert wrappers |
+| L2 | `npm run test:storage`, `npm run test:script-settings`, `bash scripts/test-script-engine.sh` | Platform CLI checks for storage, scripts and the engine |
+| L3 | `node scripts/test-headless.mjs` | Actual browser bundle, DOM, CodeMirror, CSS and page-local input |
+| L4 | `npm run test:native` or a single approved entry below | Guarded hidden AppKit and WKWebView integration, private stores and real exits |
+| L5 | `npm run test:native:interactive -- <case>` | One explicitly approved case requiring the desktop |
+
+L3 uses an existing `playwright-core` and its corresponding Chromium headless shell. If the package lives outside this checkout, point `NODE_PATH` at the directory containing `playwright-core`. For example, run `NODE_PATH=/path/to/node_modules node scripts/test-headless.mjs`. Missing tools fail the command. The runner never downloads browsers or falls back to a visible window. It bundles the real editor with the release web flags in memory, serves an allowlist of project assets through intercepted requests, and isolates storage with a new browser context per case.
+
+## Migration ledger
+
+| Baseline group | L1 Node | L2 Swift CLI | L3 Chromium | L4 isolated | L5 interactive | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Node test files | 855 | | | | | 855 |
+| Storage and script engine | | 195 | | | | 195 |
+| Editor, commands, settings and window tests | | | 158 | 572 | 82 | 812 |
+| Attachment and preview tests | | | | 206 | 4 | 210 |
+| Consistency tests | | | | 37 | | 37 |
+| Text script tests | | | | 90 | 1 | 91 |
+| Settings, snippets and MCP helper predicates | | | | 36 | | 36 |
+| Shell launchers and their embedded checks | | | 4 | 117 | 6 | 127 |
+| **Total** | **855** | **195** | **162** | **1058** | **93** | **2363** |
 
 Run `python3 scripts/check-native-assertions.py` from a checkout containing the baseline to print counts by scenario, detect duplicate targets and compare the regenerated map with the table. It matches baseline check patterns and unchanged source lines, with explicit mappings for split conditions. Review multi-line conditions and any new assertion idioms manually before using `--write`. The map records migration decisions. A match alone cannot establish runtime coverage.
+
+## Browser checks and boundaries
+
+`move-chromium` assigns 158 original editor sites to literal baseline line numbers in [the browser cases](../tests/headless). The browser records each ID only after the check or group succeeds. The runner rejects missing or unexpected IDs across all 20 contexts. Four more rows bind the 15-second limits and required successful completions of the typography and comment cases to their awaited runner calls. Keep ID arguments literal and unique. A new regression check with no baseline counterpart uses `ok`. Run both the ledger checker and L3 when changing these cases.
+
+| Case | L3 checks | Retained native boundary |
+| --- | --- | --- |
+| Typography, comments, cursor and tasks | Headings, grouped comments, cursor and Vim search colors, completed task markers | Vim edits, window hide/reopen, focus and input source |
+| Environment entries | Masking, value colors, icon labels, editing and revisiting a page | Private pasteboard contents, hiding and recovery previews |
+| Picker, toolbar and themes | Reorder and filter, palette alignment, preview and cancellation, save error, progress marker and narrow toolbar | Native command history, preferences, under-page background and window hit testing |
+| Reading | Markdown contrast, code colors, navigation, slides and edge feedback, scroll cues and restoration through deletion | Scroll cue changes after actual window resize |
+
+The motion matrix covers normal and reduced motion. The toolbar widths are 300, 340, 341, 420, 421 and 680 CSS pixels, with a 280-pixel height at the narrowest widths. Reading tests sample the active slide pair at known progress points. Scroll checks synchronize on editor measurements and visible cues. Neither browser input nor the synthetic events in `tests/native-input.js` prove real keyboard delivery or input method behavior. They can verify page focus, command handling and edit results. A change to macOS event delivery, persistence or the bridge still needs the corresponding authorized integration test.
+
+Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d89c9476d5b616a21fae0e0fdf3d80497d), the default native plan drops two page-only scenes (33 to 31, removing two 15-second deadlines). Its four real process exits remain necessary. The moved cases now cost zero Inkflit launches. Three local L3 runs on Chromium 160.0.8195.19 took 4.910, 4.819 and 4.810 seconds from bundling through the coverage check. No matching native timing was collected. Removing a deadline does not establish a wall-clock speedup.
 
 ## Decisions
 
@@ -26,7 +57,7 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 - `move-shortcut` requires global registration and the history entries created by those commands. L4 checks ordering and restart for the other six commands. L5 retains all eight. `move-system-quit` retains the external termination request. L4 still checks actual termination, merging and disk contents.
 - `move-backdrop` and `move-scripts-capture` cover optional visual captures. The separate `settings-capture` case also requires screen capture access and has no independent baseline assertion. The isolated text script test still checks click handling, denied notification fallback, private diagnostics, sealed writeback, relock, deletion and store changes. Its launcher also checks the exit status and the final note after cancellation.
 
-Each interactive run requires an explicit case via `npm run test:native:interactive -- <case>`. No background entry point invokes this command on failure.
+The dispatcher normalizes its invocation path before sourcing a wrapper. It does not depend on the depth of the Bash source stack. Missing, unknown or multiple selectors exit with status 2. Each interactive run requires an explicit case via `npm run test:native:interactive -- <case>`. No background entry point invokes this command on failure.
 
 ## Launch inventory
 
@@ -47,14 +78,14 @@ These are code-path counts against [the #11 merge](https://github.com/dofy/Inkfl
 | `test-automation.sh` | 3 | 2 | Live local MCP bridge and externally stopped editor → light English and dark Traditional Chinese search and URL handling (20 each). The bridge retains its own socket, readiness checks, clients and shutdown deadline. |
 | `test-vim-toggle.sh` | 2 | 2 | Set preferences → reopen with Vim disabled (25 each) |
 | `test-block-calculation.sh` | 1 | 1 | Calculation and highlighting (20) |
-| `test-cursor-native.sh` | 1 | 1 | Editor cursor colors and reopening (15) |
+| `test-cursor-native.sh` | 1 | 1 | Native cursor focus, hiding and reopening (15) |
 | `test-delete-notices.sh` | 1 | 1 | Deletion notices (30) |
 | `test-snippets.sh` | 1 | 1 | Snippet controls and editor expansion (30) |
 | `test-vim-boundaries.sh` | 1 | 1 | Vim boundaries and links (25) |
 | `settings-proof.py --run-once` | 1 | 1 | Five private content views (30 total). Requires separate approval. Never in the default suite or a fallback. |
 | `test-guard.sh`, `test-script-engine.sh`, `test-storage.sh`, `test-script-settings.sh` | 0 | 0 | CLI programs. The observer in the guard check is compiled only. |
 
-Editor A runs attachments (25), spaces2, spaces4 and tabs (30 each), typography (15), typography Vim (35), file storage (20), comment Vim, layout and grouped Vim (15 each), block boundaries and plain text (20 each), continuous autosave (25), five locale initializations (15 each), guide regeneration (30), collision (15), reading/navigation (20), checklist prefix (30) and text scripts (50). Editor B reopens the original English guide with a Japanese system language (15), then tests autosave including a rejected quit and a successful quit (25). Continuous autosave is checked immediately and again after A exits.
+Editor A runs attachments (25), spaces2, spaces4 and tabs (30 each), typography Vim (35), file storage (20), comment Vim and grouped Vim (15 each), block boundaries and plain text (20 each), continuous autosave (25), five locale initializations (15 each), guide regeneration (30), collision (15), native window scroll cues (20), checklist prefix (30) and text scripts (50). Editor B reopens the original English guide with a Japanese system language (15), then tests autosave including a rejected quit and a successful quit (25). Continuous autosave is checked immediately and again after A exits.
 
 **Four successful exits remain.** Each tests a different final state of the sole application delegate. The script runner must still be pending on quit. Autosave must flush the last keystroke. Cmd-Q must preserve a conflicting draft and leave a notice for a new process. The hidden merge case must wait for a quit request and combine independent edits. Each requires independent post-exit disk checks. Combining these into one or two launches would replace at least two real quits with simulated termination or let later scenes change the state being verified.
 
@@ -74,6 +105,8 @@ All `test-*.sh` entries live under `scripts/`. L5 still requires one approved `t
 | `system-quit` | 1 | 1 | recovery, one external termination request |
 
 ## Hidden host lifecycle
+
+If a failure occurs only in a batch, check process-wide state first, including application appearance, localization caches and notification observers left by earlier scenes.
 
 The L4 compiler uses private copies of the panel declarations, the entry point and the scene environment bindings. The application sources, normal build, interactive host and independent proof retain their separate build paths. A titled NSWindow can be moved back onto a display by AppKit **during ordering**, even if positioning succeeded. Only borderless, nonactivating `BackgroundPanel` instances are ordered. First suppress mouse input, animation and opacity, then position offscreen before ordering below other windows. Check after positioning, after ordering and after layout. All visible panels must remain offscreen at zero alpha. No panel can become key or main. Activation or a key/main notification fails the run. The independent proof keeps its original titled settings source unordered and checks that only its transferred content host is visible.
 

@@ -1,7 +1,13 @@
 #!/bin/bash
 # L5 only. One named, explicitly approved case. No default or "all".
 set -euo pipefail
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || { echo 'Invoke the interactive dispatcher directly.' >&2; return 2; }
 cd "$(dirname "$0")/.."
+# Wrappers also resolve the root from $0. Normalize absolute and ./ paths
+# once, including when invoked from outside the repository.
+if [[ "$0" != scripts/test-native-interactive.sh ]]; then
+  exec /bin/bash scripts/test-native-interactive.sh "$@"
+fi
 [[ $# == 1 ]] || { echo 'Select exactly one approved interactive case.' >&2; exit 2; }
 interactive_case=$1
 shift

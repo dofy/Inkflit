@@ -67,15 +67,12 @@ def editor(batch, selection):
         return store(root / name, {"test": content}, dated=True)
 
     headings = "// body note\n# One\n## Two\n### Three\n#### Four\n##### Five\n###### Six"
-    content = headings + "\n:::inkflit list\n// list note\nList item\n:::end\n-\n:::inkflit code js\n// code note\n# code heading\n:::end"
-    batch.run("type", single("type", content), timeout=15, check=True, TYPOGRAPHY_TEST=1)
     batch.run("type-vim", single("type-vim", headings), timeout=35, check=True, TYPOGRAPHY_VIM_TEST=1)
     data = store(root / "files", {"first": "first", "second": "second"}, files=True)
     batch.run("files", data, timeout=20, check=True, files=True)
     batch.run("comment", single("comment", "// body note"), timeout=15, check=True, COMMENT_VIM_TEST=1)
     comments = ("// first\n// second\n// third\n:::inkflit code js\n// code comment\nconst x = 3;\n"
                 ":::end\n// after code\n// next\n:::inkflit list\n// inside list\napple\n:::end\n// after list")
-    batch.run("layout", single("layout", comments), timeout=15, check=True, COMMENT_LAYOUT_TEST=1)
     batch.run("group", single("group", comments), timeout=15, check=True, COMMENT_GROUP_VIM_TEST=1)
     data = store(root / "boundary", {
         "nav": ":::inkflit sum\n12\n\n:::end\nplain", "enter": ":::inkflit sum\n12\n:::end",
@@ -101,10 +98,7 @@ def editor(batch, selection):
     (data.parent / "notes/existing.md").write_text("existing data")
     batch.run("collision", data, timeout=15, check=True, files=True,
               ONBOARDING_TEST=1, ONBOARDING_COLLISION_TEST=1)
-    data = store(root / "reading", {
-        "first": '# Title\nShortcut ⌘[ / ⌘]\n**粗體** and [link](https://example.com)\n:::inkflit code json\n{"name":"value","enabled":true}\n:::end',
-        "second": "second", "third": "third",
-    })
+    data = store(root / "reading", {"first": "\n".join(f"Note line {i+1}" for i in range(15))})
     batch.run("reading", data, timeout=20, check=True, READING_NAV_TEST=1)
     data = store(root / "checklist", {"checklist": "list: Today\n\n[ ] First item\n  Child item\nLast item"})
     batch.run("checklist", data, timeout=30, check=True, CHECKLIST_PREFIX_TEST=1)

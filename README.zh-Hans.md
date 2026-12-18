@@ -38,6 +38,8 @@ open build/Inkflit.app
 
 运行 `./scripts/install.sh` 可安装到 `~/Applications/Inkflit.app`，也可传入其他绝对 `.app` 路径。脚本拒绝覆盖已有应用。
 
+运行 `node scripts/test-headless.mjs` 验证浏览器布局和编辑器行为。详见[测试准备与覆盖范围](docs/native-assertions.md)。
+
 运行 `npm test` 检查编辑逻辑；`npm run test:native` 使用独立测试笔记和原生窗口验证代码输入、缩进与 Vim 撤销重做。
 
 应用常驻菜单栏。快捷键默认 `Control + Option + Space`，按一次打开笔记。右下角的键帽显示当前的全局快捷键。图钉关闭时，再按一次可收起窗口。点击菜单栏笔记图标，选择“设置…”，或在应用中按 `⌘,`，即可录制、清除或恢复全局快捷键；注册冲突时会显示提示，不覆盖已有快捷键。设置窗口支持 `⌘W` 关闭，并提供离线使用帮助。设置中也可选择登录 Mac 时自动启动；若系统要求授权，请在系统设置中允许。拖动窗口顶部的空白条可以移动浮窗；图钉关闭时，切换到其他应用也会自动收起浮窗。
