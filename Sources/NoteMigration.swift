@@ -208,7 +208,8 @@ struct NoteMigration {
         } catch { throw NoteStorageError.rollback }
     }
 
-    mutating func prepareAndInstall(beforeIndex: () throws -> Void, prepare: () throws -> Void) throws {
+    mutating func prepareAndInstall(beforeIndex: () throws -> Void, afterInstall: () -> Void = {},
+                                    prepare: () throws -> Void) throws {
         do {
             try stageScripts()
             try prepare()
@@ -217,7 +218,10 @@ struct NoteMigration {
             try cleanup()
             throw error
         }
-        try cleanup()
+        // The index is published. Cleanup must not keep the caller on the old store.
+        afterInstall()
+        do { try cleanup() }
+        catch { NSLog("Inkflit migration succeeded but staging cleanup was incomplete.") }
     }
 
     // Publish index.json last. If rollback finds an external change, leave

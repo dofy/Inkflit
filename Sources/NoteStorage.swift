@@ -228,14 +228,14 @@ enum NoteFiles {
         try data.write(to: index(root), options: .atomic)
     }
     static func create(_ snapshot: NoteSnapshot, in directory: URL, migratingFrom source: URL? = nil,
-                       beforeIndex: () throws -> Void = {}) throws {
+                       beforeIndex: () throws -> Void = {}, afterInstall: (URL) -> Void = { _ in }) throws {
         if let source { try NoteMigration.checkDestination(directory, from: source, requiresSource: false) }
         try snapshot.validate()
         try NoteMigration.prepareDestination(directory)
         for name in ["notes", "backups", "trash", "index.json"] where files.fileExists(atPath: directory.appendingPathComponent(name).path) { throw NoteStorageError.destinationExists }
         let stage = directory.appendingPathComponent(".inkflit-prepare-\(UUID().uuidString)", isDirectory: true)
         var migration = try NoteMigration(from: source, stage: stage, destination: directory, createStage: true)
-        try migration.prepareAndInstall(beforeIndex: beforeIndex) {
+        try migration.prepareAndInstall(beforeIndex: beforeIndex, afterInstall: { afterInstall(stage) }) {
             try prepare(stage)
             if let source, files.fileExists(atPath: snippetsURL(source).path) {
                 try files.copyItem(at: snippetsURL(source), to: snippetsURL(stage))
@@ -246,7 +246,7 @@ enum NoteFiles {
         }
     }
     static func copy(_ snapshot: NoteSnapshot, from source: URL, to destination: URL,
-                     beforeIndex: () throws -> Void = {}) throws {
+                     beforeIndex: () throws -> Void = {}, afterInstall: (URL) -> Void = { _ in }) throws {
         try NoteMigration.checkDestination(destination, from: source)
         guard try read(source) == snapshot else { throw NoteStorageError.invalidSnapshot }
         try NoteMigration.prepareDestination(destination)
@@ -256,7 +256,7 @@ enum NoteFiles {
         }
         let stage = destination.appendingPathComponent(".inkflit-copy-\(UUID().uuidString)", isDirectory: true)
         var migration = try NoteMigration(from: source, stage: stage, destination: destination, createStage: true)
-        try migration.prepareAndInstall(beforeIndex: beforeIndex) {
+        try migration.prepareAndInstall(beforeIndex: beforeIndex, afterInstall: { afterInstall(stage) }) {
             for name in ["notes", "backups", "trash", "index.json"] { try files.copyItem(at: source.appendingPathComponent(name), to: stage.appendingPathComponent(name)) }
             if files.fileExists(atPath: snippetsURL(source).path) { try files.copyItem(at: snippetsURL(source), to: snippetsURL(stage)) }
             if hasAttachments { try files.copyItem(at: attachmentsURL(source), to: attachmentsURL(stage)) }

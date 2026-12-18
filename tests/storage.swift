@@ -412,6 +412,9 @@ import Darwin
         let copied = root.appendingPathComponent("copied")
         try NoteFiles.copy(snapshot, from: source, to: copied)
         for folder in [target, copied, source] {
+            guard try !files.contentsOfDirectory(atPath: folder.path).contains(where: { $0.hasPrefix(".inkflit-") }) else {
+                fatalError("unexpected staging folder after normal success")
+            }
             guard try NoteFiles.read(folder) == snapshot else { fatalError("snapshot") }
             for name in ["bad.js", ".draft", "lib/test.js", "lib/asset.bin"] {
                 guard try Data(contentsOf: folder.appendingPathComponent("scripts/" + name)) == payload else {
@@ -419,6 +422,34 @@ import Darwin
                 }
             }
         }
+        // The caller switches stores only if the migration returns successfully.
+        let script = Data("/**\n{\"api\":1,\"name\":\"Sample\"}\n**/\nfunction main(state) {}".utf8)
+        try script.write(to: scripts.appendingPathComponent("sample.js"))
+        for copying in [false, true] {
+            var active = source
+            let destination = root.appendingPathComponent("published-\(copying)")
+            let unexpected = Data("foreign content".utf8)
+            var retained: URL?
+            func interfere(_ stage: URL) {
+                guard files.fileExists(atPath: NoteFiles.index(destination).path),
+                      stage.lastPathComponent.hasPrefix(".inkflit-") else { fatalError("not published") }
+                let file = stage.appendingPathComponent("foreign")
+                do { try unexpected.write(to: file, options: .withoutOverwriting) }
+                catch { fatalError("could not inject staging file") }
+                retained = file
+            }
+            if copying { try NoteFiles.copy(snapshot, from: active, to: destination, afterInstall: interfere) }
+            else { try NoteFiles.create(snapshot, in: destination, migratingFrom: active, afterInstall: interfere) }
+            active = destination
+            guard let retained, try Data(contentsOf: retained) == unexpected else { fatalError("foreign data lost") }
+            for folder in [active, source] {
+                guard try NoteFiles.read(folder) == snapshot,
+                      try Data(contentsOf: folder.appendingPathComponent("scripts/sample.js")) == script else {
+                    fatalError("published or original store damaged")
+                }
+            }
+        }
+        print("PASS create and copy switch stores after publication and preserve unexpected staging data")
         let conflict = root.appendingPathComponent("conflict")
         try files.createDirectory(at: conflict, withIntermediateDirectories: true)
         let existing = conflict.appendingPathComponent("scripts")
@@ -576,9 +607,9 @@ import Darwin
         catch NoteStorageError.destinationExists {}
         try files.removeItem(at: scripts)
         do {
-            try NoteFiles.copy(snapshot, from: src, to: dst) {
+            try NoteFiles.copy(snapshot, from: src, to: dst, beforeIndex: {
                 try files.createDirectory(at: scripts, withIntermediateDirectories: false)
-            }
+            })
             fatalError("late scripts conflict")
         } catch NoteStorageError.destinationExists {}
         guard try files.contentsOfDirectory(atPath: target.path) == ["scripts"] else { fatalError("late conflict rollback") }
