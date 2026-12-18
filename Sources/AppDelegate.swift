@@ -400,12 +400,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if !window.isVisible { refreshNotesOnOpen() }
         prepareNoteWindow(followPointer: followPointer)
         #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
-        NativeDesktop.present(window)
-        // Background panels never generate windowDidBecomeKey. Deliver the
-        // same pending, sanitized notices when the script fixture reopens.
-        if ProcessInfo.processInfo.environment["INKFLIT_TEXT_SCRIPTS_TEST"] == "1" {
-            scriptNotifications.opened()
-        }
+        presentBackgroundNoteWindow()
         #else
         window.orderFrontRegardless()
         #endif
@@ -619,11 +614,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         refreshRequested = true
         web.evaluateJavaScript("window.refreshNotes?.()") { [weak self] _, _ in self?.refreshRequested = false }
     }
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    private func presentBackgroundNoteWindow() {
+        let wasVisible = window.isVisible
+        NativeDesktop.present(window)
+        // A non-key panel never receives windowDidBecomeKey. Drain pending
+        // script notices once on opening, after the visibility check succeeds.
+        if !wasVisible, ProcessInfo.processInfo.environment["INKFLIT_TEXT_SCRIPTS_TEST"] == "1" {
+            scriptNotifications.opened()
+        }
+    }
+    #endif
     private func showNoteWindow(followPointer: Bool = false) {
         prepareNoteWindow(followPointer: followPointer)
         refreshNotesOnOpen()
         #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
-        NativeDesktop.present(window)
+        presentBackgroundNoteWindow()
         #else
         NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
         #endif
