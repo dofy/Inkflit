@@ -125,7 +125,8 @@ export function cards() {
     ok(editor.state.doc.line(1).text.endsWith('Demo!'), 'editable note title');
   }
   load({ trip: '~~~js\nlet a = 2\n~~~\n:::inkflit math\n1+1=\n:::end' });
-  ok(!one('.cm-card-line') && !!one('.calculation-result'), 'plain fences and calculations unchanged');
+  ok(!one('.cm-code-line:not(.cm-calc-line)').classList.contains('cm-card-line') &&
+    one('.cm-card-math .calculation-result'), 'only the feature block gets a card');
 }
 
 

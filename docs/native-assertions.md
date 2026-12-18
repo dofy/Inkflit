@@ -59,6 +59,8 @@ Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d
 
 The card checks cover marker protection, first input in an empty block, Vim navigation, undo, multiple selections, live totals and masked environment entries. A page-local bridge captures copy requests. No system clipboard is involved. The theme matrix also checks toolbar bounds, text contrast and reduced motion.
 
+Calculation checks use a fixed exchange-rate response and an in-memory copy event. They compare displayed results after edits and mode changes, check that the caret stays next to the equals sign, and exercise wrapping at 300×280 with a 32px editor font. The twelve-theme checks include dates and results on both regular and active lines. Native input, WebKit layout and live rates are outside this test.
+
 ### Large note scrolling
 
 The headless suite reports the combined time for 32 scroll and layout measurements through a 3,840-line note and the peak number of mounted lines. The test checks that each stop reaches a rendered viewport, the DOM stays bounded and the round trip preserves the note. Compare repeated runs on the same machine and browser, alternating revisions after a warm-up. The measurement excludes paint, OS input and native scrolling. It has no absolute timing threshold.

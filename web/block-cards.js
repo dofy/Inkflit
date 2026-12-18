@@ -1,12 +1,15 @@
 import { Decoration, WidgetType } from '@codemirror/view';
 import { copyBlockBody } from './clipboard.js';
 import { environmentEntry } from './environment.js';
-import { enclosingBlock, scopeAt } from './features.js';
+import { calculationModes, enclosingBlock, scopeAt } from './features.js';
 import { t } from './i18n.js';
 import { paletteIcon } from './palette-icons.js';
 import { isChecklistItem, taskMarker } from './tasks.js';
 
-const icons = { list: 'list-checks', code: 'code-xml', env: 'key-round' };
+const icons = {
+  list: 'list-checks', code: 'code-xml', env: 'key-round',
+  math: 'calculator', sum: 'sigma', avg: 'percent', count: 'hash',
+};
 const lines = new Map();
 
 function line(classes, at) {
@@ -33,9 +36,14 @@ class GlobalSummary extends WidgetType {
 export function decorateCard(doc, scope, decorations) {
   const { mode, start, last, global, closed } = scope;
   if (!Object.hasOwn(icons, mode) || (!global && scope.kind !== 'block')) return null;
+  const calc = calculationModes.has(mode);
+  const body = 'cm-card-line cm-card-' + mode + (calc ? ' cm-calc-line' : '') +
+    (mode === 'code' || mode === 'math' ? ' cm-code-line' : '');
   let total = 0, done = 0, hasCode = false;
-  const body = 'cm-card-line cm-card-' + mode + (mode === 'code' ? ' cm-code-line' : '');
-  for (let n = start + 1; n <= last; n++) {
+  // Calculation totals come from the existing analysis. Global calculation
+  // lines get their syntax classes in feature-view and need no second pass.
+  const end = global && calc ? start : last;
+  for (let n = start + 1; n <= end; n++) {
     // analyzeScopes returns enriched copies, so check the global flag, not identity.
     if (global && !scopeAt(doc, n)?.global) continue;
     const row = doc.line(n);
@@ -50,7 +58,9 @@ export function decorateCard(doc, scope, decorations) {
       hasCode ||= /\S/.test(row.text);
     }
   }
-  const summary = {
+  const summary = calc ? {
+    mode, text: mode === 'math' ? '= ' + scope.results.length : String(scope.stats?.count ?? scope.stats?.items ?? 0),
+  } : {
     mode, complete: mode === 'list' && total > 0 && done === total, empty: mode === 'code' && !hasCode,
     text: mode === 'list' ? done + ' / ' + total : mode === 'code' ? (hasCode ? total : 0) + ' L' : String(total),
   };
@@ -67,7 +77,10 @@ export function markCardEdges(doc, scope, card, decorations) {
   let header = card ? ' cm-card-header' + mode : '';
   if (card && scope.last === scope.start) header += ' cm-card-empty' + (scope.closed ? '' : ' cm-card-unclosed');
   decorations.push(line('cm-block-header-line' + header, doc.line(scope.start).from));
-  if (scope.closed) decorations.push(line('cm-block-end-line' + (card ? ' cm-card-end' + mode : ''), doc.line(scope.end).from));
+  if (scope.closed) {
+    const footer = card && scope.summary ? ' cm-card-summary' : '';
+    decorations.push(line('cm-block-end-line' + (card ? ' cm-card-end' + mode : '') + footer, doc.line(scope.end).from));
+  }
 }
 
 function copyButton(view, start, empty) {
@@ -92,10 +105,15 @@ function copyButton(view, start, empty) {
 }
 
 export function finishCardHeader(view, wrap, button, scope, summary) {
+  button.prepend(paletteIcon(icons[scope.mode], 'block-icon'));
+  if (calculationModes.has(scope.mode)) {
+    // Calculation cards have no secondary actions or language selector.
+    wrap.append(summaryNode(summary));
+    return;
+  }
   const main = document.createElement('span'), meta = document.createElement('span');
   main.className = 'block-header-main';
   meta.className = 'block-header-meta';
-  button.prepend(paletteIcon(icons[scope.mode], 'block-icon'));
   main.append(...wrap.childNodes);
   meta.append(summaryNode(summary));
   if (scope.mode === 'code') meta.append(copyButton(view, scope.start, summary.empty));

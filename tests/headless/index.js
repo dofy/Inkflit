@@ -8,8 +8,9 @@ import { measurePanel } from './panel-contrast.js';
 import { largeNote } from './large-note.js';
 import { attachmentEditing, inlineStyles } from './inline.js';
 import { cards, cardStyles } from './cards.js';
+import { calculations, calculationStyles } from './calculations.js';
 
-const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading, largeNote, cards };
+const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading, largeNote, cards, calculations };
 window.runChecks = async (name, theme) => {
   window.setLanguage('en');
   window.setEditorTheme('github-light');
@@ -19,6 +20,7 @@ window.runChecks = async (name, theme) => {
   if (name === 'typography') attachmentEditing();
   if (name === 'chrome') {
     window.setEditorTheme(theme);
+    await calculationStyles();
     cardStyles();
     inlineStyles();
     if (innerWidth <= 340 && matchMedia('(prefers-reduced-motion: reduce)').matches) window.setLanguage('ja');
