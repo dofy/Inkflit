@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { lang, t } from './i18n.js';
 import { app, $, current, nativeHandler, newNote } from './app.js';
 import { isProtected, protectionRequest } from './note-protection.js';
 import { persist, latestRevision } from './persistence.js';
@@ -9,7 +9,7 @@ import { notePreview } from './note-search.js';
 // Deleted notes stay restorable for 12 seconds, each with its own notice.
 // `deleteOrder` remembers where every note was, so a restored note returns
 // to its old place even after other notes were deleted or restored.
-const NOTICE_SECONDS = 12;
+const NOTICE_DURATION_MS = 12000;
 const notices = new Map();
 let deleteOrder = [], placeholderID = null, noticeTimer = null;
 let deletionQueue = 0, deleting = false;
@@ -51,14 +51,29 @@ export function updateDeleteNotices() {
   for (const [id, entry] of notices) {
     const remaining = Math.max(0, Math.ceil((entry.expires - now) / 1000));
     if (!remaining) { entry.element.remove(); notices.delete(id); continue; }
-    entry.label.textContent = `${t('note.deleted')} · ${id.slice(0, 6)}`;
-    entry.time.textContent = `${remaining}${t('note.secondsUnit')}`;
-    entry.button.setAttribute('aria-label', `${t('note.undo')} ${entry.title}`);
+    // WebKit may suspend animations while the window is hidden. The undo
+    // deadline also governs a progress bar restarted after a motion change.
+    const animation = entry.progress.getAnimations()[0];
+    const elapsed = NOTICE_DURATION_MS - (entry.expires - now);
+    if (animation && Math.abs(animation.currentTime - elapsed) > 50) animation.currentTime = elapsed;
+    const time = `${remaining}${t('note.secondsUnit')}`;
+    if (entry.time.textContent !== time) entry.time.textContent = time;
   }
   const next = [...notices.keys()].at(-1);
   for (const [id, entry] of notices) {
-    const highlighted = id === next; entry.element.classList.toggle('is-next', highlighted);
-    entry.button.textContent = t('note.undo') + (highlighted ? ' ⌘U' : '');
+    const highlighted = id === next;
+    if (entry.highlighted === highlighted && entry.language === lang()) continue;
+    entry.highlighted = highlighted;
+    entry.language = lang();
+    entry.label.textContent = `${t('note.deleted')} · ${id.slice(0, 6)}`;
+    entry.element.classList.toggle('is-next', highlighted);
+    entry.button.setAttribute('aria-label', `${t('note.undo')} ${entry.title}`);
+    entry.button.textContent = t('note.undo') + (highlighted ? ' ' : '');
+    if (highlighted) {
+      const key = document.createElement('kbd');
+      key.textContent = '⌘U';
+      entry.button.append(key);
+    }
     entry.button.title = highlighted ? '⌘U' : '';
   }
   if (!notices.size && noticeTimer) { clearInterval(noticeTimer); noticeTimer = null; }
@@ -66,6 +81,10 @@ export function updateDeleteNotices() {
 
 function addDeleteNotice(note, savedEditor, placeholder) {
   const element = document.createElement('div'); element.className = 'notice delete-notice';
+  element.dataset.tone = 'delete';
+  element.dataset.icon = 'trash';
+  const icon = document.createElement('span'); icon.className = 'delete-notice-icon';
+  icon.setAttribute('aria-hidden', 'true');
   const copy = document.createElement('div'); copy.className = 'delete-notice-copy';
   const label = document.createElement('div'); label.className = 'delete-notice-label';
   const title = document.createElement('div'); title.className = 'delete-notice-title';
@@ -74,8 +93,12 @@ function addDeleteNotice(note, savedEditor, placeholder) {
   const button = document.createElement('button'); button.type = 'button'; button.className = 'delete-notice-undo';
   button.addEventListener('mousedown', event => event.preventDefault());
   button.addEventListener('click', () => restoreDeletedNote(note.id));
-  copy.append(label, title); element.append(copy, time, button); $('delete-notices').prepend(element); $('delete-notices').scrollTop = 0;
-  notices.set(note.id, { note, savedEditor, placeholder, title: display, element, label, time, button, expires: Date.now() + NOTICE_SECONDS * 1000 });
+  const progress = document.createElement('span'); progress.className = 'delete-notice-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  progress.style.animationDuration = `${NOTICE_DURATION_MS}ms`;
+  copy.append(label, title); element.append(icon, copy, time, button, progress);
+  $('delete-notices').prepend(element); $('delete-notices').scrollTop = 0;
+  notices.set(note.id, { note, savedEditor, placeholder, title: display, element, label, time, button, progress, expires: Date.now() + NOTICE_DURATION_MS });
   if (!noticeTimer) noticeTimer = setInterval(updateDeleteNotices, 250); updateDeleteNotices();
 }
 

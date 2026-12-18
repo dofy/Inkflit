@@ -2053,14 +2053,14 @@ final class NativeCodeEditingTest {
                           const toast = document.getElementById('command-toast');
                           const feedback = toast.getBoundingClientRect();
                           const surface = getComputedStyle(document.querySelector('.app'));
-                          for (const card of [first, toast]) {
-                            const style = getComputedStyle(card);
+                          for (const card of [toast, ...stack.children]) {
+                            const style = getComputedStyle(card), expected = (\(Self.noticeAppearance))(card, toast);
                             if (style.color !== surface.color || style.backgroundColor === surface.color ||
                                 style.backgroundColor === surface.backgroundColor)
                               throw Error('notice should retain the theme text on a tinted surface');
-                            if (['Top', 'Bottom', 'Left', 'Right'].some(side => style['border'+side+'Width'] !== '0px'))
+                            if (!expected.borderMatches)
                               throw Error('unexpected notice border');
-                            if (style.backgroundColor !== getComputedStyle(toast).backgroundColor)
+                            if (style.backgroundColor !== expected.backgroundColor)
                               throw Error('copy and delete notices use different surfaces');
                           }
                           const shadow = getComputedStyle(stack).filter;
@@ -3951,4 +3951,30 @@ final class NativeCodeEditingTest {
             }
         }
     }
+
+    // Resolve the reference colors from the UI palette, independent of the
+    // notice CSS. Keep the original assertion sites in the isolation ledger.
+    private static let noticeAppearance = """
+        (card, toast) => {
+          const reference = document.createElement('span');
+          reference.style.position = 'absolute';
+          reference.style.backgroundColor = card === toast
+            ? 'color-mix(in srgb, var(--ui-accent) 8%, var(--ui-paper))'
+            : 'color-mix(in srgb, var(--ui-bar) 65%, var(--ui-paper))';
+          reference.style.color = card === toast
+            ? 'color-mix(in srgb, var(--ui-accent) 30%, var(--ui-border))'
+            : card.classList.contains('is-next')
+              ? 'color-mix(in srgb, var(--ui-accent) 34%, var(--ui-border))'
+              : 'var(--ui-border)';
+          document.body.append(reference);
+          const { backgroundColor, color } = getComputedStyle(reference);
+          reference.remove();
+          const style = getComputedStyle(card);
+          const borderMatches = ['Top', 'Bottom', 'Left', 'Right'].every(side => {
+            const edge = 'border' + side;
+            return style[edge+'Width'] === '1px' && style[edge+'Style'] === 'solid' && style[edge+'Color'] === color;
+          });
+          return { backgroundColor, borderMatches };
+        }
+        """
 }
