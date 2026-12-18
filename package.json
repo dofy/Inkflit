@@ -5,7 +5,9 @@
   "scripts": {
     "build:web": "esbuild web/editor.js --bundle --minify --format=iife --target=safari16 --define:INKFLIT_BACKGROUND=false --outfile=web/dist/editor.js",
     "build": "bash scripts/build.sh",
-    "test": "node --test tests/*.test.mjs",
+    "test": "npm run test:node && npm run test:headless",
+    "test:node": "node --test tests/*.test.mjs",
+    "test:headless": "node scripts/test-headless.mjs",
     "test:native": "bash scripts/test-native.sh",
     "test:native:interactive": "bash scripts/test-native-interactive.sh",
     "test:guard": "bash scripts/test-guard.sh",
@@ -33,7 +35,8 @@
     "prettier": "3.10.1"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1"
   },
   "private": true
 }

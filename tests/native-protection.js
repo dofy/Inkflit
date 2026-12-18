@@ -1,4 +1,4 @@
-// L4 only. Advance just the pair sampled at 40% by the protection test.
+// L3 and L4. Advance only the selected enter and exit animations.
 // No document-wide animation flush (in particular, leave password shakes alone).
 export function finishProtectionTurn(page, outgoing, enter, exit) {
   const slide = (node, animation, count) => {

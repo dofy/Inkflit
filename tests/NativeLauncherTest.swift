@@ -44,17 +44,11 @@ extension AppDelegate {
         if NativeBatch.environment["INKFLIT_CHECKLIST_TEST"] == "1" {
             NativeCodeEditingTest.startChecklist(self)
         }
-        if NativeBatch.environment["INKFLIT_TYPOGRAPHY_TEST"] == "1" {
-            NativeCodeEditingTest.testTypography(self)
-        }
         if NativeBatch.environment["INKFLIT_TYPOGRAPHY_VIM_TEST"] == "1" {
             NativeCodeEditingTest.startTypographyVim(self)
         }
         if NativeBatch.environment["INKFLIT_COMMENT_VIM_TEST"] == "1" {
             NativeCodeEditingTest.startCommentVim(self)
-        }
-        if NativeBatch.environment["INKFLIT_COMMENT_LAYOUT_TEST"] == "1" {
-            NativeCodeEditingTest.testCommentLayout(self)
         }
         if NativeBatch.environment["INKFLIT_COMMENT_GROUP_VIM_TEST"] == "1" {
             NativeCodeEditingTest.startCommentGroupVim(self)

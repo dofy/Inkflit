@@ -811,47 +811,21 @@ final class NativeCodeEditingTest {
     }
     private func testThemePreview() {
         let saved = EditorColorTheme.current
-        let papers = Dictionary(uniqueKeysWithValues: EditorColorTheme.all.map { ($0.id, $0.ui["paper"]!) })
         NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript("""
-                    const root = document.documentElement, input = document.getElementById('command-input');
-                    const selected = () => document.querySelector('.command-row[aria-selected=true]');
-                    const filter = query => { input.value = query; input.dispatchEvent(new Event('input')); };
-                    const press = key => input.dispatchEvent(new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true}));
-                    const verify = preview => {
-                      const paper = getComputedStyle(root).getPropertyValue('--ui-paper').trim();
-                      if (root.dataset.editorTheme !== saved || root.dataset.previewTheme !== preview ||
-                          paper !== papers[preview ?? saved]) throw Error('theme mismatch at ' + preview + ' / ' + paper);
-                    };
-                    filter('color theme'); press('Enter');
-                    verify(saved);
-                    const checked = selected();
-                    if (!checked.matches('[aria-current=true]')) throw Error('missing saved theme');
-                    press('ArrowDown'); verify('github-light');
-                    if (!checked.matches('[aria-current=true]')) throw Error('preview moved checkmark');
-                    const target = [...document.querySelectorAll('.command-row')].find(row => row.textContent.includes('Dracula'));
-                    target.dispatchEvent(new PointerEvent('pointermove', {bubbles:true}));
-                    verify('dracula');
-                    if (selected() !== target) throw Error('pointer did not select theme');
-                    filter('no-such-theme'); verify(undefined);
-                    filter('Dracula'); verify('dracula');
-                    press('Escape'); verify(undefined);
-                    filter('Dracula'); verify('dracula');
-                    window.openNoteSearch(); verify(undefined);
-                    window.openCommands(); filter('Dracula'); verify('dracula');
-                    """, arguments: ["papers": papers, "saved": saved.id], contentWorld: .page)
+                    const input = document.getElementById('command-input');
+                    input.value = 'Dracula'; input.dispatchEvent(new Event('input'));
+                    if (document.documentElement.dataset.previewTheme !== 'dracula') throw Error('preview not active');
+                    """, contentWorld: .page)
                 guard EditorColorTheme.current.id == saved.id, app.web.underPageBackgroundColor == saved.paper
                     else { fail("preview changed the saved theme") }
-                print("PASS palette theme preview, keyboard, pointer, filtering, cancel and switching panels")
+                print("PASS palette preview leaves native preferences and background unchanged")
                 _ = try await app.web.callAsyncJavaScript("""
                     document.querySelector('.command-row[aria-selected=true]').click();
-                    const panel = document.getElementById('command-panel');
-                    if (!panel.hidden || document.documentElement.dataset.previewTheme) throw Error('preview still open');
                     // Check keycap colors on the visible panel. WebKit can cache inherited
                     // colors on hidden descendants until they participate in layout again.
                     window.openCommands();
-                    if (!panel.getClientRects().length) throw Error('palette did not reopen');
                     """, contentWorld: .page)
                 guard EditorColorTheme.current.id == "dracula" else { fail("command did not save theme") }
                 checkAppliedTheme(EditorColorTheme.current) { [self] in
@@ -1161,62 +1135,7 @@ final class NativeCodeEditingTest {
     }
 
     private func testNotePicker() {
-        app.web.evaluateJavaScript("""
-            (() => {
-              const el = id => document.getElementById(id);
-              const selected = () => el('search-results').querySelector('[aria-selected=true]')?.dataset.id;
-              const id = JSON.parse(window.exportNotesJSON()).selected;
-              if (!el('mode').hidden) {
-                el('mode').click();
-                if (el('mode-panel').hidden || !el('mode-help').textContent.includes('Esc')) return 'Vim hints';
-                el('mode').click();
-              }
-              const centers = ['previous', 'position', 'next'].map(name => {
-                const rect = el(name).getBoundingClientRect();
-                return rect.y + rect.height / 2;
-              });
-              if (Math.max(...centers) - Math.min(...centers) > 0.5) return 'page controls misaligned';
-              el('position').click();
-              if (selected() !== id || !el('earlier').disabled || el('later').disabled) return 'opening page';
-              el('later').click();
-              if (el('position').textContent !== '2 / 2' || selected() !== id || !el('later').disabled) return 'move down';
-              const input = el('search-input');
-              input.value = 'init'; input.dispatchEvent(new Event('input'));
-              if (!el('reorder').hidden || el('search-results').querySelector('mark')?.textContent !== 'init') return 'filter';
-              input.value = ''; input.dispatchEvent(new Event('input'));
-              if (selected() !== id || el('reorder').hidden) return 'clear filter';
-              el('earlier').click();
-              el('position').click();
-              if (!el('search-panel').hidden || el('position').textContent !== '1 / 2') return 'move up';
-              // Short and long lists share an anchor and input, but their heights can differ.
-              const geometry = name => {
-                const panel = el(name + '-panel');
-                const card = panel.querySelector('.palette-card').getBoundingClientRect();
-                const input = el(name + '-input').getBoundingClientRect();
-                return [card.x, card.y, card.width, input.x, input.y, input.height,
-                        panel.querySelector('.palette-footer').offsetHeight].join(',');
-              };
-              window.openNoteSearch();
-              if (!el('search-panel').querySelector('.palette-prompt svg')) return 'search icon';
-              const searchGeometry = geometry('search');
-              window.openCommands();
-              if (!el('search-panel').hidden || el('command-panel').hidden ||
-                  geometry('command') !== searchGeometry) return 'palette alignment';
-              if (el('command-panel').querySelector('.palette-prompt').textContent !== '›') return 'command icon';
-              el('command-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
-              if (!el('command-panel').hidden) return 'close commands';
-              window.saveResult(false, 'test save failure');
-              el('save').click();
-              if (el('save-detail').hidden || el('save-detail').textContent !== 'test save failure') return 'save error';
-              window.saveResult(true);
-              if (!el('save-detail').hidden || el('save').textContent) return 'clear error';
-              return 'ok';
-            })()
-            """) { [self] value, error in
-                guard error == nil, value as? String == "ok" else { fail("note picker: \(String(describing: value)), \(String(describing: error))") }
-                print("PASS page picker, reorder, filtering, palette alignment, distinct icons and save error recovery")
-                focusNoteEditor { [self] in testOrderCommands() }
-            }
+        focusNoteEditor { [self] in testOrderCommands() }
     }
 
     private func testOrderCommands() {
@@ -1468,27 +1387,6 @@ final class NativeCodeEditingTest {
                     choice.click();
                     const at = view.state.selection.main.head;
                     view.dispatch({changes:{from:at,insert:body}});
-                    const row = document.querySelector('.cm-env-line');
-                    if (row.querySelector('.cm-env-key')?.textContent !== 'DEMO_KEY' || row.textContent.includes('sample:a=b')) throw Error('initial highlight and mask');
-                    if (row.querySelector('.env-toggle')?.textContent !== '******' || document.querySelector('.cm-env-value')) throw Error('expected only the mask');
-                    const buttons = [...row.querySelectorAll('.env-copy button')];
-                    if (buttons.length !== 3 || buttons.some(b => b.textContent || !b.title || b.title !== b.getAttribute('aria-label') ||
-                        !b.querySelector('svg[aria-hidden="true"] path') || !b.querySelector('svg').getBoundingClientRect().width)) throw Error('labelled copy icons');
-                    row.querySelector('.env-toggle').click();
-                    if (!row.textContent.includes('sample:a=b') || document.querySelector('.cm-content').textContent.includes('other-value')) throw Error('reveal only selected entry');
-                    const samples = {upper:'NAME𐐀', lower:'oké', digit:'42７', symbol:'👩‍💻'};
-                    const marks = Object.entries(samples).map(([kind, sample]) => {
-                      const mark = [...row.querySelectorAll('.cm-env-' + kind)].find(el => el.textContent.includes(sample));
-                      if (!mark) throw Error('missing value highlight for ' + kind);
-                      return mark;
-                    });
-                    const colors = marks.map(mark => getComputedStyle(mark).color);
-                    if (new Set(colors).size !== 4) throw Error('value colors overlap');
-                    const hide = row.querySelector('.env-toggle[aria-expanded="true"]');
-                    const icon = hide?.querySelector('svg[aria-hidden="true"]');
-                    if (!icon?.getBoundingClientRect().width || hide.textContent || !hide.title || hide.title !== hide.getAttribute('aria-label')) throw Error('labelled hide icon');
-                    icon.dispatchEvent(new MouseEvent('click', {bubbles:true}));
-                    if (row.textContent.includes('sample:a=b') || document.querySelector('.cm-env-value')) throw Error('hide again');
                     window.setVimEnabled(vim);
                     return true;
                     """#, arguments: ["body": body], contentWorld: .page)
@@ -1543,90 +1441,6 @@ final class NativeCodeEditingTest {
                     if (row.textContent.includes('other-valuexy')) throw Error('hide window leaves value visible');
                     window.setVimEnabled(vim);
                     """, arguments: ["vim":vim], contentWorld: .page)
-                _ = try await app.web.callAsyncJavaScript(#"""
-                    const id = JSON.parse(window.exportNotesJSON()).selected;
-                    window.setVimEnabled(true);
-                    window.focusEditor();
-                    const editor = document.querySelector('#editor .cm-content'), view = editor.cmTile.root.view;
-                    const doc = () => view.state.doc.toString();
-                    const move = pos => view.dispatch({selection:{anchor:pos}});
-                    const key = key => editor.dispatchEvent(new KeyboardEvent('keydown', {key,shiftKey:key === 'J',bubbles:true,cancelable:true}));
-                    const assert = (ok, why) => { if (!ok) throw Error(why); };
-                    const visible = text => editor.textContent.includes(text);
-                    const mixed = 'env\nBEFORE=sample-before\n~~~ts\ncount = 42\n~~~\nAFTER=sample-after';
-                    await window.inkflitNotesOperation({action:'replace',id,content:mixed});
-                    assert(visible('count = 42') && !visible('sample-before') && !visible('sample-after'), 'only env entries are masked around code');
-                    const url = 'postgresql://demo_user:p%40ss@127.0.0.1:05432/books_test?mode=read#top';
-                    await window.inkflitNotesOperation({action:'replace',id,content:'env\nDB=' + url});
-                    const row = editor.querySelector('.cm-env-line');
-                    row.querySelector('.env-toggle').click();
-                    const roles = {scheme:'postgresql', username:'demo_user', password:'p%40ss', host:'127.0.0.1',
-                      port:'05432', path:'books_test', property:'mode', string:'read', fragment:'top'};
-                    for (const [kind, expected] of Object.entries(roles)) {
-                      assert(row.querySelector('.cm-env-' + kind)?.textContent === expected, 'URL highlight for ' + kind);
-                    }
-                    const colors = ['scheme','username','password','host','port'].map(kind => getComputedStyle(row.querySelector('.cm-env-' + kind)).color);
-                    assert(new Set(colors).size === colors.length && !row.querySelector('[data-note-url]'), 'URL component colors in the editor');
-                    row.querySelector('.env-toggle').click();
-                    assert(!visible('p%40ss') && !row.querySelector('.cm-env-value'), 'hiding removes URL component marks');
-                    const first = 'FIRST = alpha beta', second = 'SECOND: bravo';
-                    for (const [header, footer] of [['env: Test',''], [':::inkflit env','\n:::end']]) {
-                      const original = [header, first, second].join('\n') + footer;
-                      await window.inkflitNotesOperation({action:'replace',id,content:original});
-                      const at = original.indexOf('alpha');
-                      move(original.indexOf('FIRST'));
-                      for (const ch of '"ayiw') key(ch);
-                      move(at);
-                      for (const command of ['"ax','dw','cw','rz','rJ','D','gJ']) {
-                        for (const ch of command) key(ch);
-                        assert(doc() === original && !visible('alpha beta') && !view.cm.state.vim.insertMode, 'hidden value edited by ' + command);
-                      }
-                      for (const revealFirst of [false, true]) {
-                        if (revealFirst) editor.querySelector('.env-toggle').click();
-                        move(original.indexOf('FIRST'));
-                        key('J');
-                        assert(doc() === header + '\n' + first + ' ' + second + footer, 'Normal J should join env entries');
-                        assert(!visible('alpha beta') && !visible('bravo') && !view.cm.state.vim.insertMode &&
-                          editor.querySelectorAll('.env-toggle[aria-expanded=false]').length === 1, 'J masks the entire joined value');
-                        key('u');
-                        assert(doc() === original && !visible('alpha beta') && !visible('bravo'), 'u restores both masked entries');
-                      }
-                      move(original.indexOf('FIRST'));
-                      for (const ch of '"aP') key(ch);
-                      assert(doc().includes('FIRSTFIRST = alpha beta'), 'blocked delete preserves named register');
-                      key('u');
-                      move(original.indexOf('='));
-                      key('x');
-                      assert(doc() === original && !visible('alpha beta'), 'deleting delimiter exposed value');
-                      move(original.indexOf('FIRST'));
-                      key('i');
-                      assert(visible('alpha beta') && !visible('bravo'), 'Insert reveals current entry from key');
-                      move(original.indexOf('bravo'));
-                      assert(!visible('alpha beta') && visible('bravo'), 'Insert reveal follows caret');
-                      view.dispatch({changes:{from:view.state.selection.main.head,insert:'X'},userEvent:'input.type'});
-                      assert(editor.querySelector('.cm-env-string')?.textContent === 'Xbravo', 'Insert highlights the edited text as one value');
-                      key('Escape');
-                      assert(!visible('Xbravo') && !editor.querySelector('.cm-env-value') && !view.cm.state.vim.insertMode, 'Escape immediately after typing conceals the value');
-                      move(at);
-                      key('d'); key('d');
-                      assert(doc() === header + '\nSECOND: Xbravo' + footer, 'dd removes first entry');
-                      key('u');
-                      assert(doc().includes(first), 'undo restores full entry');
-                      move(doc().indexOf('Xbravo'));
-                      key('d'); key('d');
-                      assert(!doc().includes('SECOND') && doc().includes(first) && doc().endsWith(footer), 'dd removes last entry');
-                      editor.querySelector('.env-toggle').click();
-                      move(doc().indexOf('alpha'));
-                      key('x');
-                      assert(doc().includes('lpha beta') && !doc().includes('alpha beta'), 'Normal edits explicitly revealed value');
-                    }
-                    key('i');
-                    document.querySelector('#previous').click();
-                    document.querySelector('#next').click();
-                    assert(!document.querySelector('#editor .cm-content').textContent.includes('lpha beta'), 'reopening a note clears Insert reveal');
-                    window.setVimEnabled(vim);
-                    return true;
-                    """#, arguments: ["vim":vim], contentWorld: .page)
                 let source = ":::inkflit env\n" + body + "\n:::end\nORDINARY=visible"
                 expect(RecoveryEntry.maskEnvironmentValues(source),
                        ":::inkflit env\n  export DEMO_KEY = ******\nEMPTY: ******\nSECOND: ******\n:::end\nORDINARY=visible",
@@ -1635,7 +1449,7 @@ final class NativeCodeEditingTest {
                 expect(RecoveryEntry.maskEnvironmentValues(mixed),
                        "env\nHOST=******\n~~~ts\ncount = 42\n~~~\nPORT=******\n~~~ts\nOTHER=******",
                        "recovery recognizes complete embedded code blocks in env pages")
-                print("PASS environment block and page, clipboard payloads, Vim Insert reveal and protected Normal edits")
+                print("PASS environment clipboard payloads, masking on hide and recovery previews")
                 #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
                 testCommandHistoryOrder()
                 #else
@@ -2736,30 +2550,8 @@ final class NativeCodeEditingTest {
         running?.focusNoteEditor { running?.checkCursorColors() }
     }
     private func checkCursorColors() {
-        let script = """
-        (() => {
-          const host=document.createElement('div'); host.className='cm-editor cm-focused';
-          const block=document.createElement('div'); block.className='cm-fat-cursor'; block.style.color='rgb(1, 2, 3)';
-          const bar=document.createElement('div'); bar.className='cm-cursor'; host.append(block,bar); document.body.append(host);
-          const errors=[];
-          const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
-          probe.style.color=root.getPropertyValue('--ui-cursor'); const cursor=getComputedStyle(probe).color;
-          probe.style.color=root.getPropertyValue('--ui-paper'); const paper=getComputedStyle(probe).color; probe.remove();
-          const b=getComputedStyle(block), c=getComputedStyle(bar);
-          if(b.backgroundColor!==cursor || b.color!==paper || c.borderLeftColor!==cursor) errors.push('focused cursor mismatch');
-          block.style.color='transparent'; if(getComputedStyle(block).color!=='rgba(0, 0, 0, 0)') errors.push('partial cursor text must stay transparent');
-          block.style.color='rgb(1, 2, 3)';
-          host.remove(); return errors;
-        })()
-        """
-        app.web.evaluateJavaScript(script) { [self] result, error in
-            guard error == nil, let errors = result as? [String], errors.isEmpty else {
-                fail("native cursor colors: \(String(describing: error)) \(String(describing: result))")
-            }
-            print("PASS native cursor colors on the default surface")
-            waitForJavaScript("document.querySelector('.cm-editor.cm-focused .cm-fat-cursor')?.textContent === 'h'") { [self] in
-                checkCursorReopen()
-            }
+        waitForJavaScript("document.querySelector('.cm-editor.cm-focused .cm-fat-cursor')?.textContent === 'h'") { [self] in
+            checkCursorReopen()
         }
     }
     private func checkCursorReopen() {
@@ -2782,50 +2574,6 @@ final class NativeCodeEditingTest {
             }
         }
     }
-    static func testTypography(_ app: AppDelegate) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            let script = """
-            (() => {
-              const errors=[], lines=[...document.querySelectorAll('.cm-content .cm-line')];
-              const find=text=>lines.find(line=>line.textContent.trim()===text);
-              const body=find('// body note'), inner=find('// list note'), code=find('// code note');
-              const item=find('List item'), dash=find('-');
-              if(!body?.classList.contains('cm-note-comment-body') || !body.querySelector('.cm-note-comment-marker')) errors.push('body annotation missing');
-              if(inner?.classList.contains('cm-note-comment-body') || code?.classList.contains('cm-note-comment-body')) errors.push('block comment styled as body');
-              const sizes=[1,2,3,4,5,6].map(n=>parseFloat(getComputedStyle(document.querySelector('.cm-note-heading-'+n)).fontSize));
-              if(sizes.some((size,i)=>i && size>=sizes[i-1])) errors.push('heading levels do not descend: '+sizes);
-              if(find('# code heading')?.classList.contains('cm-note-heading')) errors.push('code styled as heading');
-              if(!item?.querySelector('.list-checkbox') || item.querySelector('.tok-heading') ||
-                 dash?.classList.contains('cm-note-heading') || !dash || dash.querySelector('.tok-heading')) errors.push('a dash after the list styled the checklist as a heading');
-              for (const line of [item, dash, code]) {
-                const style = getComputedStyle(line);
-                const ratio = parseFloat(style.lineHeight) / parseFloat(style.fontSize);
-                if (Math.abs(ratio - 1.65) > .02) errors.push('unexpected editor line spacing: '+ratio);
-              }
-              const root=getComputedStyle(document.documentElement), probe=document.createElement('span'); document.body.append(probe);
-              probe.style.color=root.getPropertyValue('--ui-accent'); const accent=getComputedStyle(probe).color;
-              if(getComputedStyle(body.querySelector('.cm-note-comment-marker')).color!==accent) errors.push('comment marker color');
-              const active=body.classList.contains('cm-activeLine');
-              for(const selected of [false,true]) {
-                body.classList.toggle('cm-activeLine',selected);
-                probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, ${selected ? .9 : .65})`;
-                const style=getComputedStyle(body);
-                if(getComputedStyle(body,'::before').backgroundColor!==getComputedStyle(probe).backgroundColor) errors.push('comment background');
-                if(style.boxShadow!=='none' || parseFloat(style.paddingTop)<4 || parseFloat(style.paddingBottom)<4) errors.push('comment spacing or stripe');
-              }
-              body.classList.toggle('cm-activeLine',active); probe.remove();
-              return errors;
-            })()
-            """
-            app.web.evaluateJavaScript(script) { result, error in
-                guard error == nil, let errors = result as? [String], errors.isEmpty else {
-                    fputs("FAIL native typography: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
-                }
-                print("PASS native headings and body comments on the default palette")
-                app.restoreInputSource(); return NativeBatch.finish(app)
-            }
-        }
-    }
     static func startTypographyVim(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
         running?.focusNoteEditor { running?.testTypographyVim(0) }
@@ -2835,44 +2583,6 @@ final class NativeCodeEditingTest {
         running = test
         test.focusNoteEditor {
             test.later { test.testCommentVim() }
-        }
-    }
-    static func testCommentLayout(_ app: AppDelegate) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            let script = """
-            (() => {
-              const errors=[], lines=[...document.querySelectorAll('.cm-content .cm-line')];
-              const find=text=>lines.find(line=>line.textContent.trim()===text);
-              const a=find('// first'), b=find('// second'), c=find('// third'), d=find('// after code'), e=find('// next'), f=find('// after list');
-              if([a,b,c,d,e,f].some(line=>!line?.classList.contains('cm-note-comment-body'))) return ['missing body comments'];
-              const inside=find('// inside list'), source=find('// code comment');
-              if(inside?.classList.contains('cm-note-comment-body') || source?.classList.contains('cm-note-comment-body')) errors.push('feature comment styled as body');
-              for(const group of [[a,b,c],[d,e]]) {
-                group.forEach((line,index)=>{
-                  const style=getComputedStyle(line), first=index===0, last=index===group.length-1;
-                  if(parseFloat(style.borderTopLeftRadius)!==(first?6:0) || parseFloat(style.borderBottomLeftRadius)!==(last?6:0)) errors.push('incorrect group corners');
-                  if(parseFloat(style.paddingTop)!==(first?4:1) || parseFloat(style.paddingBottom)!==(last?4:1)) errors.push('incorrect group padding');
-                  if(index && Math.abs(line.getBoundingClientRect().top-group[index-1].getBoundingClientRect().bottom)>0.5) errors.push('comment background gap');
-                });
-              }
-              const single=getComputedStyle(f);
-              if(parseFloat(single.borderTopLeftRadius)!==6 || parseFloat(single.borderBottomLeftRadius)!==6) errors.push('isolated comment corners');
-              const codeHeader=lines.find(line=>line.querySelector('.block-type')?.textContent.includes('代码') || line.querySelector('.block-type')?.textContent.includes('Code')) || document.querySelector('.cm-block-header-line');
-              const headers=[...document.querySelectorAll('.cm-block-header-line')];
-              const button=headers[0]?.querySelector('.block-type');
-              if(!codeHeader || !button || button.getBoundingClientRect().top-c.getBoundingClientRect().bottom<8) errors.push('comment touches block header');
-              const ends=[...document.querySelectorAll('.cm-block-end-line .block-end')];
-              if(ends.length!==2 || d.getBoundingClientRect().top-ends[0].getBoundingClientRect().bottom<8 || f.getBoundingClientRect().top-ends[1].getBoundingClientRect().bottom<8) errors.push('comment touches block end');
-              return errors;
-            })()
-            """
-            app.web.evaluateJavaScript(script) { result, error in
-                guard error == nil, let errors = result as? [String], errors.isEmpty else {
-                    fputs("FAIL native comment layout: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
-                }
-                print("PASS grouped comments, isolated comments and adjacent feature blocks on the default palette")
-                app.restoreInputSource(); return NativeBatch.finish(app)
-            }
         }
     }
     static func startCommentGroupVim(_ app: AppDelegate) {
@@ -3053,294 +2763,21 @@ final class NativeCodeEditingTest {
     static func startReadingNavigation(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
         running?.focusNoteEditor {
-            running?.testPageSlides {
-                running?.testPageEdgeFeedback { running?.testReadingAndNavigation() }
-            }
-        }
-    }
-    private func testReadingAndNavigation() {
-        let script = """
-        (() => {
-          const errors=[], root=document.documentElement, lines=[...document.querySelectorAll('.cm-content .cm-line')];
-          const shortcut=lines.find(line=>line.textContent.includes('⌘[ / ⌘]'));
-          const formatting=lines.find(line=>line.textContent.includes('**粗體**'));
-          const markers=[...(shortcut?.querySelectorAll('.tok-meta')||[]),...(formatting?.querySelectorAll('.tok-meta')||[])];
-          const url=formatting?.querySelector('.tok-url');
-          if(markers.length<4 || !url) return ['Markdown markers or link missing'];
-          const color=value=>{const p=document.createElement('span');p.style.color=value;document.body.append(p);const c=getComputedStyle(p).color;p.remove();return c};
-          const luminance=value=>{const v=value.match(/\\d+(?:\\.\\d+)?/g).slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
-          const style=getComputedStyle(root), fg=color(style.getPropertyValue('--ui-button')), bg=color(style.getPropertyValue('--ui-paper'));
-          const a=luminance(fg),b=luminance(bg);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5) errors.push('insufficient contrast');
-          const muted=color(style.getPropertyValue('--ui-muted'));
-          for(const marker of markers) {
-            const expected=marker.closest('.cm-activeLine') ? fg : muted;
-            if(getComputedStyle(marker).color!==expected) errors.push('Markdown marker chrome '+marker.textContent);
-            const m=luminance(getComputedStyle(marker).color);
-            if((Math.max(m,b)+.05)/(Math.min(m,b)+.05)<4.5) errors.push('unreadable Markdown marker '+marker.textContent);
-          }
-          if(getComputedStyle(url).color!==fg) errors.push('unreadable link');
-          const token=lines.find(line=>line.textContent.includes('"value"'))?.querySelector('.tok-string');
-          if(!token || getComputedStyle(token).color!==color(style.getPropertyValue('--syntax-string'))) errors.push('code string color changed');
-          const p=document.getElementById('previous'),n=document.getElementById('next');
-          if(!p.disabled || n.disabled || document.getElementById('position').textContent!=='1 / 3')errors.push('initial navigation');
-          if(!p.title.includes('⌘[') || !n.title.includes('⌘]'))errors.push('navigation shortcuts');
-          return errors;
-        })()
-        """
-        app.web.evaluateJavaScript(script) { [self] value, error in
-            guard error == nil, let errors=value as? [String], errors.isEmpty else { fail("Markdown appearance: \(String(describing: error)) \(String(describing: value))") }
-            print("PASS Markdown marker contrast and code highlighting on the default palette")
-            key(30, "]", "]", .command); later { [self] in checkNavigation("second", "2 / 3", false, false) { [self] in
-                key(30, "]", "]", .command); later { [self] in checkNavigation("third", "3 / 3", false, true) { [self] in
-                    key(33, "[", "[", .command); later { [self] in checkNavigation("second", "2 / 3", false, false) { [self] in
-                        app.web.evaluateJavaScript("document.getElementById('previous').click()") { [self] _, error in
-                            guard error == nil else { fail("could not click previous") }
-                            later { [self] in checkNavigation("first", "1 / 3", true, false) { [self] in
-                                app.web.evaluateJavaScript("document.getElementById('next').click()") { [self] _, error in
-                                    guard error == nil else { fail("could not click next") }
-                                    later { [self] in checkNavigation("second", "2 / 3", false, false) { [self] in
-                                        key(18, "1", "1", .command); later { [self] in checkNavigation("first", "1 / 3", true, false) { [self] in
-                                            key(30, "}", "}", [.command, .shift]); later { [self] in checkNavigation("third", "3 / 3", false, true) { [self] in
-                                                key(33, "{", "{", [.command, .shift]); later { [self] in checkNavigation("first", "1 / 3", true, false) { [self] in
-                                                    print("PASS arrow buttons and Cmd bracket navigation follow page order")
-                                                    print("PASS Cmd-Shift brackets jump to the first and last note")
-                                                    testNoteScrollCues()
-                                                } }
-                                            } }
-                                        } }
-                                    } }
-                                }
-                            } }
-                        }
-                    } }
-                } }
-            } }
-        }
-    }
-    private func testPageSlides(_ completion: @escaping () -> Void) {
-        let script = """
-        (() => {
-          const page = document.getElementById('note-page');
-          const outgoing = () => document.querySelector('.note-page-outgoing');
-          const errors = [];
-          const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-          function turn(button, direction, selected) {
-            const previousContent = page.querySelector('.cm-content').textContent;
-            document.getElementById(button).click();
-            if (JSON.parse(window.exportNotesJSON()).selected !== selected) errors.push('editor did not switch immediately');
-            const departing = outgoing();
-            if (reducedMotion) {
-              if (departing || page.getAnimations().length) errors.push('animation played with reduced motion');
-              return;
-            }
-            const [enter] = page.getAnimations();
-            const [exit] = departing?.getAnimations() ?? [];
-            if (!enter || !exit) { errors.push(button + ' did not animate both pages'); return; }
-            if (!departing.inert || departing.getAttribute('aria-hidden') !== 'true') errors.push('departing page is interactive');
-            if (departing.querySelector('.cm-content')?.textContent !== previousContent) errors.push('departing content changed');
-            const duration = enter.effect.getTiming().duration;
-            enter.pause(); exit.pause();
-            enter.currentTime = exit.currentTime = duration * .4;
-            const left = page.parentElement.getBoundingClientRect().left;
-            const offset = element => direction * (element.getBoundingClientRect().left - left);
-            if (offset(page) < 5 || offset(departing) > -5) errors.push(button + ' slides in the wrong direction');
-            enter.currentTime = duration * .72;
-            if (offset(page) > -4) errors.push(button + ' did not rebound');
-          }
-          turn('next', 1, 'second');
-          const firstDeparture = outgoing();
-          turn('previous', -1, 'first');
-          if (firstDeparture?.isConnected || document.querySelectorAll('.note-page-outgoing').length > 1) {
-            errors.push('rapid navigation retained a stale page');
-          }
-          for (const animation of page.getAnimations()) animation.finish();
-          return errors;
-        })()
-        """
-        app.web.evaluateJavaScript(script) { [self] value, error in
-            guard error == nil, let errors = value as? [String], errors.isEmpty else {
-                fail("page slide: \(String(describing: error)) \(String(describing: value))")
-            }
-            waitForJavaScript("!document.querySelector('.note-page-outgoing') && !document.getElementById('note-page').getAnimations().length") {
-                print("PASS directional page slides, rebound and rapid navigation cleanup")
-                completion()
-            }
-        }
-    }
-    private func testPageEdgeFeedback(_ completion: @escaping () -> Void) {
-        key(33, "[", "[", .command)
-        checkPageNudge("first", offsetSign: 1) { [self] in
-            key(30, "}", "}", [.command, .shift])
-            waitForJavaScript("""
-                (() => {
-                  if (JSON.parse(window.exportNotesJSON()).selected !== 'third') return false;
-                  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-                  const slide = document.getElementById('note-page').getAnimations()[0];
-                  if (!slide || !document.querySelector('.note-page-outgoing')) return false;
-                  slide.pause();
-                  return true;
-                })()
-                """) { [self] in
-                key(30, "]", "]", .command)
-                app.web.evaluateJavaScript("""
-                    (() => {
-                      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
-                      const slides = document.getElementById('note-page').getAnimations();
-                      if (slides.length !== 1 || !document.querySelector('.note-page-outgoing')) return false;
-                      slides[0].finish();
-                      return true;
-                    })()
-                    """) { [self] value, error in
-                    guard error == nil, value as? Bool == true else { fail("boundary shortcut interrupted the slide") }
-                    checkPageNudge("third", offsetSign: -1) { [self] in
-                        app.web.evaluateJavaScript("window.inkflitSelectNote('first')") { [self] value, error in
-                            guard error == nil, value as? Bool == true else { fail("could not restore initial page") }
-                            print("PASS first and last page shortcut feedback, including a blocked turn during a slide")
-                            completion()
-                        }
-                    }
-                }
-            }
-        }
-    }
-    private func checkPageNudge(_ note: String, offsetSign: Int, _ completion: @escaping () -> Void) {
-        waitForJavaScript("""
-            (() => {
-              if (JSON.parse(window.exportNotesJSON()).selected !== '\(note)' || document.querySelector('.note-page-outgoing')) return false;
-              const page = document.getElementById('note-page');
-              const [nudge, extra] = page.getAnimations();
-              if (matchMedia('(prefers-reduced-motion: reduce)').matches) return !nudge;
-              if (!nudge || extra) return false;
-              nudge.pause();
-              nudge.currentTime = nudge.effect.getTiming().duration * .32;
-              const delta = page.getBoundingClientRect().left - page.parentElement.getBoundingClientRect().left;
-              nudge.finish();
-              return delta * \(offsetSign) > 5;
-            })()
-            """, completion)
-    }
-    private func testNoteScrollCues() {
-        app.window.setContentSize(NSSize(width: 440, height: 530))
-        let script = """
-        const scroller = document.querySelector('#editor .cm-scroller');
-        const editorWidth = () => [scroller.clientWidth, scroller.offsetWidth];
-        async function expectCues(above, below, stage) {
-          for (let frame = 0; frame < 30; frame++) {
-            const up = document.querySelector('.note-scroll-above');
-            const down = document.querySelector('.note-scroll-below');
-            if (up?.hidden === !above && down?.hidden === !below) return;
-            await new Promise(resolve => requestAnimationFrame(resolve));
-          }
-          throw Error('Incorrect scroll cues ' + stage);
-        }
-        await expectCues(false, false, 'for a short note');
-        const viewport = document.querySelector('main');
-        const originalFlex = viewport.style.flex;
-        viewport.style.flex = '0 0 80px';
-        await expectCues(false, true, 'after reducing the viewport height');
-        viewport.style.flex = originalFlex;
-        await expectCues(false, false, 'after restoring the viewport height');
-        const longNote = Array.from({ length: 160 }, (_, index) => 'Note line ' + (index + 1)).join('\\n');
-        await window.inkflitNotesOperation({ action: 'replace', id: 'first', content: longNote });
-        scroller.scrollTop = 0;
-        await expectCues(false, true, 'at the top');
-        const [clientWidth, offsetWidth] = editorWidth();
-        if (clientWidth !== offsetWidth) throw Error('The note scroller still reserves a scrollbar gutter');
-        scroller.scrollTop = scroller.scrollHeight / 2;
-        await expectCues(true, true, 'in the middle');
-        scroller.scrollTop = scroller.scrollHeight;
-        await expectCues(true, false, 'at the bottom');
-        await window.inkflitNotesOperation({ action: 'replace', id: 'first', content: 'Short note again' });
-        await expectCues(false, false, 'after shortening the note');
-        const resizeNote = Array.from({ length: 15 }, (_, index) => 'Note line ' + (index + 1)).join('\\n');
-        await window.inkflitNotesOperation({ action: 'replace', id: 'first', content: resizeNote });
-        await expectCues(false, false, 'before resizing the window');
-        return true;
-        """
-        app.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("note scroll cues: \(error)") }
-            print("PASS note scroll cues track scrolling and content changes without a scrollbar gutter")
-            testScrollCuesOnWindowResize()
+            running?.testScrollCuesOnWindowResize()
         }
     }
     private func testScrollCuesOnWindowResize() {
         let below = "document.querySelector('.note-scroll-below').hidden"
-        app.window.setContentSize(NSSize(width: 440, height: 330))
-        waitForJavaScript("window.innerHeight === 330 && !\(below)") { [self] in
-            app.window.setContentSize(NSSize(width: 440, height: 530))
-            waitForJavaScript("window.innerHeight === 530 && \(below)") { [self] in
-                print("PASS note scroll cues update when the native window resizes")
-                testPageScrollRestoration()
+        app.window.setContentSize(NSSize(width: 440, height: 530))
+        waitForJavaScript("window.innerWidth === 440 && window.innerHeight === 530 && \(below)") { [self] in
+            app.window.setContentSize(NSSize(width: 440, height: 330))
+            waitForJavaScript("window.innerHeight === 330 && !\(below)") { [self] in
+                app.window.setContentSize(NSSize(width: 440, height: 530))
+                waitForJavaScript("window.innerHeight === 530 && \(below)") { [self] in
+                    print("PASS note scroll cues update when the native window resizes")
+                    app.restoreInputSource(); return NativeBatch.finish(app)
+                }
             }
-        }
-    }
-    private func testPageScrollRestoration() {
-        let script = """
-        for (const id of ['first', 'second']) {
-          const text = Array.from({ length: 160 }, (_, index) => id + ' line ' + (index + 1)).join('\\n');
-          await window.inkflitNotesOperation({ action: 'replace', id, content: text });
-        }
-        return true;
-        """
-        app.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("could not prepare the page scroll fixture: \(error)") }
-            key(5, "G", "g", .shift)
-            waitForJavaScript("document.querySelector('#editor .cm-activeLine')?.textContent === 'first line 160' && document.querySelector('#editor .cm-scroller').scrollTop > 100") { [self] in
-                checkPageScrollRoundTrip()
-            }
-        }
-    }
-    private func checkPageScrollRoundTrip() {
-        let script = """
-        const scroller = () => document.querySelector('#editor .cm-scroller');
-        const previous = document.getElementById('previous');
-        const next = document.getElementById('next');
-        const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-        async function expectScroll(position, stage) {
-          for (let frame = 0; frame < 30; frame++) {
-            if (Math.abs(scroller().scrollTop - position) < 2) return;
-            await nextFrame();
-          }
-          throw Error(stage + ' expected scrollTop ' + position + ', got ' + scroller().scrollTop);
-        }
-        const firstOffset = scroller().scrollTop;
-        next.click();
-        await nextFrame();
-        await nextFrame();
-        const secondTarget = Math.floor(scroller().scrollHeight / 3);
-        scroller().scrollTop = secondTarget;
-        await nextFrame();
-        await nextFrame();
-        const secondOffset = scroller().scrollTop;
-        if (secondOffset < 100) throw Error('The second note did not scroll');
-        previous.click();
-        await expectScroll(firstOffset, 'returning to the last line of the first note');
-        if (document.querySelector('#editor .cm-activeLine')?.textContent !== 'first line 160') {
-          throw Error('The first note lost its cursor position');
-        }
-        next.click();
-        await expectScroll(secondOffset, 'restoring the second note');
-        previous.click();
-        next.click();
-        previous.click();
-        await expectScroll(firstOffset, 'returning after two immediate page turns');
-        await window.inkflitNotesOperation({ action: 'delete', id: 'first' });
-        document.querySelector('.delete-notice.is-next .delete-notice-undo').click();
-        await expectScroll(firstOffset, 'restoring the deleted note');
-        return true;
-        """
-        app.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("page scroll restoration: \(error)") }
-            print("PASS cursor and independent scroll positions restore after regular and rapid page turns")
-            app.restoreInputSource(); return NativeBatch.finish(app)
-        }
-    }
-    private func checkNavigation(_ selected: String, _ position: String, _ previousDisabled: Bool, _ nextDisabled: Bool, completion: @escaping () -> Void) {
-        let script = "(() => { const s=JSON.parse(window.exportNotesJSON()); return [s.selected,document.getElementById('position').textContent,document.getElementById('previous').disabled,document.getElementById('next').disabled]; })()"
-        app.web.evaluateJavaScript(script) { [self] value, error in
-            guard error == nil, let info=value as? [Any], info.count == 4, info[0] as? String == selected,
-                  info[1] as? String == position, info[2] as? Bool == previousDisabled, info[3] as? Bool == nextDisabled else { fail("navigation state: \(String(describing: value))") }
-            completion()
         }
     }
     private func testOnboarding() {
@@ -3829,69 +3266,13 @@ final class NativeCodeEditingTest {
                         sequence([{ self.key(53, "\u{1b}") }, { self.key(30, "]", "]", .command) }, { self.key(34, "i") }, { self.key(33, "{", "[", .shift) }]) { [self] in content { [self] text in
                             expect(text, "{", "ordinary text does not auto-pair")
                             sequence([{ self.key(53, "\u{1b}") }, { self.key(33, "[", "[", .command) }, { self.key(33, "[", "[", .command) }]) { [self] in
-                                testCursorAppearance()
+                                app.showSettings(); testLanguages(0)
                             }
                         } }
                     } }
                 } }
             } }
         } }
-    }
-    private func testCursorAppearance() {
-        app.showWindow()
-        later { [self] in
-            let script = """
-            (() => {
-              const root = getComputedStyle(document.documentElement), probe = document.createElement('span');
-              probe.style.color = root.getPropertyValue('--ui-cursor'); document.body.append(probe);
-              const expected = getComputedStyle(probe).color;
-              probe.style.color = root.getPropertyValue('--ui-paper'); const text = getComputedStyle(probe).color; probe.remove();
-              const cursor = document.querySelector('.cm-fat-cursor');
-              return cursor ? [expected,text,getComputedStyle(cursor).backgroundColor,getComputedStyle(cursor).color] : null;
-            })()
-            """
-            app.web.evaluateJavaScript(script) { [self] value, error in
-                guard error == nil, let colors = value as? [String], colors.count == 4 else { fail("Vim block cursor was not rendered") }
-                expect(colors[2], colors[0], "Vim block cursor theme color")
-                expect(colors[3], colors[1], "Vim block cursor text contrast")
-                key(34, "i")
-                later { [self] in
-                    app.web.evaluateJavaScript("(() => { const cursor=document.querySelector('.cm-cursorLayer:not(.cm-vimCursorLayer) .cm-cursor-primary'); return cursor ? getComputedStyle(cursor).borderLeftColor : null; })()") { [self] value, error in
-                        guard error == nil, let color = value as? String else { fail("insert cursor was not rendered") }
-                        expect(color, colors[0], "insert cursor theme color")
-                        key(53, "\u{1b}")
-                        testSearchAppearance()
-                    }
-                }
-            }
-        }
-    }
-    private func testSearchAppearance() {
-        sequence([{ self.key(44, "/") }, { self.key(40, "k") }]) { [self] in
-            let script = """
-            (() => {
-              const root=getComputedStyle(document.documentElement), panel=document.querySelector('.cm-panels-bottom'), input=document.querySelector('.cm-vim-panel input'), hint=document.querySelector('.cm-vim-panel span[style*="color"]'), match=document.querySelector('.cm-searchMatch');
-              if(!panel || !input || !hint || !match)return null;
-              const probe=document.createElement('span'); document.body.append(probe);
-              const color = value => { probe.style.color=value; return getComputedStyle(probe).color; };
-              const expected=[color(root.getPropertyValue('--ui-ink')), color(root.getPropertyValue('--ui-cursor')), color(root.getPropertyValue('--ui-muted')), color(root.getPropertyValue('--ui-selection'))];
-              probe.style.backgroundColor=`rgba(${root.getPropertyValue('--ui-bar-rgb')}, 1)`; const expectedBg=getComputedStyle(probe).backgroundColor;
-              probe.remove();
-              const bg=getComputedStyle(panel).backgroundColor;
-              return [getComputedStyle(input).color,getComputedStyle(input).caretColor,getComputedStyle(hint).color,getComputedStyle(match).backgroundColor,...expected,bg,input.value,expectedBg];
-            })()
-            """
-            app.web.evaluateJavaScript(script) { [self] value, error in
-                guard error == nil, let colors = value as? [String], colors.count == 11 else { fail("Vim search panel or match was not rendered") }
-                expect(colors[0], colors[4], "search input text color")
-                expect(colors[1], colors[5], "search input caret color")
-                expect(colors[2], colors[6], "search hint color")
-                expect(colors[3], colors[7], "search match color")
-                expect(colors[8], colors[10], "search panel background color")
-                expect(colors[9], "k", "search input remains editable")
-                key(53, "\u{1b}"); later { [self] in app.showSettings(); testLanguages(0) }
-            }
-        }
     }
     private func testLanguages(_ index: Int) {
         let cases = [("en", "New note"), ("zh-Hans", "新建笔记"), ("zh-Hant", "新增筆記"), ("ja", "新規ノート")]
@@ -4019,38 +3400,11 @@ final class NativeCodeEditingTest {
                         expect(text, bothChecked, "Command Return on a Markdown task continuation in insert mode")
                         sequence([{ self.key(36, "\r", "\r", .command) }]) { [self] in content { [self] text in
                             expect(text, listChecked, "Command Return toggles the Markdown task back")
-                            testCompletedChecklistText()
+                            app.restoreInputSource(); return NativeBatch.finish(app)
                         } }
                     } }
                 } }
             }
-        }
-    }
-    private func testCompletedChecklistText() {
-        let script = """
-        const marks = () => [...document.querySelectorAll('#editor .cm-completed-task-text')];
-        const checkText = expected => {
-          const parts = marks();
-          if (parts.map(part => part.textContent).join('') !== expected) throw Error('wrong text marked as complete');
-          for (const part of parts) {
-            const style = getComputedStyle(part);
-            if (style.textDecorationLine !== 'line-through' || +style.opacity !== 1
-                || part.querySelector('.task-checkbox')) throw Error('completed task appearance');
-          }
-        };
-        checkText('alpha beta');
-        document.querySelector('#editor .task-checkbox[aria-checked="true"]').click();
-        checkText('');
-        const note = await window.inkflitNotesOperation({action:'create', content:fixture});
-        window.inkflitSelectNote(note.note.id);
-        checkText('parent');
-        return true;
-        """
-        let fixture = "list: Today\n[X] parent\n  child\n:::inkflit code js\n[x] literal\n:::end"
-        app.web.callAsyncJavaScript(script, arguments: ["fixture": fixture], in: nil, in: .page) { [self] result in
-            if case .failure(let error) = result { fail("completed checklist text: \(error)") }
-            print("PASS completed checklist text, click to reopen, nested and literal items")
-            app.restoreInputSource(); return NativeBatch.finish(app)
         }
     }
     static func startChecklistPrefix(_ app: AppDelegate) {

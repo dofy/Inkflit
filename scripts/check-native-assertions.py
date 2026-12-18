@@ -130,13 +130,15 @@ def move(script, lines, anchor, *tokens, path="scripts/native_scenarios.py"):
 
 for timeout_line, status_line, scene, seconds in [
     (41, 42, '"attachments"', 25), (56, 58, 'indent', 30),
-    (72, 74, '"type"', 15), (87, 89, '"type-vim"', 35), (101, 103, '"files"', 20),
-    (115, 117, '"comment"', 15), (130, 132, '"layout"', 15), (139, 141, '"group"', 15),
+    (87, 89, '"type-vim"', 35), (101, 103, '"files"', 20),
+    (115, 117, '"comment"', 15), (139, 141, '"group"', 15),
     (159, 161, '"boundary"', 20), (174, 176, '"plain"', 20), (189, 191, 'scenario', 25),
     (207, 209, 'locale', 15), (219, 221, '"regenerate"', 30), (232, 234, '"guide-restart"', 15),
     (250, 252, '"collision"', 15), (265, 267, '"reading"', 20),
 ]:
     move("native", (timeout_line, status_line), f"batch.run({scene},", f"timeout={seconds}", "check=True")
+move("native", [72, 74], "await run('typography', 15)", "15", "await", path="scripts/test-headless.mjs")
+move("native", [130, 132], "await run('comments', 15)", "15", "await", path="scripts/test-headless.mjs")
 move("native", [15], 'batch.run("scripts",', "check=True")
 move("native", [16], "quit wrote a pending script", "sys.exit(")
 move("native", [195], "final saved content differs after quit", "sys.exit(")
@@ -163,7 +165,25 @@ def next_unique(lines, anchor):
     return match
 
 
+def browser_sites():
+    # Numeric first arguments are immutable source lines. Helpers forwarding
+    # a variable site are bound at their callers. Runtime coverage is checked
+    # independently in test-headless.mjs, including both motion settings.
+    calls = re.compile(r"\b(?:check|step|nav|verify|nudge|cues|expectScroll)\(\s*(\d+)\s*,")
+    result = {}
+    for path in sorted(Path("tests/headless").glob("*.js")):
+        source = path.read_text()
+        for match in calls.finditer(source):
+            n = int(match[1])
+            if n in result:
+                raise ValueError(f"duplicate browser site {n}")
+            pos = match.start()
+            result[n] = (str(path), source.count("\n", 0, pos) + 1, pos - source.rfind("\n", 0, pos) - 1)
+    return result
+
+
 def generate():
+    browser = browser_sites()
     rows = ["source_id\ttarget\tscenario\tcheck\tlayer\tdecision"]
     old_ids, new_ids = set(), set()
     counts = Counter()
@@ -180,7 +200,9 @@ def generate():
         for n, col, scene, kind in sites(path, before):
             target_path = path
             dest, dest_col = mapped.get(n), col
-            if (path, n) in MOVED:
+            if path == "tests/NativeCodeEditingTest.swift" and n in browser:
+                target_path, dest, dest_col = browser.pop(n)
+            elif (path, n) in MOVED:
                 choices = MOVED[path, n]
                 index = 1 if len(choices) == 2 and kind == "check=True" else 0
                 target_path, anchor, token = choices[index]
@@ -210,14 +232,19 @@ def generate():
             new_ids.add((target_path, target))
             if target_path != path:
                 target = f"{target_path}:{target}"
-            layer, decision = route(path, n)
+            if target_path.startswith("tests/headless/") or target_path == "scripts/test-headless.mjs":
+                layer, decision = "L3", "move-chromium"
+            else:
+                layer, decision = route(path, n)
             counts[layer] += 1
             scenes[path, scene, layer] += 1
             rows.append("\t".join([orig, target, scene, kind, layer, decision]))
     for (path, scene, layer), count in sorted(scenes.items()):
         print(path, scene, layer, count)
     print(f"{len(old_ids)} source sites, {len(new_ids)} unique targets", dict(sorted(counts.items())))
-    if dict(counts) != {"L1": 855, "L2": 195, "L4": 1220, "L5": 93} or len(old_ids) != 2363:
+    if browser:
+        raise ValueError(f"unmapped browser sites: {sorted(browser)}")
+    if dict(counts) != {"L1": 855, "L2": 195, "L3": 162, "L4": 1058, "L5": 93} or len(old_ids) != 2363:
         raise ValueError("unexpected baseline count or layer")
     return "\n".join(rows) + "\n"
 

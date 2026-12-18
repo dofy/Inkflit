@@ -1,8 +1,8 @@
 # Shared by the native test entry points, which run from the repository root.
 native_args=("$@")
 interactive=
-if [[ "${BASH_SOURCE[2]:-}" == scripts/test-native-interactive.sh ]]; then
-  interactive=$interactive_case
+if [[ "$0" == scripts/test-native-interactive.sh ]]; then
+  interactive=${interactive_case:?Select exactly one approved interactive case}
 fi
 
 cleanup_native_test() {
