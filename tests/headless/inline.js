@@ -60,6 +60,7 @@ export function inlineStyles() {
   const headings = Array.from({ length: 6 }, (_, i) => '#'.repeat(i + 1) + ' Kyoto');
   const doc = [file + ' Map', ...headings, 'Setext', '===', ':::inkflit code js', '# code', ':::end'].join('\n');
   load({ trip: doc });
+  window.focusEditor();
   const editor = view(), root = editor.contentDOM;
   const results = {};
   const paper = getComputedStyle(root).getPropertyValue('--ui-paper');

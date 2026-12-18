@@ -10,6 +10,7 @@ import { attachmentEditing, inlineStyles } from './inline.js';
 import { cards, cardStyles } from './cards.js';
 import { calculations, calculationStyles } from './calculations.js';
 import { writingAndLock, focusStyles } from './focus.js';
+import { activeLines } from './active-lines.js';
 
 const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading, largeNote, cards, calculations, writingAndLock };
 window.runChecks = async (name, theme) => {
@@ -25,6 +26,7 @@ window.runChecks = async (name, theme) => {
     await calculationStyles();
     cardStyles();
     inlineStyles();
+    await activeLines();
     if (innerWidth <= 340 && matchMedia('(prefers-reduced-motion: reduce)').matches) window.setLanguage('ja');
     await panels(async stage => {
       measurePanel();

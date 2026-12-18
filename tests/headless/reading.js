@@ -136,7 +136,7 @@ function markdown() {
   check(2814, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, 'insufficient contrast');
   const muted = color(style.getPropertyValue('--ui-muted'));
   for (const marker of markers) {
-    const expected = marker.closest('.cm-activeLine') ? fg : muted;
+    const expected = marker.closest('.cm-focused .cm-activeLine') ? fg : muted;
     check(2818, getComputedStyle(marker).color === expected, 'Markdown marker chrome ' + marker.textContent);
     const m = luminance(getComputedStyle(marker).color);
     check(
