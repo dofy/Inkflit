@@ -17,6 +17,13 @@
       ]
     },
     {
+      "title": {"en": "Text Tools", "zh-Hans": "文本工具", "zh-Hant": "文字工具", "ja": "テキストツール"},
+      "rows": [
+        {"keys": ["⌘⇧B"], "en": "Open the text script palette", "zh-Hans": "打开文本脚本面板", "zh-Hant": "開啟文字腳本面板", "ja": "テキストスクリプトパレットを開く"},
+        {"keys": ["⌘⇧R"], "en": "Run the last script again", "zh-Hans": "重跑上次脚本", "zh-Hant": "重新執行上次的腳本", "ja": "前回のスクリプトを再実行"}
+      ]
+    },
+    {
       "title": {"en": "Notes", "zh-Hans": "笔记", "zh-Hant": "筆記", "ja": "ノート"},
       "rows": [
         {"keys": ["⌘N"], "en": "New note at the end", "zh-Hans": "在末尾新建笔记", "zh-Hant": "在最後新增筆記", "ja": "末尾に新規ノート"},

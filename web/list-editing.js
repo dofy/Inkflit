@@ -1,6 +1,7 @@
 import { isolateHistory } from '@codemirror/commands';
 import { EditorState, Transaction } from '@codemirror/state';
 import { scopeAt, scopesOf } from './features.js';
+import { selectedLines } from './comments.js';
 import { checklistContentStart, isChecklistItem, taskMarker } from './tasks.js';
 
 const unit=2;
@@ -32,7 +33,7 @@ export const checklistPrefixProtection = EditorState.changeFilter.of(tr => {
       prefixes.push(line.from, start);
     }
   });
-  if (blockedInsertion) return false;
+  if (blockedInsertion || (prefixes.length && tr.startState.selection.ranges.length > 1)) return false;
   return prefixes.length ? prefixes : true;
 });
 function columns(indent,tabSize) {
@@ -89,8 +90,16 @@ function shiftSubtree(state, line, scope, shift, selectedThrough = line.number) 
 
 export function planListIndent(state, key) {
   if (key !== 'Tab' && key !== 'Shift-Tab') return null;
+  if (state.selection.ranges.length > 1) {
+    const plan = planListSelectionShift(state, selectedLines(state), key === 'Tab');
+    if (!plan) return null;
+    // Consume Tab even if one subtree cannot move. Generic indentation
+    // would bypass the checklist's depth and prefix rules.
+    if (plan.blocked || plan.other.length) return {selection: state.selection};
+    return {changes:plan.changes,scrollIntoView:true,userEvent:'input.list.indent',annotations:isolateHistory.of('full')};
+  }
   const selection = state.selection.main;
-  if (state.selection.ranges.length !== 1 || !selection.empty) return null;
+  if (!selection.empty) return null;
   const line = state.doc.lineAt(selection.head), scope = scopeAt(state.doc, line.number);
   if (scope?.mode !== 'list' || !isChecklistItem(line)) return null;
   const {changes} = shiftSubtree(state, line, scope, key === 'Tab' ? unit : -unit);
@@ -102,16 +111,18 @@ export function planListIndent(state, key) {
 
 export function planListSelectionShift(state, lines, right) {
   const changes = [], other = [];
-  let shiftedThrough = 0;
+  let shiftedThrough = 0, blocked = false;
   for (const line of lines) {
     const scope = scopeAt(state.doc, line.number);
     if (scope?.mode !== 'list') { other.push(line); continue; }
-    if (line.number <= shiftedThrough || !isChecklistItem(line)) continue;
+    if (line.number <= shiftedThrough) continue;
+    if (!isChecklistItem(line)) { blocked = true; continue; }
     const shift = shiftSubtree(state, line, scope, right ? unit : -unit, lines.at(-1).number);
+    if (!shift.changes.length) blocked = true;
     changes.push(...shift.changes);
     shiftedThrough = shift.lastLine;
   }
-  return other.length === lines.length ? null : {changes, other};
+  return other.length === lines.length ? null : {changes, other, blocked};
 }
 
 // Pasted items (including Vim p and P) and removed lines follow the list's hierarchy. The first item is at the root and

@@ -1,4 +1,6 @@
 import { scopeAt } from './features.js';
+import { isolateHistory } from '@codemirror/commands';
+import { selectedLines } from './comments.js';
 import { lineCommentMarker } from './code-languages.js';
 
 export const indentationOptions = ['spaces2', 'spaces4', 'tabs'];
@@ -36,7 +38,18 @@ function lexicalContext(text, language) {
 
 // Return an editor transaction spec, or null to leave the key to Vim/CodeMirror.
 export function planCodeEdit(state, key, options={}) {
-  if(state.selection.ranges.length!==1)return null;
+  const unit=codeIndentationUnit(options.indentation);
+  if (state.selection.ranges.length > 1) {
+    // Leave pairs, Return and Backspace to ordinary multi-range input.
+    if (key !== 'Tab' && key !== 'Shift-Tab') return null;
+    const lines = selectedLines(state);
+    const code = lines.filter(line => scopeAt(state.doc, line.number)?.mode === 'code');
+    if (!code.length) return null;
+    if (lines.length !== code.length) return { selection: state.selection };
+    const changes = code.map(({from, text}) => key === 'Tab' ? {from, insert:unit}
+      : {from, to:from + outdentLength(text, unit)});
+    return {changes, userEvent:'input.code.indent', annotations:isolateHistory.of('full')};
+  }
   const selection=state.selection.main, doc=state.doc;
   const start=scopeAt(doc,doc.lineAt(selection.from).number);
   const end=scopeAt(doc,doc.lineAt(selection.to).number);
@@ -47,7 +60,6 @@ export function planCodeEdit(state, key, options={}) {
   const context=lexicalContext(doc.sliceString(scopeStart,selection.from),language);
   const next=doc.sliceString(selection.to,Math.min(doc.length,selection.to+1));
   const before=doc.sliceString(line.from,pos), after=doc.sliceString(pos,line.to);
-  const unit=codeIndentationUnit(options.indentation);
   const edit=(from,to,insert,anchor,userEvent='input.type')=>({changes:{from,to,insert},selection:{anchor},userEvent});
 
   if(key==='Enter') {
@@ -65,9 +77,8 @@ export function planCodeEdit(state, key, options={}) {
   }
   if(key==='Tab' && empty) return edit(pos,pos,unit,pos+unit.length);
   if(key==='Shift-Tab' && empty) {
-    const leading=/^[\t ]*/.exec(line.text)[0];
-    if(!leading)return null;
-    const remove=leading.startsWith('\t')?1:Math.min(leading.length,unit==='\t'?4:unit.length);
+    const remove=outdentLength(line.text, unit);
+    if(!remove)return null;
     return edit(line.from,line.from+remove,'',Math.max(line.from,pos-remove),'delete.backward');
   }
   if(key==='Backspace' && empty && pos>line.from && !context.comment) {
@@ -83,4 +94,9 @@ export function planCodeEdit(state, key, options={}) {
   if((key==='"'||key==="'"||key==='`') && /[\w\p{L}]/u.test(doc.sliceString(Math.max(line.from,selection.from-1),selection.from)))return null;
   const selected=doc.sliceString(selection.from,selection.to), insert=key+selected+pairs[key];
   return edit(selection.from,selection.to,insert,selection.from+1+selected.length);
+}
+
+function outdentLength(text, unit) {
+  const leading=/^[\t ]*/.exec(text)[0];
+  return leading.startsWith('\t') ? 1 : Math.min(leading.length, unit === '\t' ? 4 : unit.length);
 }

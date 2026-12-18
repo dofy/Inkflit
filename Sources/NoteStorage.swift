@@ -20,6 +20,13 @@ struct StoredNote: Codable, Equatable {
     // Missing for notes saved before creation times were recorded.
     var created: String? = nil
     var updated: String
+
+    // Canonically equivalent strings can have different UTF-16 offsets. Never
+    // treat a normalization-only edit as the same snapshot or skip saving it.
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id && lhs.updated == rhs.updated && lhs.created == rhs.created &&
+            lhs.content.utf8.elementsEqual(rhs.content.utf8)
+    }
 }
 struct NoteSnapshot: Codable, Equatable {
     var notes: [StoredNote]
@@ -429,7 +436,8 @@ enum NoteFiles {
 
     /// `current` is the store as just read by the caller (to detect outside
     /// changes), so it is not read a second time.
-    static func save(_ snapshot: NoteSnapshot, directory: URL, backupLimit: Int, now: Date = Date(), current: NoteSnapshot? = nil) throws {
+    static func save(_ snapshot: NoteSnapshot, directory: URL, backupLimit: Int, now: Date = Date(),
+                     current: NoteSnapshot? = nil, check: () throws -> Void = {}) throws {
         try snapshot.validate()
         let root = directory
         try NoteProtection.recover(in: root)
@@ -457,7 +465,7 @@ enum NoteFiles {
             let url = noteURL(directory, note.id)
             let previous = oldByID[note.id]?.content
             if previous == nil { try restoreAttachmentFolder(root, id: note.id) }
-            if previous == note.content { continue }
+            if previous?.utf8.elementsEqual(note.content.utf8) == true { continue }
             if previous == nil, let existing = try bodyData(url) {
                 guard existing == Data(note.content.utf8) else { throw NoteStorageError.destinationExists }
                 continue
@@ -465,6 +473,7 @@ enum NoteFiles {
             bodies.append(.init(id: note.id, before: previous, after: note.content))
         }
         // Prepare retained backups before modifying indexed files.
+        try check()
         for body in bodies {
             guard let previous = body.before else { continue }
             let key = root.path + "/" + body.id
@@ -486,6 +495,7 @@ enum NoteFiles {
             return
         }
         let save = NoteSave(beforeIndex: beforeIndex, afterIndex: afterIndex, bodies: bodies, deletions: deletions, date: now)
+        try check()
         try installNewFile(JSONEncoder().encode(save), at: saveRecord(root), privateRecord: true)
         do {
             for deletion in deletions {
@@ -506,11 +516,15 @@ enum NoteFiles {
             for body in bodies {
                 let url = noteURL(root, body.id)
                 guard try bodyData(url) == body.before.map({ Data($0.utf8) }) else { throw NoteStorageError.outsideChange }
+                try check()
                 let content = Data(body.after.utf8)
                 if body.before == nil { try installNewFile(content, at: url) }
                 else { try content.write(to: url, options: .atomic) }
             }
             guard try Data(contentsOf: index(root)) == beforeIndex else { throw NoteStorageError.outsideChange }
+            // A revoked script may have written a body while the editor was
+            // paused. The journal rolls it back until the index commits.
+            try check()
             try afterIndex.write(to: index(root), options: .atomic)
         } catch {
             try? recoverSave(in: root)

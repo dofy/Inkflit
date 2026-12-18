@@ -17,6 +17,7 @@ import { normalizeIndentation } from './code-editing.js';
 import { setCodeLineNumbers } from './code-line-numbers.js';
 import { clearEscapeHint, setVimDoubleEscape } from './keys.js';
 import { showToast } from './toast.js';
+import { finishTextScript, checkScriptNotice } from './text-scripts.js';
 
 // Everything the native app calls on `window`, in one place.
 
@@ -54,6 +55,11 @@ function loadNotesBase64(value) {
 export function installBridge() {
   Object.assign(window, {
     showToast,
+    finishTextScript: (...args) => {
+      finishTextScript(...args);
+      activePalette()?.render();
+    },
+    checkScriptNotice,
     // Notes and saving
     loadNotesBase64,
     saveResult,

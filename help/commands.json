@@ -29,6 +29,13 @@
       ]
     },
     {
+      "title": "script.group",
+      "rows": [
+        {"id": "text-scripts", "keyword": "text script palette", "labels": ["script.palette"]},
+        {"id": "repeat-text-script", "keyword": "repeat last script", "labels": ["script.repeat"]}
+      ]
+    },
+    {
       "title": "app.edit",
       "rows": [
         {"id": "add-attachments", "keyword": "add attachments", "labels": ["attachment.choose"]},

@@ -3,7 +3,7 @@ import { draft } from './note-protection.js';
 import { lockSelectedNote } from './editor-view.js';
 import { displayProtection, noteIsProtected } from './protected-note-view.js';
 import { Vim, getCM } from '@replit/codemirror-vim';
-import { selectParentSyntax, toggleLineComment } from '@codemirror/commands';
+import { isolateHistory, selectParentSyntax, toggleLineComment } from '@codemirror/commands';
 import { app, nativeCommand, nativeHandler, nextWindowPinMode } from './app.js';
 import { t } from './i18n.js';
 import { selectAt, createNote, moveCurrentNote, navigate, selectFirst, selectLast } from './notes.js';
@@ -36,6 +36,10 @@ const markdownAction = (plan, format) => editor => {
   return true;
 };
 const editorCommands = [
+  { id: 'text-scripts', label: 'script.palette', group: 'script.group', aliases: ['text script palette', '脚本', '腳本'],
+    key: 'b', shift: true, phase: 'palette', run: () => paletteActions?.toggleScripts() },
+  { id: 'repeat-text-script', label: 'script.repeat', group: 'script.group', aliases: ['repeat last script', '重跑'],
+    key: 'r', shift: true, phase: 'palette', run: () => paletteActions?.repeatScript() },
   { id: 'toggle-window-pin', label: () => `windowPin.${nextWindowPinMode()}`, group: windowGroup,
     aliases: ['toggle pin window', 'stay always on top', '图钉 固定窗口 置顶', '圖釘 固定視窗 置頂', 'ウインドウを固定'],
     key: 't', shift: true, phase: 'palette', run: () => {
@@ -102,7 +106,7 @@ const editorCommands = [
     ['strike', 'palette.markdownStrike', ['toggle strikethrough'], 'x', true]
   ].map(([format, label, aliases, key, shift]) => ({
     id: `markdown-${format}`, label, aliases, group: edit, key, shift, phase: 'after-menu',
-    when: markdownAvailable, keyboardWhen: focusedWithoutMenus, run: markdownAction(planMarkdownInline, format)
+    when: markdownAvailable, keyboardWhen: focusedWithoutMenus, captureMulti: true, run: markdownAction(planMarkdownInline, format)
   })),
   { id: 'markdown-heading', label: 'palette.markdownHeading', group: edit, aliases: ['markdown heading'], when: markdownAvailable,
     children: () => Array.from({ length: 6 }, (_, index) => {
@@ -115,12 +119,12 @@ const editorCommands = [
     ['quote', 'palette.markdownQuote', ['markdown blockquote']]
   ].map(([format, label, aliases, key]) => ({
     id: `markdown-${format}`, label, aliases, group: edit, ...(key && { key, code: `Digit${key}`, shift: true, phase: 'after-menu' }),
-    when: markdownAvailable, keyboardWhen: focusedWithoutMenus, run: markdownAction(planMarkdownLines, format)
+    when: markdownAvailable, keyboardWhen: focusedWithoutMenus, captureMulti: true, run: markdownAction(planMarkdownLines, format)
   })),
   { id: 'copy-code-block', label: () => app.editor && copyScope(app.editor)?.mode === 'env' ? 'palette.copyEnvBlock' : 'palette.copyCodeBlock', group: edit, aliases: ['copy whole code block', 'copy env block'], key: 'c', repeat: true,
-    keyboardWhen: editor => editor.state.selection.main.empty, when: editor => !!copyScope(editor), run: copyCurrentBlock },
+    keyboardWhen: editor => editor.state.selection.ranges.every(range => range.empty), captureMulti: true, when: editor => !!copyScope(editor), run: copyCurrentBlock },
   { id: 'toggle-task', label: 'palette.toggleTask', group: edit, aliases: ['toggle checklist markdown task checkbox'], key: 'enter', phase: 'after-menu',
-    keyboardWhen: focusedWithoutMenus, when: editor => !!planTaskToggle(editor.state), run: editor => {
+    keyboardWhen: focusedWithoutMenus, captureMulti: true, when: editor => !!planTaskToggle(editor.state), run: editor => {
       const plan = planTaskToggle(editor.state);
       if (!plan) return false;
       editor.dispatch(plan);
@@ -184,6 +188,7 @@ function insertAdjacentLine(editor, above) {
 
 function copyScope(editor) {
   const { doc, selection } = editor.state;
+  if (selection.ranges.length > 1) return null;
   const line = doc.lineAt(selection.main.head).number;
   const scope = scopeAt(doc, line) ?? (line === 1 && scopesOf(doc).find(s => s.global && s.mode === 'env'));
   return scope?.mode === 'code' || scope?.mode === 'env' ? scope : null;
@@ -200,6 +205,13 @@ function copyCurrentBlock(editor) {
 function toggleComments(editor) {
   const lines = selectedLines(editor.state);
   const customCode = blockCodeCommentChanges(editor.state);
+  if (editor.state.selection.ranges.length > 1) {
+    // No fallback to a partial line comment across code and prose.
+    if (!customCode && lines.some(line => isCodeAt(editor.state, line.from))) return;
+    const changes = customCode ?? commentChanges(editor.state);
+    if (changes.length) editor.dispatch({ changes, userEvent:'input.comment', annotations:isolateHistory.of('full') });
+    return;
+  }
   if (customCode) {
     if (customCode.length) editor.dispatch({ changes: customCode, userEvent: 'input.comment' });
     return;
@@ -283,8 +295,11 @@ export function runCommand(command) {
 export function runShortcut(event, phase) {
   const command = commandShortcut(event, phase), editor = app.editor;
   if (!command || !editor || (command.keyboardWhen && !command.keyboardWhen(editor))) return false;
-  if (command.when && !command.when(editor) && !command.capture) return false;
-  return (event.repeat && !command.repeat) || command.run(editor) !== false || command.capture === true;
+  // A refused multi-range command must not fall through to a different
+  // action, e.g. ⌘Enter inserting blank lines or ⌘C copying masked lines.
+  const captureMulti = command.captureMulti && editor.state.selection.ranges.length > 1;
+  if (command.when && !command.when(editor) && !command.capture) return !!captureMulti;
+  return (event.repeat && !command.repeat) || command.run(editor) !== false || command.capture === true || !!captureMulti;
 }
 
 export function availableCommands({ includeUnavailable = false } = {}) {

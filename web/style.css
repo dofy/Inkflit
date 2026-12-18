@@ -253,6 +253,9 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
   filter:drop-shadow(0 1px 1px rgb(0 0 0 / .08)) drop-shadow(0 3px 5px rgb(0 0 0 / .14));
 }
 #command-toast, #escape-hint { z-index:45 }
+.script-message { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-wrap; margin-top:4px; font-weight:400 }
+.script-copy { pointer-events:auto; color:var(--ui-accent); padding:3px 0 0; margin-left:8px; font-weight:600 }
+.script-message + .script-copy { margin-left:0 }
 /* Keep empty live regions mounted without reserving a gap. */
 #command-toast:empty, .delete-notices:empty { position:absolute; padding:0; height:0; min-height:0; overflow:hidden }
 #save-detail {

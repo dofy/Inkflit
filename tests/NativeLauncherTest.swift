@@ -3,6 +3,10 @@ import Foundation
 extension AppDelegate {
     func startNativeTest() {
         guard isolatedTest else { return }
+        if ProcessInfo.processInfo.environment["INKFLIT_TEXT_SCRIPTS_TEST"] == "1" {
+            NativeTextScriptTest.start(self)
+            return
+        }
         if let mode = ProcessInfo.processInfo.environment["INKFLIT_CONSISTENCY_TEST"] {
             NativeConsistencyTest.start(self, mode: mode)
             return

@@ -37,6 +37,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var testLoginStatus: SMAppService.Status = .notRegistered
     lazy var saves: SaveCoordinator = {
         let coordinator = SaveCoordinator(files: usesNoteFiles, isolated: isolatedTest)
+        coordinator.didReplace = { [weak self] before, after in
+            self?.scriptJobs.reconcile(before: before, after: after)
+        }
         coordinator.report = { [weak self] ok, message, revision in
             self?.reportSaveResult(ok, error: message, revision: revision)
         }
@@ -44,7 +47,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }()
     var storageURL: URL! {
         get { saves.url }
-        set { saves.url = newValue }
+        set {
+            if saves.url != nil && saves.url != newValue { scriptJobs.cancelAll(changingStore: true) }
+            saves.url = newValue
+        }
+    }
+    lazy var scriptJobs = TextScriptJobs(app: self)
+    lazy var scriptNotifications = TextScriptNotifications(app: self)
+    func scriptCipher(_ id: String) -> NoteCipher? {
+        guard !lockingNotes, NSApp.isActive, window.isKeyWindow else { return nil }
+        return noteSession?.id == id ? noteSession?.cipher : inactiveNoteKeys[id]
     }
     private var rebuildRequested = false
     private var refreshRequested = false
@@ -56,8 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         set { saves.loaded = newValue }
     }
     private var hideGeneration = 0
-    private var hidePending = false
-    private var terminationPending = false
+    private(set) var hidePending = false
+    private(set) var terminationPending = false
     private var relocatingWindow = false
     private lazy var automation = AutomationCoordinator(app: self)
     let notePageURL = Bundle.main.resourceURL!.appendingPathComponent("web/index.html")
@@ -91,6 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         #endif
         NSApp.appearance = EditorColorTheme.current.nativeAppearance
         configureStorage()
+        _ = scriptNotifications
         // Accessory apps still need the standard edit responder actions for WKWebView.
         let mainMenu = NSMenu()
         let appRoot = NSMenuItem(title: "Inkflit", action: nil, keyEquivalent: "")
@@ -118,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                                                                     injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         config.userContentController.add(self, name: "inkflit")
+        config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "inkflitTextScripts")
         config.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "inkflitAttachment")
         web = DragWebView(frame: .zero, configuration: config)
         web.navigationDelegate = self; web.uiDelegate = self
@@ -592,6 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func windowDidBecomeKey(_ notification: Notification) {
         updateInputSource()
         refreshNotesOnOpen()
+        scriptNotifications.opened()
         web.evaluateJavaScript("window.restoreLockedNoteFocus?.()", completionHandler: nil)
     }
     func windowDidResignKey(_ notification: Notification) {
@@ -607,6 +622,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         lockNotesForFocusLoss()
     }
     private func lockNotesForFocusLoss() {
+        scriptJobs.locked()
         inactiveNoteKeys.removeAll()
         guard !lockingNotes else { return }
         lockingNotes = true
@@ -673,6 +689,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func windowDidMove(_ notification: Notification) { rememberWindowAnchor() }
     func windowDidResize(_ notification: Notification) { rememberWindowAnchor(); rememberWindowSize() }
     func applicationWillTerminate(_ notification: Notification) {
+        scriptJobs.cancelAll()
         if let activationObserver { NSWorkspace.shared.notificationCenter.removeObserver(activationObserver) }
         automation.stop()
         restoreInputSource()
@@ -680,6 +697,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if terminationPending { return .terminateLater }
         terminationPending = true
+        scriptJobs.cancelAll()
         func finish(_ success: Bool) {
             if !success { showWindow() }
             terminationPending = false
@@ -714,6 +732,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func windowShouldClose(_ sender: NSWindow) -> Bool { hideWindow(); return false }
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        scriptJobs.locked()
         noteSession = nil
         inactiveNoteKeys.removeAll()
         syncEditorPreferences()
@@ -750,6 +769,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 UserDefaults.standard.removeObject(forKey: SaveCoordinator.quitRecoveryKey)
             }
             self.automation.start()
+            self.scriptNotifications.editorReady()
         }
         #if INKFLIT_NATIVE_TEST
         startNativeTest()
@@ -772,6 +792,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         updateInputSource()
     }
     func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        if prompt == "inkflit-script-result" {
+            guard webView === web, frame.isMainFrame, frame.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
+                  let data = defaultText?.data(using: .utf8) else { completionHandler(nil); return }
+            scriptJobs.finish(data, reply: completionHandler)
+            return
+        }
         // Keep WebKit paused across the snapshot swap. A new keystroke or
         // automation request must not slip between exporting and reloading.
         if prompt == "inkflit-refresh-notes" || prompt == "inkflit-quit-conflict" {
@@ -845,6 +871,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     private func protectedNoteRequest(_ request: [String:String]) throws -> String {
         guard let action = request["action"] else { throw NoteStorageError.invalidSnapshot }
         if action == "lock-all" {
+            scriptJobs.locked()
             inactiveNoteKeys.removeAll()
             noteSession = nil
             return ""
@@ -859,6 +886,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 noteSession = nil
                 if !lockingNotes { imagePreview?.orderOut(nil); imagePreview = nil }
             }
+            if inactiveNoteKeys[id] == nil { scriptJobs.locked(id) }
             return ""
         }
         if action == "seal" {
@@ -888,6 +916,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let encrypting = action == "encrypt"
         let cipher = try encrypting ? NoteCipher(password: password) : NoteCipher.unlock(content, password: password).0
         let converted = try NoteProtection.convert(snapshot.notes[i], in: root, cipher: cipher, encrypting: encrypting)
+        scriptJobs.locked(id)
         snapshot.notes[i].content = converted
         loadedSnapshot = snapshot
         noteSession = nil
@@ -920,9 +949,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
-        guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
+        guard message.webView === web, message.frameInfo.isMainFrame, message.frameInfo.request.url?.standardizedFileURL == notePageURL.standardizedFileURL,
               let body = message.body as? [String: Any], let action = body["action"] as? String else {
             replyHandler(nil, L("attachment.importFailed")); return
+        }
+        if message.name == "inkflitTextScripts" {
+            scriptJobs.receive(body, reply: replyHandler)
+            return
         }
         let root = storageURL.deletingLastPathComponent()
         switch action {

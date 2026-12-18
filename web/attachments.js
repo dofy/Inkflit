@@ -132,7 +132,7 @@ class AttachmentLink extends WidgetType {
       button.addEventListener('pointerdown', () => view.plugin(attachmentHover)?.leave(button));
     }
     button.addEventListener('click', event => {
-      if (event.detail && (event.shiftKey || !view.state.selection.main.empty)) return;
+      if (event.detail && (event.shiftKey || view.state.selection.ranges.length > 1 || !view.state.selection.main.empty)) return;
       view.plugin(attachmentHover)?.leave(button);
       openAttachment(this);
     });
@@ -189,6 +189,7 @@ export function attachmentAt(state, position) {
 }
 
 export function attachmentUnderCursor(state) {
+  if (state.selection.ranges.length > 1) return null;
   const { anchor, head } = state.selection.main;
   const position = anchor < head && state.sliceDoc(head, head + 1) !== '\n' ? head - 1 : head;
   return attachmentAt(state, position);
@@ -250,8 +251,9 @@ export function expandAttachmentSelection(state, range) {
 
 const linkSelections = Prec.high(EditorState.transactionFilter.of(tr => {
   if (!tr.selection && !tr.docChanged) return tr;
-  const selection = tr.newSelection, previous = tr.startState.selection.main.head;
-  const ranges = selection.ranges.map(range => {
+  const selection = tr.newSelection;
+  const ranges = selection.ranges.map((range, i) => {
+    const previous = tr.startState.selection.ranges[i]?.head ?? range.head;
     if (!range.empty) return expandAttachmentSelection(tr.state, range);
     const link = attachmentAt(tr.state, range.head);
     if (!link || link.from === range.head) return range;
@@ -290,6 +292,7 @@ const bookmarks = StateField.define({
 });
 
 async function insertAttachments(view, range, load, replaceTrigger = false) {
+  if (view.state.selection.ranges.length > 1) return;
   const snapshot = app.state;
   const note = current();
   const isCurrent = () => app.state === snapshot && snapshot.notes.includes(note);
@@ -309,7 +312,8 @@ async function insertAttachments(view, range, load, replaceTrigger = false) {
   if (items.length && (trigger === null || state.sliceDoc(target.from, target.to) === trigger)) {
     const insert = items.map(referenceText).join(' ');
     const main = state.selection.main;
-    const follow = main.eq(target) || (trigger !== null && main.empty && main.head === target.to);
+    const follow = state.selection.ranges.length === 1 &&
+      (main.eq(target) || (trigger !== null && main.empty && main.head === target.to));
     Object.assign(spec, {
       changes: { from: target.from, to: target.to, insert },
       userEvent: 'input.attachment',
@@ -329,7 +333,9 @@ async function insertAttachments(view, range, load, replaceTrigger = false) {
   if (failed) showToast('attachment.importFailed');
 }
 
-export function canChooseAttachments() { return !!handler(); }
+export function canChooseAttachments(editor = app.editor) {
+  return !!handler() && (!editor || editor.state.selection.ranges.length === 1);
+}
 const loadSelectedFiles = noteID => handler().postMessage({ action: 'choose', noteID });
 export function chooseAttachments(view) {
   insertAttachments(view, view.state.selection.main, loadSelectedFiles);

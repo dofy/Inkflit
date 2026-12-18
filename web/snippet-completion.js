@@ -141,6 +141,7 @@ function insertValue(view, value, from, to, follow = true) {
 }
 
 export function applySnippet(view, snippet, from, to) {
+  if (view.state.selection.ranges.length > 1) return;
   let value;
   try { value = snippet.expand(currentContext()); } catch { reportFailure(snippet); return; }
   if (typeof value === 'string') { insertValue(view, value, from, to); return; }
@@ -151,7 +152,7 @@ export function applySnippet(view, snippet, from, to) {
     const range = view.state.field(pending).get(id);
     const usable = range && typeof result === 'string' && view.state.sliceDoc(range.from, range.to) === range.text;
     view.dispatch({ effects: untrack.of(id) });
-    if (!usable) return;
+    if (!usable || view.state.selection.ranges.length > 1) return;
     // The value arrives later (an IP lookup). If the caret has moved on
     // meanwhile, it is not pulled back to the stops.
     const { main } = view.state.selection;
@@ -209,6 +210,7 @@ const snippetMenu = ViewPlugin.fromClass(class {
 } });
 
 function openSnippetMenu(view, from, to, query, parents, restore = null) {
+  if (view.state.selection.ranges.length > 1) return;
   view.dispatch({ changes: { from, to, insert: query }, selection: { anchor: from + query.length }, userEvent: 'input.complete' });
   const menu = view.plugin(snippetMenu);
   menu.parents = parents;
@@ -300,6 +302,7 @@ function mathOptions(query, matches, rows) {
 }
 
 function snippetQuery(context) {
+  if (context.state.selection.ranges.length > 1) return null;
   const word = context.matchBefore(/@[\w-]*/);
   if (!word) return null;
   // Math blocks, ```math fences included, offer the math rows. A number may
