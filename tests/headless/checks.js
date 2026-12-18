@@ -38,7 +38,9 @@ export function load(bodies, selected = Object.keys(bodies)[0]) {
     created: '2026-01-01',
   }));
   const bytes = new TextEncoder().encode(JSON.stringify({ notes, selected }));
-  ok(window.loadNotesBase64(btoa(String.fromCharCode(...bytes))), 'could not load fixture');
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 32768) binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  ok(window.loadNotesBase64(btoa(binary)), 'could not load fixture');
 }
 
 export function press(target, key, options = {}) {

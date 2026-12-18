@@ -231,7 +231,9 @@ footer {
 .editor .cm-content .cm-snippetField{background:color-mix(in srgb,var(--ui-accent,#b95c1d) 10%,transparent);border-radius:3px;border-bottom:1.5px dotted color-mix(in srgb,var(--ui-accent,#b95c1d) 70%,transparent)}.editor .cm-content .cm-snippetField-current{background:color-mix(in srgb,var(--ui-accent,#b95c1d) 32%,transparent);border-radius:3px;box-shadow:inset 0 -2px 0 var(--ui-accent,#b95c1d)}.editor .cm-content .cm-snippetField:has(.cm-snippetField-current),.editor .cm-content .cm-snippetField-current .cm-snippetField{border-bottom-color:transparent}.editor .cm-content .cm-snippetFieldPosition{border-left:2px solid color-mix(in srgb,var(--ui-accent,#b95c1d) 55%,transparent);margin:0 -1px -.7em}.editor .cm-content .cm-snippetCurrentPoint{display:inline-block;width:.7em;height:2px;margin-right:-.7em;vertical-align:-.2em;background:var(--ui-accent,#b95c1d);border-radius:1px}
 /* The keyword on a first line that sets the note's mode, and its code language. box-shadow pads without moving text. */
 .editor .cm-content .cm-note-mode{color:var(--accent);font-weight:700;background:color-mix(in srgb,var(--ui-accent,#b95c1d) 15%,transparent);border-radius:4px;box-shadow:0 0 0 2px color-mix(in srgb,var(--ui-accent,#b95c1d) 15%,transparent)}.editor .cm-content .cm-note-mode-language{color:var(--ui-button);font-weight:600}
-.editor .cm-editor .cm-line.cm-note-heading{line-height:1.5;padding-top:4px;color:var(--ui-ink,#302921)}
+.editor .cm-editor .cm-line.cm-note-heading {
+  line-height:1.45; padding-top:6px; padding-bottom:2px; color:var(--ui-ink);
+}
 .cm-calc-line .tok-list,.cm-calc-line .inkflit-md-meta{color:inherit!important;font-weight:inherit!important}
 .cm-code-line .tok-heading,.cm-code-line .tok-emphasis,.cm-code-line .tok-strong,.cm-code-line .tok-link,.cm-code-line .tok-url,.cm-code-line .inkflit-md-meta,.cm-code-line .inkflit-md-url{color:inherit!important;font-weight:inherit!important;font-style:inherit!important;text-decoration:none!important}
 .cm-code-line .inkflit-md-strike,.cm-calc-line .inkflit-md-strike{text-decoration:none!important}
@@ -298,8 +300,19 @@ footer {
 }
 .editor .cm-content .cm-code-numbered-line.cm-activeLine::after { color:var(--syntax-foreground); }
 .cm-note-heading .tok-heading{font-weight:inherit!important;text-decoration:none!important;color:inherit!important}
-.cm-note-heading .tok-meta{color:var(--muted)!important}
-.cm-note-heading.cm-activeLine .tok-meta{color:var(--ui-button)!important}
+.cm-note-heading-1, .cm-note-heading-2 { letter-spacing:-.015em }
+.cm-note-heading .tok-meta { color:var(--ui-muted)!important }
+/* The first heading token is the editable ATX prefix. Leave other Markdown
+   punctuation (e.g. a link or emphasis inside the title) at the text size. */
+.cm-note-heading .tok-heading.tok-meta:not(.tok-heading ~ *) {
+  font-family:var(--editor-font-family,ui-monospace),"SF Mono",Menlo,monospace;
+  font-size:var(--heading-marker-size,.78em); font-weight:400!important;
+  letter-spacing:-.02em;
+}
+.cm-note-heading-5, .cm-note-heading-6 { --heading-marker-size:.85em }
+.cm-note-heading.cm-activeLine .tok-heading.tok-meta:not(.tok-heading ~ *) {
+  color:var(--ui-accent)!important; font-weight:500!important;
+}
 .cm-note-heading-1{font-size:calc(24em / 14);font-weight:750}
 .cm-note-heading-2{font-size:calc(20em / 14);font-weight:700}
 .cm-note-heading-3{font-size:calc(18em / 14);font-weight:700}
@@ -459,11 +472,11 @@ footer {
 }
 
 /* All list palettes are anchored to the same point below the toolbar. */
-.palette-card, .block-menu {
+.palette-card, .block-menu, .attachment-hover-preview {
   --panel-highlight: inset 0 1px 0 rgb(255 255 255 / .05);
 }
 @supports (color: light-dark(white, black)) {
-  .palette-card, .block-menu {
+  .palette-card, .block-menu, .attachment-hover-preview {
     --panel-highlight: inset 0 1px 0 light-dark(rgb(255 255 255 / .65), rgb(255 255 255 / .05));
   }
 }
@@ -762,25 +775,36 @@ footer {
   position:absolute; inset:0; margin:auto; width:var(--attachment-icon-size); height:var(--attachment-icon-size); pointer-events:none;
 }
 .editor .cm-editor {
-  --attachment-icon-size:1.15em;
-  --attachment-padding:.18em;
+  --attachment-icon-size:1.05em;
+  --attachment-padding:.25em;
   --attachment-width:calc(var(--attachment-icon-size) + var(--attachment-padding) + var(--attachment-padding));
 }
 .editor .cm-attachment-link {
   appearance:none; display:inline-block; position:relative; width:var(--attachment-width); overflow:visible;
-  padding:0 var(--attachment-padding); vertical-align:baseline; font:inherit; color:var(--ui-accent,#b95c1d);
+  padding:0 var(--attachment-padding); vertical-align:baseline; font:inherit; line-height:1.35;
+  border-radius:var(--radius-xs); background:var(--surface-accent-soft); color:var(--ui-accent);
+  box-shadow:inset 0 0 0 1px var(--border-accent-subtle);
 }
-.editor .cm-attachment-link:hover { background:color-mix(in srgb,var(--ui-accent) 25%,transparent); }
+.editor .cm-attachment-link:hover {
+  background:var(--ui-active);
+  box-shadow:inset 0 0 0 1px var(--border-accent-strong);
+}
+.editor .cm-attachment-link:focus-visible { outline:2px solid var(--ui-accent); outline-offset:1px }
+@media (prefers-reduced-motion:no-preference) {
+  .editor .cm-attachment-link {
+    transition:background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+}
 .editor .cm-editor.cm-attachment-cursor .cm-vimCursorLayer .cm-fat-cursor.cm-cursor-primary {
-  width:var(--attachment-width); color:transparent!important;
+  width:var(--attachment-width); border-radius:var(--radius-xs); color:transparent!important;
 }
 .cm-attachment-cursor .cm-vimCursorLayer .cm-fat-cursor.cm-cursor-primary::after { content:""; background:var(--ui-paper,#fffdfa); }
 .attachment-row .attachment-icon { flex:none; color:var(--ui-accent,#b95c1d); }
 .attachment-hover-preview {
   position:fixed; z-index:50; pointer-events:none; display:block;
   max-width:min(240px,calc(100vw - 12px)); max-height:min(180px,calc(100vh - 12px));
-  padding:4px; border:1px solid var(--ui-border); border-radius:8px;
-  background:var(--ui-paper); box-shadow:0 8px 24px rgba(0,0,0,.25);
+  padding:var(--space-1); border:1px solid var(--ui-border); border-radius:var(--radius-md);
+  background:var(--ui-paper); box-shadow:var(--panel-highlight),0 10px 26px rgb(0 0 0 / .22);
 }
 .editor .cm-attachment-drop { width:3px; border-radius:2px; background:var(--ui-accent); }
 .editor .cm-attachment-drop::before,.editor .cm-attachment-drop::after {
@@ -901,12 +925,21 @@ footer {
   color:var(--muted)
 }
 :root[data-attachment-names=true] .editor .cm-attachment-link {
-  width:auto; padding-left:var(--attachment-width); white-space:nowrap
+  width:auto; max-width:min(18em,calc(100% - 4px));
+  padding:0 .45em 0 var(--attachment-width); white-space:nowrap
 }
 :root[data-attachment-names=true] .editor .cm-attachment-link .attachment-icon { right:auto; left:var(--attachment-padding) }
 :root[data-attachment-names=true] .editor .cm-attachment-link::after {
-  content:attr(data-filename); display:inline-block; max-width:min(14em,45vw);
-  overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; font:inherit
+  /* A 32px body makes an H1 nearly 55px. Reserve the editor insets,
+     icon, padding and caret cell even when the line sizes to its content. */
+  --attachment-label-room:max(1em,calc(100vw - 80px - 3em));
+  content:attr(data-filename); display:inline-block; max-width:min(14em,48vw,var(--attachment-label-room));
+  overflow:hidden; text-overflow:ellipsis; vertical-align:bottom; font-size:.92em; font-weight:500
+}
+@media (max-width:340px) {
+  :root[data-attachment-names=true] .editor .cm-attachment-link::after {
+    max-width:min(12em,44vw,var(--attachment-label-room))
+  }
 }
 :root.writing header:not(:focus-within,:has([aria-expanded=true])),
 :root.writing footer:not(:focus-within,:has(.error)) { opacity:var(--opacity-writing-chrome) }
