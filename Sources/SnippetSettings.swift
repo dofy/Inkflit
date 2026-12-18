@@ -112,6 +112,15 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
     private let status = NSTextField(wrappingLabelWithString: "")
     private let empty = NSTextField(labelWithString: L("settings.snippetsEmpty"))
     private var pendingSave: DispatchWorkItem?
+    private var saveFailed = false
+
+    func prepareForMigration() -> Bool {
+        guard editable else { return true } // Keep an unreadable file intact.
+        for row in rows where !row.trigger.isEmpty || !row.content.isEmpty {
+            if !UserSnippet.isValidTrigger(row.trigger) || row.content.isEmpty { return false }
+        }
+        return (pendingSave == nil && !saveFailed) || saveNow()
+    }
 
     init() {
         super.init(frame: .zero)
@@ -154,6 +163,7 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
     required init?(coder: NSCoder) { nil }
 
     func load(_ snippets: [UserSnippet]) {
+        pendingSave?.cancel(); pendingSave = nil; saveFailed = false
         rows = snippets; editable = true; status.stringValue = ""; status.textColor = .secondaryLabelColor
         table.reloadData(); updateControls(); refreshPlaceholders()
     }
@@ -362,7 +372,8 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         guard editable, let save else { return false }
         pendingSave?.cancel(); pendingSave = nil
         let valid = rows.filter { UserSnippet.isValidTrigger($0.trigger) && !$0.content.isEmpty }
-        if let error = save(valid) { status.stringValue = error; status.textColor = .systemRed; return false }
+        if let error = save(valid) { saveFailed = true; status.stringValue = error; status.textColor = .systemRed; return false }
+        saveFailed = false
         let invalid = rows.contains { !$0.trigger.isEmpty && !UserSnippet.isValidTrigger($0.trigger) }
         status.stringValue = invalid ? L("settings.snippetInvalidTrigger") : ""; status.textColor = invalid ? .systemRed : .secondaryLabelColor
         return true

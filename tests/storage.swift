@@ -388,6 +388,78 @@ import Darwin
             check(Set(onboarding.notes.map(\.id)).count == onboarding.notes.count)
         }
         do { _ = try Onboarding.snapshot(data: Data("[]".utf8)); fatalError("empty guide file must be rejected") } catch OnboardingError.unavailable {}
+        try scriptsMigration(root: root, snapshot: changed)
         print("Storage creation, copy, per-note writes, backup retention and trash passed")
+    }
+
+    private static func scriptsMigration(root: URL, snapshot: NoteSnapshot) throws {
+        let files = FileManager.default
+        let source = root.appendingPathComponent("with-scripts")
+        let scripts = source.appendingPathComponent("scripts")
+        let lib = scripts.appendingPathComponent("lib")
+        let outside = root.appendingPathComponent("outside")
+        let payload = Data([0, 1, 2, 255])
+        try payload.write(to: outside)
+        try files.createDirectory(at: lib, withIntermediateDirectories: true)
+        for name in ["bad.js", ".draft", "lib/test.js", "lib/asset.bin"] {
+            try payload.write(to: scripts.appendingPathComponent(name))
+        }
+        let target = root.appendingPathComponent("migration")
+        try NoteFiles.create(snapshot, in: target, migratingFrom: source)
+        try NoteFiles.create(snapshot, in: source)
+        let copied = root.appendingPathComponent("copied")
+        try NoteFiles.copy(snapshot, from: source, to: copied)
+        for folder in [target, copied, source] {
+            guard try NoteFiles.read(folder) == snapshot else { fatalError("snapshot") }
+            for name in ["bad.js", ".draft", "lib/test.js", "lib/asset.bin"] {
+                guard try Data(contentsOf: folder.appendingPathComponent("scripts/" + name)) == payload else {
+                    fatalError("missing script asset")
+                }
+            }
+        }
+        let conflict = root.appendingPathComponent("conflict")
+        try files.createDirectory(at: conflict, withIntermediateDirectories: true)
+        let existing = conflict.appendingPathComponent("scripts")
+        for kind in ["folder", "file", "dangling"] {
+            switch kind {
+            case "folder": try files.createDirectory(at: existing, withIntermediateDirectories: false)
+            case "file": try payload.write(to: existing)
+            default: try files.createSymbolicLink(atPath: existing.path, withDestinationPath: "missing")
+            }
+            do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("overwritten") }
+            catch NoteStorageError.destinationExists {}
+            guard try files.contentsOfDirectory(atPath: conflict.path) == ["scripts"] else { fatalError("partial copy") }
+            try files.removeItem(at: existing)
+        }
+        let link = lib.appendingPathComponent("link")
+        for hard in [true, false] {
+            if hard { try files.linkItem(at: outside, to: link) }
+            else { try files.createSymbolicLink(at: link, withDestinationURL: outside) }
+            do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("link copied") }
+            catch NoteStorageError.invalidScripts {}
+            guard try files.contentsOfDirectory(atPath: conflict.path).isEmpty else { fatalError("stage leak") }
+            try files.removeItem(at: link)
+        }
+        do { try NoteFiles.copy(snapshot, from: source, to: lib); fatalError("recursive copy") }
+        catch NoteStorageError.destinationExists {}
+        let stage = conflict.appendingPathComponent("stage")
+        try NoteFiles.create(snapshot, in: stage)
+        var migration = try NoteMigration(from: source, stage: stage, destination: conflict)
+        try migration.stageScripts()
+        do {
+            try migration.install {
+                try payload.write(to: lib.appendingPathComponent("unsaved.js"))
+            }
+            fatalError("changed scripts")
+        } catch NoteStorageError.invalidScripts {}
+        guard try files.contentsOfDirectory(atPath: conflict.path) == ["stage"],
+              try NoteFiles.read(stage) == snapshot else { fatalError("failed to roll back partial migration") }
+        try files.removeItem(at: stage)
+        try files.removeItem(at: scripts)
+        try files.createSymbolicLink(at: scripts, withDestinationURL: outside)
+        do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("redirected root") }
+        catch NoteStorageError.invalidScripts {}
+        guard try Data(contentsOf: outside) == payload else { fatalError("outside changed") }
+        print("PASS scripts copy, initial migration, conflicts, links, concurrent save and rollback")
     }
 }

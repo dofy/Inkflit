@@ -100,8 +100,23 @@ const scriptPalette = createPalette({
   },
   selectionChanged: item => { $('script-hint').textContent = item?.detail || t('script.choose'); },
   choose: item => runTextScript(item.id, rememberCommand, item.target),
-  closed: () => { scriptRequest++; scripts = []; paletteTarget = null; focusNoteInput(); }
+  closed: () => {
+    scriptRequest++; scripts = []; paletteTarget = null; focusNoteInput();
+    window.webkit?.messageHandlers?.inkflitTextScripts?.postMessage({ action: 'closed' })?.catch(() => {});
+  }
 });
+
+export function syncScriptCatalog(rows) {
+  if (!scriptPalette.open) return;
+  // A reload must never leave Return pointing at a different script.
+  const selectedId = scriptPalette.selectedId;
+  if (selectedId && !rows.some(row => row.id === selectedId)) return scriptPalette.close();
+  scriptRequest++;
+  scripts = rows.map(row => ({ ...row, target: paletteTarget,
+    shortcut: row.id === recentScript() ? commandShortcutLabel('repeat-text-script') : '' }));
+  scriptStatus = null;
+  scriptPalette.render({ selectedId, reset: !selectedId });
+}
 
 async function toggleScripts() {
   if (scriptPalette.open) return scriptPalette.close();
@@ -112,9 +127,7 @@ async function toggleScripts() {
   try {
     const rows = await listTextScripts();
     if (request !== scriptRequest) return;
-    scripts = rows.map(row => ({ ...row, target: paletteTarget,
-      shortcut: row.id === recentScript() ? commandShortcutLabel('repeat-text-script') : '' }));
-    scriptStatus = null;
+    return syncScriptCatalog(rows);
   } catch {
     if (request !== scriptRequest) return;
     scriptStatus = 'script.unavailable';

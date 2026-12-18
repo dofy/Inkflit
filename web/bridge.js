@@ -6,7 +6,7 @@ import { loadNoteSnapshot, setVimEnabled, refreshBlockResults, prepareToHide, lo
 import { applyToolbarLanguage, updateWindowPinButton, refreshEmptyHint, stopWritingFocus } from './toolbar.js';
 import { addGuideNotes, createNote, select } from './notes.js';
 import { updateDeleteNotices, resetDeleteNotices } from './delete-notices.js';
-import { activePalette, applyPaletteLanguage, cancelThemePreview, commandPalette, openCommands, openSearch, restoreLockedNoteFocus, setCommandHistory, setCommandState } from './palettes.js';
+import { activePalette, applyPaletteLanguage, cancelThemePreview, commandPalette, openCommands, openSearch, restoreLockedNoteFocus, setCommandHistory, setCommandState, syncScriptCatalog } from './palettes.js';
 import { commandShortcutLabel } from './commands.js';
 import { notesOperation } from './automation.js';
 import { setUserSnippets, setSnippetPreferences, settingsSnippetControls, settingsSnippetPlaceholders } from './snippet-completion.js';
@@ -111,6 +111,7 @@ export function installBridge() {
     },
     openCommands,
     openNoteSearch: openSearch,
+    syncScriptCatalog,
     setCommandHistory,
     setCommandState,
     setUserSnippets,

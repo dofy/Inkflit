@@ -93,6 +93,13 @@ final class SettingsSidebar: NSView, NSTableViewDataSource, NSTableViewDelegate 
         let title = NSTextField(labelWithString: item.title)
         title.font = .systemFont(ofSize: 14, weight: .medium)
         title.lineBreakMode = .byTruncatingTail
+        title.toolTip = item.title
+        if item.symbol == "text.badge.plus" && title.intrinsicContentSize.width > 92 {
+            title.font = .systemFont(ofSize: 12, weight: .medium)
+            title.maximumNumberOfLines = 2
+            title.lineBreakMode = .byWordWrapping
+            title.preferredMaxLayoutWidth = 92
+        }
 
         let cell = NSTableCellView()
         cell.imageView = icon

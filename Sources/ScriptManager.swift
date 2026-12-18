@@ -46,6 +46,7 @@ struct ScriptRequest: Codable {
     let script: ScriptID
     let fullText: String
     let ranges: [ScriptRange]
+    var expectedVersion: String? = nil
 
     var hasSelection: Bool { ranges.contains { $0.from != $0.to } }
     var resultCount: Int { hasSelection ? ranges.count : 1 }
@@ -85,8 +86,8 @@ struct ScriptManager: Sendable {
     /// Otherwise replace the whole document once. The first caret positions insert().
     /// An empty array means no known caret: Boop's insert() then replaces all text.
     /// Editor callers must preserve the caret even for a whole-document operation.
-    func run(_ script: ScriptID, fullText: String, ranges: [ScriptRange] = []) async throws -> ScriptResult {
-        let request = ScriptRequest(notesDirectory: notesDirectory, script: script, fullText: fullText, ranges: ranges)
+    func run(_ script: ScriptID, fullText: String, ranges: [ScriptRange] = [], expectedVersion: String? = nil) async throws -> ScriptResult {
+        let request = ScriptRequest(notesDirectory: notesDirectory, script: script, fullText: fullText, ranges: ranges, expectedVersion: expectedVersion)
         let cancellation = ScriptCancellation()
         let result: ScriptResult = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in

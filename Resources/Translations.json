@@ -1,4 +1,280 @@
 {
+  "scripts.title": {
+    "en": "Snippets & Scripts",
+    "zh-Hans": "片段与脚本",
+    "zh-Hant": "片段與腳本",
+    "ja": "スニペットとスクリプト"
+  },
+  "scripts.snippets": {
+    "en": "Snippets (@)",
+    "zh-Hans": "片段 (@)",
+    "zh-Hant": "片段 (@)",
+    "ja": "スニペット (@)"
+  },
+  "scripts.tab": {
+    "en": "Text Scripts",
+    "zh-Hans": "文本脚本",
+    "zh-Hant": "文字腳本",
+    "ja": "テキストスクリプト"
+  },
+  "scripts.manage": {
+    "en": "Manage Text Scripts",
+    "zh-Hans": "管理文本脚本",
+    "zh-Hant": "管理文字腳本",
+    "ja": "テキストスクリプトを管理"
+  },
+  "scripts.reloadCommand": {
+    "en": "Reload Scripts",
+    "zh-Hans": "重新加载脚本",
+    "zh-Hant": "重新載入腳本",
+    "ja": "スクリプトを再読み込み"
+  },
+  "scripts.all": {
+    "en": "All",
+    "zh-Hans": "全部",
+    "zh-Hant": "全部",
+    "ja": "すべて"
+  },
+  "scripts.failed": {
+    "en": "Failed",
+    "zh-Hans": "失败",
+    "zh-Hant": "失敗",
+    "ja": "失敗"
+  },
+  "scripts.ready": {
+    "en": "Ready",
+    "zh-Hans": "就绪",
+    "zh-Hant": "就緒",
+    "ja": "利用可能"
+  },
+  "scripts.disabled": {
+    "en": "Disabled",
+    "zh-Hans": "已禁用",
+    "zh-Hant": "已停用",
+    "ja": "無効"
+  },
+  "scripts.overridden": {
+    "en": "Overridden",
+    "zh-Hans": "已被覆盖",
+    "zh-Hant": "已被覆蓋",
+    "ja": "上書き済み"
+  },
+  "scripts.reload": {
+    "en": "Reload",
+    "zh-Hans": "重新加载",
+    "zh-Hant": "重新載入",
+    "ja": "再読み込み"
+  },
+  "scripts.new": {
+    "en": "New Script…",
+    "zh-Hans": "新建脚本…",
+    "zh-Hant": "新增腳本…",
+    "ja": "新規スクリプト…"
+  },
+  "scripts.open": {
+    "en": "Open in Editor",
+    "zh-Hans": "在编辑器中打开",
+    "zh-Hant": "在編輯器中打開",
+    "ja": "エディタで開く"
+  },
+  "scripts.delete": {
+    "en": "Delete…",
+    "zh-Hans": "删除…",
+    "zh-Hant": "刪除…",
+    "ja": "削除…"
+  },
+  "scripts.finder": {
+    "en": "Show Folder in Finder",
+    "zh-Hans": "在 Finder 中显示目录",
+    "zh-Hant": "在 Finder 中顯示資料夾",
+    "ja": "Finder でフォルダを表示"
+  },
+  "scripts.name": {
+    "en": "Name and description",
+    "zh-Hans": "脚本名称与说明",
+    "zh-Hant": "腳本名稱與說明",
+    "ja": "スクリプト名と説明"
+  },
+  "scripts.source": {
+    "en": "Source",
+    "zh-Hans": "来源",
+    "zh-Hant": "來源",
+    "ja": "提供元"
+  },
+  "scripts.status": {
+    "en": "Status",
+    "zh-Hans": "状态",
+    "zh-Hant": "狀態",
+    "ja": "状態"
+  },
+  "scripts.details": {
+    "en": "Script details",
+    "zh-Hans": "脚本详情",
+    "zh-Hant": "腳本詳細資訊",
+    "ja": "スクリプトの詳細"
+  },
+  "scripts.summary": {
+    "en": "Loaded %d built-in, %d user · %d failed",
+    "zh-Hans": "已加载 %d 个内置、%d 个用户脚本，%d 个失败",
+    "zh-Hant": "已載入 %d 個內建、%d 個使用者腳本，%d 個失敗",
+    "ja": "読み込み済み 内蔵 %d、ユーザー %d、失敗 %d"
+  },
+  "scripts.empty": {
+    "en": "No scripts in this filter.",
+    "zh-Hans": "此筛选条件下没有脚本。",
+    "zh-Hant": "此篩選條件下沒有腳本。",
+    "ja": "該当するスクリプトはありません。"
+  },
+  "scripts.readOnly": {
+    "en": "Built-in script (read-only)",
+    "zh-Hans": "内置脚本（只读）",
+    "zh-Hant": "內建腳本（唯讀）",
+    "ja": "内蔵スクリプト（読み取り専用）"
+  },
+  "scripts.line": {
+    "en": "Line %d",
+    "zh-Hans": "第 %d 行",
+    "zh-Hant": "第 %d 行",
+    "ja": "%d 行目"
+  },
+  "scripts.template": {
+    "en": "Convert the selection or note to uppercase.",
+    "zh-Hans": "将选区或整条笔记转为大写。",
+    "zh-Hant": "將選取範圍或整則筆記轉為大寫。",
+    "ja": "選択範囲またはノート全体を大文字に変換します。"
+  },
+  "scripts.confirm": {
+    "en": "Move script to Trash?",
+    "zh-Hans": "将脚本移至废纸篓？",
+    "zh-Hant": "將腳本移至垃圾桶？",
+    "ja": "スクリプトをゴミ箱に移動しますか？"
+  },
+  "scripts.confirmDetail": {
+    "en": "Save any changes in your editor first. You can put the file back from Trash.",
+    "zh-Hans": "请先在编辑器中保存修改。之后可从废纸篓放回文件。",
+    "zh-Hant": "請先在編輯器中儲存變更。之後可從垃圾桶放回檔案。",
+    "ja": "先にエディタで変更を保存してください。ファイルはゴミ箱から戻せます。"
+  },
+  "scripts.trash": {
+    "en": "Move to Trash",
+    "zh-Hans": "移至废纸篓",
+    "zh-Hant": "移至垃圾桶",
+    "ja": "ゴミ箱に移動"
+  },
+  "scripts.createError": {
+    "en": "Couldn’t create a script. Check the folder and permissions, then reload.",
+    "zh-Hans": "无法创建脚本。请检查目录和权限后重新加载。",
+    "zh-Hant": "無法建立腳本。請檢查資料夾和權限後重新載入。",
+    "ja": "スクリプトを作成できません。フォルダとアクセス権を確認し、再読み込みしてください。"
+  },
+  "scripts.openError": {
+    "en": "Couldn’t open this script. Check the file and the default editor for .js files.",
+    "zh-Hans": "无法打开脚本。请检查文件和 .js 文件的默认编辑器。",
+    "zh-Hant": "無法打開腳本。請檢查檔案及 .js 檔案的預設編輯器。",
+    "ja": "スクリプトを開けません。ファイルと .js のデフォルトエディタを確認してください。"
+  },
+  "scripts.folderError": {
+    "en": "Can’t safely access scripts/. Check the folder and reload.",
+    "zh-Hans": "无法安全访问 scripts/。请检查目录后重新加载。",
+    "zh-Hant": "無法安全存取 scripts/。請檢查資料夾後重新載入。",
+    "ja": "scripts/ を安全に開けません。フォルダを確認し、再読み込みしてください。"
+  },
+  "scripts.trashError": {
+    "en": "Couldn’t move the file to Trash. Check for changes or links and try again.",
+    "zh-Hans": "无法移至废纸篓。请检查文件是否被替换或为链接后重试。",
+    "zh-Hant": "無法移至垃圾桶。請檢查檔案是否遭替換或為連結後再試。",
+    "ja": "ゴミ箱に移動できません。ファイルの変更やリンクを確認してください。"
+  },
+  "scripts.migration": {
+    "en": "Couldn’t safely copy scripts/. Save edits, check for links and retry. The original folder is still in use.",
+    "zh-Hans": "无法安全复制 scripts/。请保存修改并检查链接后重试。仍使用原目录。",
+    "zh-Hant": "無法安全複製 scripts/。請儲存變更並檢查連結後再試。仍使用原資料夾。",
+    "ja": "scripts/ を安全にコピーできません。変更を保存し、リンクを確認してください。元のフォルダを引き続き使用します。"
+  },
+  "scripts.rollback": {
+    "en": "The destination changed during the copy. Check for partial copies there. Inkflit still uses the original folder.",
+    "zh-Hans": "复制过程中目标目录发生变化，请检查是否有残留副本。仍使用原目录。",
+    "zh-Hant": "複製期間目標資料夾發生變更，請檢查是否有殘留副本。仍使用原資料夾。",
+    "ja": "コピー中に保存先が変更されました。部分的なコピーがないか確認してください。元のフォルダを引き続き使用します。"
+  },
+  "scripts.pendingSnippet": {
+    "en": "Finish or save pending snippets before changing folders.",
+    "zh-Hans": "请先补全或保存未完成的片段，再切换目录。",
+    "zh-Hant": "請先補全或儲存未完成的片段，再切換資料夾。",
+    "ja": "未完成のスニペットを完成または保存してからフォルダを変更してください。"
+  },
+  "scripts.issue.header": {
+    "en": "Missing Boop metadata header (/** … **/).",
+    "zh-Hans": "缺少完整的 Boop 元数据头（/** … **/）。",
+    "zh-Hant": "缺少完整的 Boop 中繼資料標頭（/** … **/）。",
+    "ja": "Boop メタデータのヘッダ（/** … **/）がありません。"
+  },
+  "scripts.issue.name": {
+    "en": "Metadata needs a nonempty string “name” of at most 512 UTF-8 bytes.",
+    "zh-Hans": "元数据缺少有效的 name 字段。请填写非空字符串，最多 512 个 UTF-8 字节。",
+    "zh-Hant": "中繼資料缺少有效的 name 欄位。請填寫非空字串，最多 512 個 UTF-8 位元組。",
+    "ja": "メタデータの name には空でない文字列を指定してください（UTF-8 で最大 512 バイト）。"
+  },
+  "scripts.issue.json": {
+    "en": "Invalid metadata JSON. Check quotes, commas and braces.",
+    "zh-Hans": "元数据 JSON 格式错误，请检查引号、逗号和大括号。",
+    "zh-Hant": "中繼資料 JSON 格式錯誤，請檢查引號、逗號和大括號。",
+    "ja": "メタデータの JSON が不正です。引用符、カンマ、波括弧を確認してください。"
+  },
+  "scripts.issue.field": {
+    "en": "A metadata field has the wrong type.",
+    "zh-Hans": "元数据字段类型错误。",
+    "zh-Hant": "中繼資料欄位類型錯誤。",
+    "ja": "メタデータのフィールドの型が不正です。"
+  },
+  "scripts.issue.api": {
+    "en": "Unsupported metadata API version. Use api 1.",
+    "zh-Hans": "元数据 API 版本不受支持，请使用 api 1。",
+    "zh-Hant": "中繼資料 API 版本不受支援，請使用 api 1。",
+    "ja": "未対応の API バージョンです。api 1 を指定してください。"
+  },
+  "scripts.issue.syntax": {
+    "en": "JavaScript syntax error. Check the statement and delimiters.",
+    "zh-Hans": "JavaScript 语法错误，请检查语句和分隔符。",
+    "zh-Hant": "JavaScript 語法錯誤，請檢查陳述式和分隔符號。",
+    "ja": "JavaScript の構文エラーです。文と区切り記号を確認してください。"
+  },
+  "scripts.issue.token": {
+    "en": "JavaScript syntax error. Unexpected token.",
+    "zh-Hans": "JavaScript 语法错误，出现意外的符号。",
+    "zh-Hant": "JavaScript 語法錯誤，出現非預期的符號。",
+    "ja": "JavaScript の構文エラーです。予期しないトークンがあります。"
+  },
+  "scripts.issue.end": {
+    "en": "JavaScript syntax error. Unexpected end of input.",
+    "zh-Hans": "JavaScript 语法错误，代码意外结束。",
+    "zh-Hant": "JavaScript 語法錯誤，程式碼意外結束。",
+    "ja": "JavaScript の構文エラーです。入力が途中で終了しています。"
+  },
+  "scripts.issue.read": {
+    "en": "Can’t safely read this file. Check permissions and remove symbolic or hard links.",
+    "zh-Hans": "无法安全读取，请检查权限及软链接、硬链接。",
+    "zh-Hant": "無法安全讀取，請檢查權限及符號連結、硬連結。",
+    "ja": "安全に読み込めません。アクセス権とシンボリックリンク、ハードリンクを確認してください。"
+  },
+  "scripts.issue.size": {
+    "en": "Script exceeds the 5 MB limit.",
+    "zh-Hans": "脚本超过 5 MB 限制。",
+    "zh-Hant": "腳本超過 5 MB 限制。",
+    "ja": "スクリプトが 5 MB の上限を超えています。"
+  },
+  "scripts.issue.encoding": {
+    "en": "Invalid UTF-8 or the file changed during loading.",
+    "zh-Hans": "文件不是有效的 UTF-8，或在加载时被修改。",
+    "zh-Hant": "檔案並非有效的 UTF-8，或在載入時被修改。",
+    "ja": "UTF-8 が不正か、読み込み中にファイルが変更されました。"
+  },
+  "scripts.issue.validation": {
+    "en": "Syntax check failed. Reload to try again.",
+    "zh-Hans": "未能完成语法检查，请重新加载。",
+    "zh-Hant": "無法完成語法檢查，請重新載入。",
+    "ja": "構文を確認できませんでした。再読み込みしてください。"
+  },
   "script.source.bundled": {
     "en": "Built-in",
     "zh-Hans": "内置",

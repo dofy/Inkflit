@@ -249,8 +249,10 @@ test('catalog contract keeps an override distinct from a localized name collisio
   const catalog = read('Sources/ScriptCatalog.swift');
   assert.match(catalog, /\[\(resources, false\), \(notesDirectory, true\)\]/);
   assert.match(catalog, /let name = metadata\.name\.trimmingCharacters/);
-  assert.match(catalog, /let key = \[user \? notesDirectory\.path : "", file, name\]/);
-  assert.match(catalog, /entries\[name\] = ScriptListing\(id: "script\." \+ ScriptListing\.digest\(key\)/);
+  assert.match(catalog, /let key = \[notesDirectory\.path, script\.preferenceKey, name, version\]/);
+  assert.match(catalog, /ScriptListing\(id: "script\." \+ ScriptListing\.digest\(key\)/);
+  assert.match(catalog, /entries\[item\.label\] = item/);
+  assert.match(catalog, /item\.issue == nil && !disabled\.contains\(item\.script\.preferenceKey\)/);
   assert.match(catalog, /case \.user: source = "user"/);
   assert.match(catalog, /case \.bundled: source = "bundled"/);
   assert.match(catalog, /"source": source/);

@@ -31,8 +31,15 @@ enum ScriptRunner {
         let response: ScriptResponse
         do {
             let data = try ScriptLimits.read(.standardInput, overflow: .inputTooLarge)
-            guard let request = try? JSONDecoder().decode(ScriptRequest.self, from: data),
-                  let resources = Bundle.main.resourceURL else { throw ScriptFailure.invalidRequest }
+            guard let resources = Bundle.main.resourceURL else { throw ScriptFailure.invalidRequest }
+            if let syntax = try? JSONDecoder().decode(ScriptSyntax.self, from: data) {
+                let result = try syntax.parse(in: resources)
+                try FileHandle.standardOutput.write(contentsOf: JSONEncoder().encode(result))
+                exit(0)
+            }
+            guard let request = try? JSONDecoder().decode(ScriptRequest.self, from: data) else {
+                throw ScriptFailure.invalidRequest
+            }
             try request.validate()
             let files = ScriptFiles(notesDirectory: request.notesDirectory, resources: resources)
             let result = try ScriptRuntime(files: files).execute(request)
@@ -99,6 +106,7 @@ private final class ScriptRuntime {
 
     func execute(_ request: ScriptRequest) throws -> ScriptResult {
         let entry = try files.entry(request.script).source
+        if let expected = request.expectedVersion, entry.version != expected { throw ScriptFailure.invalidSource }
         sourceBytes = entry.code.utf8.count
         let post: @convention(block) (Bool, String) -> Bool = { [weak self] error, message in
             guard let self, self.failure == nil else { return false }

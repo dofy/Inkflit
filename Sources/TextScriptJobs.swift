@@ -91,19 +91,17 @@ final class TextScriptJobs {
         }
     }
 
-    private func catalog(_ directory: URL) async -> [ScriptListing] {
-        await Task.detached(priority: .userInitiated) {
-            ScriptManager(notesDirectory: directory).catalog()
-        }.value
-    }
-
     func receive(_ body: [String: Any], reply: @escaping (Any?, String?) -> Void) {
         guard app.usesNoteFiles, !app.terminationPending else { reply(nil, "unavailable"); return }
         let directory = root
         switch body["action"] as? String {
+        case "closed":
+            app.scripts.paletteVisible = false
+            reply(nil, nil)
         case "list":
+            app.scripts.paletteVisible = true
             Task {
-                let rows = await catalog(directory)
+                let rows = await app.scripts.available(in: directory)
                 reply(root == directory ? rows.map(\.row) : [], nil)
             }
         case "notice":
@@ -149,9 +147,10 @@ final class TextScriptJobs {
         }
         jobs[id] = job
         job.task = Task { [self, source] in
-            let entries = await catalog(job.root)
+            let entries = await app.scripts.available(in: job.root)
             guard jobs[id] === job, job.root == root else { reply("script.unavailable", nil); return }
-            guard let entry = entries.first(where: { $0.id == job.scriptID }) else {
+            guard let entry = entries.first(where: { $0.id == job.scriptID }),
+                  !app.scripts.preferences.disabled.contains(entry.script.preferenceKey) else {
                 jobs.removeValue(forKey: id)
                 reply("script.missing", nil); return
             }
@@ -163,7 +162,9 @@ final class TextScriptJobs {
             reply("ok", nil)
             app.scriptNotifications.requestAccess()
             do {
-                let result = try await ScriptManager(notesDirectory: job.root).run(entry.script, fullText: text, ranges: job.ranges)
+                let manager = ScriptManager(notesDirectory: job.root)
+                let result = try await manager.run(entry.script, fullText: text, ranges: job.ranges,
+                                                   expectedVersion: entry.version)
                 let edit = await Task.detached(priority: .userInitiated) {
                     TextScriptEdit(request: request, result: result, source: source)
                 }.value

@@ -151,6 +151,8 @@ extension AppDelegate {
                 }
             case "onboarding": generateOnboarding { [weak self] error in if let error { self?.showError(error) } }
             case "help": showHelp()
+            case "manage-scripts": withSettings(.snippets) { $0.showScripts() }
+            case "reload-scripts": scripts.reload()
             case "snippets": withSettings(.snippets) { _ in }
             default: break
             }

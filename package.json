@@ -9,6 +9,7 @@
     "test:native": "bash scripts/test-native.sh",
     "test:native:interactive": "bash scripts/test-native-interactive.sh",
     "test:guard": "bash scripts/test-guard.sh",
+    "test:script-settings": "bash scripts/test-script-settings.sh",
     "test:storage": "bash scripts/test-storage.sh",
     "test:recovery": "bash scripts/test-recovery.sh"
   },
