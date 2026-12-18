@@ -248,7 +248,7 @@ footer {
 .editor .cm-content .cm-line:is(.cm-activeLine,.cm-note-comment-body,.cm-code-line) {
   position:relative; background:transparent!important;
 }
-.editor .cm-content .cm-line:is(.cm-activeLine,.cm-note-comment-body,.cm-code-line)::before {
+.editor .cm-content .cm-line:is(.cm-activeLine,.cm-note-comment-body,.cm-code-line,.cm-card-line)::before {
   content:""; position:absolute; inset:0; z-index:-10; pointer-events:none;
   background:var(--line-background); border-radius:inherit;
 }
@@ -322,6 +322,106 @@ footer {
 .block-type,.block-language{background-color:var(--ui-code-paper);color:var(--ui-button)}.block-type:hover,.block-language:hover,.block-language[aria-expanded="true"]{background-color:var(--ui-hover,#f9ddc6)}.block-end{border-color:var(--ui-border,#f0dbc9)}
 .block-language{background-image:none;position:relative}.block-language::after{content:"";position:absolute;right:9px;top:8px;width:6px;height:6px;border-right:1.4px solid currentColor;border-bottom:1.4px solid currentColor;transform:rotate(45deg)}
 .editor .cm-editor .cm-block-header-line{padding-top:8px}
+
+.editor .cm-content {
+  --card-border:color-mix(in srgb,var(--ui-border) 82%,transparent);
+  --card-header-bg:color-mix(in srgb,var(--ui-bar) 55%,var(--ui-paper));
+  --card-body-bg:color-mix(in srgb,var(--ui-bar) 26%,var(--ui-paper));
+}
+.editor .cm-content .cm-line.cm-card-header {
+  padding:0; margin-top:8px; background:var(--card-header-bg)!important;
+  border:1px solid var(--card-border); border-bottom-color:var(--border-hairline);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+}
+.editor .cm-content .cm-card-header.cm-card-empty { border-bottom-color:transparent; }
+.editor .cm-content .cm-card-header.cm-card-unclosed {
+  border-bottom-color:var(--card-border); border-radius:var(--radius-lg); margin-bottom:8px;
+}
+/* Keep the marker inline so the reserved caret beside an empty block fits. */
+.cm-card-header .block-header {
+  width:calc(100% - 2px); box-sizing:border-box; vertical-align:middle;
+  /* Skip offscreen widget internals, reserving their exact dimensions.
+     Editable lines and CodeMirror's own viewport stay fully measurable. */
+  content-visibility:auto; contain-intrinsic-height:22px;
+  padding:4px 8px; white-space:nowrap; font:12px/1 -apple-system,BlinkMacSystemFont,sans-serif;
+}
+.block-header-main,.block-header-meta,.block-summary,.cm-global-summary {
+  display:inline-flex; align-items:center; gap:6px; min-width:0;
+}
+.block-header-meta { flex:none; margin-left:auto; }
+.cm-card-header :is(.block-type,.block-language,.block-copy) {
+  height:22px; border-radius:var(--radius-xs); border:0; background:transparent;
+  color:var(--ui-accent); cursor:pointer;
+}
+.cm-card-header :is(.block-type,.block-copy) {
+  display:inline-flex; align-items:center; justify-content:center; flex:none;
+  font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif; gap:4px; padding:0 5px;
+}
+.cm-card-header .block-language {
+  min-width:0; max-width:96px; padding:0 20px 0 7px; background:var(--ui-paper);
+  box-shadow:inset 0 0 0 1px var(--border-subtle); color:var(--ui-ink);
+  font:500 11px/1 ui-monospace,"SF Mono",Menlo,monospace;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.cm-card-header .block-language::after { top:6px; right:8px; }
+.cm-card-header .block-copy { width:22px; padding:0; }
+.cm-card-header .block-copy:disabled { cursor:default; color:var(--ui-muted); opacity:var(--opacity-disabled); }
+.cm-card-header :is(.block-type,.block-copy:enabled):hover,
+.cm-card-header .block-language:is(:hover,[aria-expanded=true]) {
+  background:var(--ui-active); color:var(--ui-accent);
+}
+.cm-card-header .block-language:is(:hover,[aria-expanded=true]) { box-shadow:inset 0 0 0 1px var(--border-accent-strong); }
+.block-summary,.cm-global-summary {
+  color:var(--ui-muted); white-space:nowrap; gap:4px;
+  font:500 11px/1.4 -apple-system,BlinkMacSystemFont,sans-serif; font-variant-numeric:tabular-nums;
+}
+:is(.block-summary,.cm-global-summary).is-complete { color:var(--ui-accent); font-weight:600; }
+.block-lock { width:12px; height:12px; }
+.editor .cm-content .cm-line.cm-card-line {
+  position:relative; background:transparent!important; border-radius:0;
+  border-inline:1px solid var(--card-border);
+  --code-block-top-radius:0; --code-block-bottom-radius:0;
+}
+.editor .cm-content .cm-line.cm-card-line:not(.cm-code-numbered-line) { padding-inline:12px; }
+.editor .cm-content .cm-card-line.cm-card-code { padding-inline-end:12px; }
+.editor .cm-content .cm-card-line:is(.cm-card-list,.cm-card-env) { --line-background:var(--card-body-bg); }
+.editor .cm-content .cm-card-line:is(.cm-card-list,.cm-card-env).cm-activeLine {
+  --line-background:color-mix(in srgb,var(--ui-accent) 7.5%,var(--ui-paper));
+}
+.editor .cm-content .cm-card-header + .cm-card-line { padding-top:6px; }
+.editor .cm-content .cm-card-line:has(+ .cm-card-end) { padding-bottom:6px; }
+.editor .cm-content .cm-line.cm-card-unclosed:not(.cm-card-header) {
+  padding-bottom:6px; margin-bottom:8px; border-bottom:1px solid var(--card-border);
+  border-radius:0 0 var(--radius-lg) var(--radius-lg);
+}
+.editor .cm-content .cm-line.cm-card-end {
+  height:8px; line-height:0; font-size:0; padding:0; margin-bottom:8px;
+  border:1px solid var(--card-border); border-top:0;
+  border-radius:0 0 var(--radius-lg) var(--radius-lg); background:var(--card-body-bg);
+}
+.editor .cm-content .cm-card-end.cm-card-code { background:var(--ui-code-paper); }
+.cm-card-end .block-end { display:none; }
+.editor .cm-content .cm-line.cm-global-header-line {
+  border-bottom:1px solid var(--border-hairline); padding-bottom:6px; margin-bottom:6px;
+}
+.editor .cm-content .cm-global-header-line .cm-note-mode {
+  color:var(--ui-accent); font-weight:600; padding:0 5px; border-radius:var(--radius-xs);
+  background:var(--surface-accent-soft); box-shadow:inset 0 0 0 1px var(--border-accent-subtle);
+}
+.editor .cm-content .cm-global-header-line .cm-note-mode-language { color:var(--ui-muted); }
+.cm-global-summary { margin-inline-start:10px; pointer-events:none; user-select:none; vertical-align:middle; }
+@media (max-width:340px) {
+  .cm-card-header .block-header { padding:3px 6px; gap:4px; }
+  .cm-card-header .block-type { padding:0 4px; font-size:11.5px; }
+  .cm-card-header .block-language { max-width:76px; padding:0 18px 0 6px; }
+  .block-summary,.cm-global-summary { font-size:10.5px; }
+  .editor .cm-content .cm-line.cm-card-line:not(.cm-code-numbered-line) { padding-inline:8px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .cm-card-header :is(.block-type,.block-language,.block-copy) {
+    transition:background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+}
 .cm-editor.cm-focused .cm-fat-cursor{background:var(--ui-cursor,#ad4f12)!important}
 .cm-editor.cm-focused .cm-fat-cursor:not([style*="color: transparent"]){color:var(--ui-paper,#fffdfa)!important}
 .cm-editor:not(.cm-focused) .cm-vimCursorLayer{display:none}
@@ -844,6 +944,8 @@ footer {
 .env-toggle { background:var(--ui-bar); }
 .env-toggle[aria-expanded=false] { letter-spacing:1px; }
 .env-copy { display:inline-flex; vertical-align:middle; gap:2px; margin-inline-start:6px; opacity:0; }
+/* Three 22px buttons and two 2px gaps, including while scrolled away. */
+.cm-card-env .env-copy { content-visibility:auto; contain-intrinsic-size:70px 20px; }
 .env-copy button,.env-toggle[aria-expanded=true] { display:inline-grid; place-items:center; width:22px; height:20px; padding:0; }
 .env-toggle[aria-expanded=true] { margin-inline-start:4px; vertical-align:middle; }
 .env-copy svg,.env-toggle svg { width:15px; height:15px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }

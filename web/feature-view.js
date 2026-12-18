@@ -8,6 +8,7 @@ import { openBlockMenu } from './block-menu.js';
 import { languageLabel, openLanguageMenu } from './language-menu.js';
 import { currentRates, currencyCodes, refreshRates } from './rates.js';
 import { isChecklistItem, taskMarker, TaskCheckbox } from './tasks.js';
+import { decorateCard, markCardEdges, finishCardHeader } from './block-cards.js';
 export { setRateListener } from './rates.js';
 class Result extends WidgetType {
   constructor(text) { super(); this.text=text; }
@@ -17,8 +18,14 @@ class Result extends WidgetType {
 const pendingLanguages=new Set();
 const blockNames={list:'block.checklist',math:'block.math',sum:'block.sum',avg:'block.average',count:'block.count',code:'block.code',env:'block.env'};
 class BlockHeader extends WidgetType {
-  constructor(scope) {super();this.scope=scope;this.language=lang();}
-  eq(other){return this.language===other.language && this.scope.start===other.scope.start && this.scope.mode===other.scope.mode && this.scope.language===other.scope.language && this.scope.end===other.scope.end;}
+  constructor(scope, summary) {super();this.scope=scope;this.language=lang();this.summary=summary;}
+  eq(other) {
+    return this.language === other.language && this.summary?.text === other.summary?.text &&
+      this.summary?.empty === other.summary?.empty &&
+      this.scope.start === other.scope.start && this.scope.mode === other.scope.mode &&
+      this.scope.language === other.scope.language && this.scope.end === other.scope.end &&
+      this.scope.closed === other.scope.closed;
+  }
   toDOM(view) {
     const wrap=document.createElement('span');wrap.className='block-header';
     const button=document.createElement('button');button.type='button';button.className='block-type';button.textContent=t(blockNames[this.scope.mode])+' ▾';button.setAttribute('aria-label',t('block.menuLabel')+': '+t(blockNames[this.scope.mode]));
@@ -28,9 +35,10 @@ class BlockHeader extends WidgetType {
       language.textContent=languageLabel(this.scope.language);language.setAttribute('aria-label',t('editor.codeLanguage'));language.setAttribute('aria-haspopup','listbox');language.setAttribute('aria-expanded','false');language.setAttribute('aria-controls','language-results');language.title=t('editor.chooseCodeLanguage');
       language.addEventListener('mousedown',event=>event.preventDefault());language.addEventListener('click',event=>{event.preventDefault();openLanguageMenu(view,this.scope,language);});wrap.append(language);
     }
+    if (this.summary) finishCardHeader(view, wrap, button, this.scope, this.summary);
     return wrap;
   }
-  ignoreEvent(event){return !!event.target?.closest?.('.block-language');}
+  ignoreEvent(event){return !!event.target?.closest?.('.block-language, .block-copy');}
 }
 class BlockEnd extends WidgetType { toDOM(){const el=document.createElement('span');el.className='block-end';el.textContent='';return el;} }
 const codeLine=Decoration.line({class:'cm-code-line'}), calcLine=Decoration.line({class:'cm-calc-line'});
@@ -87,11 +95,15 @@ function decorate(view) {
   // A first line that sets the note's mode shows its keyword (and language) as a tag.
   for (const range of headerRanges(text)) decorations.push(Decoration.mark({class:range.kind==='keyword' ? 'cm-note-mode' : 'cm-note-mode-language'}).range(range.from,range.to));
   for (const scope of scopes) {
+    const card = decorateCard(doc, scope, decorations);
     if(scope.kind==='block') {
-      const first=doc.line(scope.start);
-      decorations.push(Decoration.line({class:'cm-block-header-line'}).range(first.from));
-      decorations.push(Decoration.replace({widget:new BlockHeader(scope)}).range(first.from,first.to));
-      if(scope.end<=doc.lines) {const last=doc.line(scope.end);decorations.push(Decoration.line({class:'cm-block-end-line'}).range(last.from));decorations.push(Decoration.replace({widget:new BlockEnd()}).range(last.from,last.to));}
+      const first = doc.line(scope.start);
+      markCardEdges(doc, scope, card, decorations);
+      decorations.push(Decoration.replace({widget:new BlockHeader(scope, card)}).range(first.from,first.to));
+      if (scope.closed) {
+        const last = doc.line(scope.end);
+        decorations.push(Decoration.replace({widget:new BlockEnd()}).range(last.from,last.to));
+      }
       if(scope.mode==='code') decorateCode(view,scope,decorations);
     }
     if(scope.global && scope.mode==='code') decorateCode(view,scope,decorations);
@@ -103,7 +115,7 @@ function decorate(view) {
       for(let n=scope.start+1;n<=last;n++) { const at=scopeAt(doc,n); if(at && at.start===scope.start && at.end===scope.end) decorations.push(lineStyle.range(doc.line(n).from)); }
     }
     // Code lines keep Markdown's own styling ("# x" as a heading) out of the code.
-    if(scope.mode==='code') {
+    if(scope.mode==='code' && !card) {
       const last=Math.min(doc.lines,scope.last);
       for(let n=scope.start+1;n<=last;n++) decorations.push(codeLine.range(doc.line(n).from));
     }

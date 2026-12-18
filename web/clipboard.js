@@ -1,6 +1,12 @@
 import { nativeHandler } from './app.js';
 import { showToast } from './toast.js';
 
+export function copyBlockBody(doc, scope) {
+  if (scope?.mode !== 'code' && scope?.mode !== 'env') return false;
+  const from = scope.start < doc.lines ? doc.line(scope.start + 1).from : doc.length;
+  return copyText(doc.sliceString(from, doc.line(scope.last).to), scope.mode);
+}
+
 export function copyText(content, kind) {
   const handler = nativeHandler();
   if (handler) handler.postMessage({ type: 'copyText', content, kind });

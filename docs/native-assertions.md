@@ -57,6 +57,8 @@ The motion matrix covers normal and reduced motion. The toolbar widths are 300, 
 
 Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d89c9476d5b616a21fae0e0fdf3d80497d), the default native plan drops two page-only scenes (33 to 31, removing two 15-second deadlines). Its four real process exits remain necessary. The moved cases now cost zero Inkflit launches. Three local L3 runs on Chromium 161.0.8219.4 took 6.377, 3.807 and 3.754 seconds from bundling through the coverage check. No matching native timing was collected. Removing a deadline does not establish a wall-clock speedup.
 
+The card checks cover marker protection, first input in an empty block, Vim navigation, undo, multiple selections, live totals and masked environment entries. A page-local bridge captures copy requests. No system clipboard is involved. The theme matrix also checks toolbar bounds, text contrast and reduced motion.
+
 ### Large note scrolling
 
 The headless suite reports the combined time for 32 scroll and layout measurements through a 3,840-line note and the peak number of mounted lines. The test checks that each stop reaches a rendered viewport, the DOM stays bounded and the round trip preserves the note. Compare repeated runs on the same machine and browser, alternating revisions after a warm-up. The measurement excludes paint, OS input and native scrolling. It has no absolute timing threshold.

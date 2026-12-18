@@ -84,6 +84,7 @@ try {
   await run('environment', 15);
   await run('themes', 15);
   await run('largeNote', 20);
+  await run('cards', 15);
   const panelThemes = themes.map(theme => theme.id);
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await run('reading', 20, { width: 440, height: 530, reducedMotion });
