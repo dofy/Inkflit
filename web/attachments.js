@@ -161,11 +161,22 @@ function linkDecorations(doc) {
   return Decoration.set(decorations);
 }
 
+// Include both edges so CodeMirror's zero-width cursor buffers wrap with
+// the button. Keep the mark out of the atomic ranges used for editing.
+const attachmentUnit = Decoration.mark({ class: 'cm-attachment-unit', inclusive: true });
+
 const links = StateField.define({
   create: state => linkDecorations(state.doc),
   update: (ranges, tr) => tr.docChanged ? linkDecorations(tr.newDoc) : ranges,
   provide: field => [
     EditorView.decorations.from(field),
+    EditorView.outerDecorations.from(field, ranges => {
+      const units = [];
+      for (const link = ranges.iter(); link.value; link.next()) {
+        units.push(attachmentUnit.range(link.from, link.to));
+      }
+      return Decoration.set(units);
+    }),
     EditorView.atomicRanges.of(view => view.state.field(field))
   ]
 });
