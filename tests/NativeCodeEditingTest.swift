@@ -2044,14 +2044,27 @@ final class NativeCodeEditingTest {
                 sequence([{ self.key(34,"i") }, { self.key(7,"x") }, { self.key(53,"\u{1b}") }]) { [self] in
                 key(2,"d","d",.command);key(2,"d","d",.command)
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) { [self] in
-                    app.web.evaluateJavaScript("""
-                        (() => {
+                    app.web.callAsyncJavaScript("""
+                        try {
                           const stack = document.getElementById('delete-notices');
                           const first = stack.firstElementChild;
                           const rect = first.getBoundingClientRect();
                           window.showToast('toast.copied');
                           const toast = document.getElementById('command-toast');
+                          const status = toast.firstChild;
+                          await new Promise(resolve => requestAnimationFrame(resolve));
+                          await new Promise(resolve => requestAnimationFrame(resolve));
+                          // Only wait for the toast. The undo cards have independent 12 s countdowns.
+                          const animations = toast.getAnimations();
+                          await Promise.all(animations.map(animation => animation.finished));
                           const feedback = toast.getBoundingClientRect();
+                          const details = () => `className=${toast.className} animations=${animations.length} ` +
+                            `playStates=[${animations.map(animation => animation.playState).join(',')}] ` +
+                            `transform=${getComputedStyle(toast).transform} devicePixelRatio=${window.devicePixelRatio}`;
+                          if (!status || toast.firstChild !== status || !toast.textContent || !toast.isConnected ||
+                              !(feedback.width > 0 && feedback.height > 0) || getComputedStyle(toast).visibility !== 'visible' ||
+                              Number(getComputedStyle(toast).opacity) === 0)
+                            throw Error(`copy toast disappeared or changed before measurement: ${details()}`);
                           const surface = getComputedStyle(document.querySelector('.app'));
                           for (const card of [toast, ...stack.children]) {
                             const style = getComputedStyle(card), expected = (\(Self.noticeAppearance))(card, toast);
@@ -2066,15 +2079,30 @@ final class NativeCodeEditingTest {
                           const shadow = getComputedStyle(stack).filter;
                           if (!shadow.includes('drop-shadow') || shadow !== getComputedStyle(toast).filter)
                             throw Error('apply a shared shadow outside the scrolling list');
-                          if (feedback.right !== rect.right || feedback.bottom >= rect.top ||
-                              first.getBoundingClientRect().top !== rect.top) throw Error('toast displaced or covered undo');
+                          const rightDelta = feedback.right - rect.right;
+                          const gap = rect.top - feedback.bottom;
+                          const topDelta = first.getBoundingClientRect().top - rect.top;
+                          if (!Number.isFinite(rightDelta) || Math.abs(rightDelta) > 0.5)
+                            throw Error(`toast right edge misaligned: rightDelta=${rightDelta} ${details()}`);
+                          if (!Number.isFinite(gap) || gap <= 0)
+                            throw Error(`toast touches or covers undo: gap=${gap} ${details()}`);
+                          if (!Number.isFinite(topDelta) || Math.abs(topDelta) > 0.5)
+                            throw Error(`undo card moved: topDelta=${topDelta} ${details()}`);
                           return [window.__deleteAsked === true, JSON.parse(window.exportNotesJSON()).notes.map(n => n.content),
                             [...stack.querySelectorAll('.delete-notice-title')].map(n => n.textContent),
                             [...stack.querySelectorAll('.delete-notice-time')].map(n => parseInt(n.textContent)),
                             rect.top >= stack.getBoundingClientRect().top &&
                             stack.lastElementChild.getBoundingClientRect().bottom <= stack.getBoundingClientRect().bottom];
-                        })()
-                        """) { [self] value,error in
+                        } catch (error) {
+                          // Send the rejection reason through WebKit as a serializable string.
+                          throw String(error);
+                        }
+                        """, arguments: [:], in: nil, in: .page) { [self] result in
+                        let value: Any?, error: Error?
+                        switch result {
+                        case .success(let response): value = response; error = nil
+                        case .failure(let failure): value = nil; error = failure
+                        }
                         guard error == nil,let v=value as? [Any],v[0] as? Bool == false,let notes=v[1] as? [String],notes == ["alpha"],let titles=v[2] as? [String],Set(titles)==Set(["xbeta","gamma"]),let times=v[3] as? [Int],times.count==2,times.allSatisfy({$0>0 && $0<=12}),v[4] as? Bool == true else { fail("rapid delete notices: \(String(describing:value)), \(String(describing:error))") }
                         if let path=ProcessInfo.processInfo.environment["INKFLIT_DELETE_CAPTURE"] {
                             app.web.takeSnapshot(with:nil) { image,_ in

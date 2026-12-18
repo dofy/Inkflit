@@ -29,6 +29,7 @@ HELPERS = {"Sources/Settings.swift": (715, 821), "Sources/MCPSettings.swift": (6
 SPLIT = {
     # The L5 checks remain. Their background counterparts are additional checks.
     1939: "waitForJavaScript(condition) { [self] in",
+    2026: "throw Error(`toast touches or covers undo: gap=",
     2349: "let focusCondition = \"document.hasFocus()\"",
     3457: "let validWindow = app.window.isKeyWindow",
 }
