@@ -1,5 +1,6 @@
 import Cocoa
 
+if CommandLine.arguments.dropFirst().contains("--script-runner") { ScriptRunner.run() }
 if CommandLine.arguments.dropFirst().contains("--mcp") { InkflitMCP.run(); exit(0) }
 /// macOS shows the accent menu (k → ķ) when a letter is held. In Vim mode a
 /// held key must repeat instead (hold j or k to move), so turn the menu off

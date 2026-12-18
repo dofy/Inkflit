@@ -9,7 +9,7 @@ SPARKLE="$(bash scripts/sparkle.sh)"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources/web/fonts"
 rsync -a --delete "$SPARKLE/Sparkle.framework/" "$APP/Contents/Frameworks/Sparkle.framework/"
 swiftc -target arm64-apple-macos13.0 -O -whole-module-optimization Sources/*.swift \
-  -o "$APP/Contents/MacOS/Inkflit" -framework Cocoa -framework WebKit -framework Carbon -framework ServiceManagement \
+  -o "$APP/Contents/MacOS/Inkflit" -framework Cocoa -framework WebKit -framework JavaScriptCore -framework Carbon -framework ServiceManagement \
   -F "$APP/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker '@loader_path/../Frameworks'
 cp Resources/Inkflit.icns "$APP/Contents/Resources/Inkflit.icns"
 cp "$SPARKLE/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
