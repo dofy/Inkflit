@@ -54,3 +54,110 @@ test('toolbar and Vim colors stay legible on every theme surface', () => {
     check('page thumb on track', thumb, mix(ui.border, .35), 3);
   }
 });
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const grid = read('Sources/ThemeSwatchGrid.swift');
+const settings = read('Sources/Settings.swift');
+const themes = JSON.parse(read('Resources/EditorThemes.json'));
+
+// AppKit isn't executed in this suite. Check the source bindings and model
+// the grid at the two specified content widths, including both short rows.
+test('appearance swatches use the whole catalog, grouped in stable equal columns', () => {
+  assert.doesNotMatch(settings, /themePicker/);
+  assert.match(settings, /L\("settings\.editorThemeDetail"\), below: themeGrid/);
+  assert.match(grid, /"light", L\("settings\.lightThemes"\)[\s\S]*"dark", L\("settings\.darkThemes"\)/);
+  assert.match(grid, /EditorColorTheme\.all\.filter \{ \$0\.appearance == mode \}/);
+  assert.match(grid, /stride\(from: 0, to: themes\.count, by: Self\.columns\)/);
+  assert.match(grid, /cards\.count\.\.<Self\.columns[\s\S]*row\.addArrangedSubview\(spacer\)/);
+  assert.match(grid, /row\.distribution = \.fillEqually/);
+  assert.match(grid, /row\.widthAnchor\.constraint\(equalTo: widthAnchor\)/);
+  const columns = Number(grid.match(/let columns = (\d+)/)[1]);
+  const gap = Number(grid.match(/row\.spacing = (\d+)/)[1]);
+  const height = Number(grid.split('final class ThemeSwatch: NSButton')[1].match(/heightAnchor\.constraint\(equalToConstant: (\d+)/)[1]);
+  assert.deepEqual([columns, gap, height], [3, 10, 64]);
+  const rows = [];
+  for (const mode of ['light', 'dark']) {
+    const group = themes.filter(t => t.appearance === mode);
+    for (let i = 0; i < group.length; i += columns) rows.push(group.slice(i, i + columns));
+  }
+  assert.deepEqual(rows.map(row => row.length), [3, 2, 3, 3, 1]);
+  assert.deepEqual(rows.flat(), themes);
+  assert.match(grid, /floor\(\(bounds.width - Self.nameWidth\) \/ 2\)/);
+  for (const width of [412, 460]) {
+    const card = (width - (columns - 1) * gap) / columns;
+    // Reserve 117pt for the widest semibold name in the layout model.
+    const margin = Math.min(10, Math.max(6, Math.floor((card - 117) / 2)));
+    assert.ok(card - 2 * margin >= 117);
+    for (const row of rows) {
+      assert.ok((card + gap) * row.length - gap <= width + 0.01);
+      const badgeLeft = card - 23;
+      assert.ok(33 + 44 < badgeLeft && 10 + (card - 20) * 0.78 < badgeLeft);
+      assert.ok(19 + 12 < height - 7 - 16);
+    }
+  }
+  assert.match(settings, /return fits\(appearance \+ cards, on: \.appearance\)/);
+  assert.match(settings, /!\$0\.bounds\.isEmpty && themeGrid\.bounds\.contains/);
+});
+
+test('the grid and existing reading controls share the scrollable appearance document', () => {
+  assert.match(settings, /page\(\[group\(nil, \[themeSection, typographySection\] \+ readingOptions \+ \[sizeSection\]\)\]\)/);
+  assert.match(settings, /scroll\.hasVerticalScroller = true/);
+  assert.match(settings, /page\.widthAnchor\.constraint\(equalTo: scroll\.contentView\.widthAnchor\)/);
+  assert.match(settings, /stack\.bottomAnchor\.constraint\(equalTo: page\.bottomAnchor, constant: -24\)/);
+  assert.match(settings, /below\.bottomAnchor\.constraint\(equalTo: container\.bottomAnchor, constant: -12\)/);
+  const measure = expression => Number(settings.match(expression)[1]);
+  const sidebar = measure(/sidebar\.widthAnchor\.constraint\(equalToConstant: (\d+)/);
+  const font = measure(/editorFontPicker\.widthAnchor\.constraint\(equalToConstant: (\d+)/);
+  const size = measure(/editorSizePicker\.widthAnchor\.constraint\(equalToConstant: (\d+)/);
+  for (const [width, height] of [[736, 464], [784, 576]]) {
+    // Sidebar divider, page margins, section insets and a legacy scrollbar.
+    const inner = width - sidebar - 1 - 48 - 32 - 15;
+    assert.ok(inner >= 412);
+    assert.ok(inner - (font + 8 + size) - 12 - (24 + 12) >= 120, 'typography label fits');
+    // The grid alone nearly fills a compact viewport. The entire group
+    // must scroll, with each individual row small enough to reveal.
+    const viewport = height - 12 - 36 - 8 - 1;
+    const gridHeight = 5 * 64 + 2 * 14 + 5 * 8 + 12;
+    assert.ok(64 < viewport && gridHeight + 5 * 48 > viewport);
+  }
+});
+
+test('theme swatches draw from their own palettes with legible labels and checks', () => {
+  for (const key of ['ink', 'muted', 'bar', 'border']) assert.ok(grid.includes('theme.color("' + key + '"'));
+  assert.match(grid, /paper = theme\.paper, accent = theme\.accent/);
+  assert.match(grid, /fill\(badge, radius: 8, color: accent\)[\s\S]*paper\.setStroke\(\)\s*mark\.stroke\(\)/);
+  for (const { id, ui } of themes) {
+    for (const key of ['paper', 'ink', 'accent', 'bar', 'muted', 'border']) {
+      assert.match(ui[key], /^#[0-9a-f]{6}$/i, id + ' ' + key);
+    }
+    // The design lists current minima to two decimals. Also enforce the
+    // unrounded AA threshold independently.
+    for (const [key, minimum] of [['ink', 6.10], ['accent', 5.14], ['muted', 5.06]]) {
+      const ratio = contrast(rgb(ui[key]), rgb(ui.paper));
+      assert.ok(ratio >= 4.5 && Number(ratio.toFixed(2)) >= minimum, id + ' ' + key + ' ' + ratio);
+    }
+    assert.ok(contrast(rgb(ui.muted), rgb(ui.bar)) >= 4.5, id + ' preview');
+  }
+});
+
+test('the radio group binds keyboard, press and external selection to one theme action', () => {
+  assert.match(grid, /setAccessibilityRole\(\.radioGroup\)[\s\S]*setAccessibilityLabel\(L\("settings\.editorTheme"\)\)/);
+  assert.match(grid, /setAccessibilityChildren\(swatches\)/);
+  assert.match(grid, /setAccessibilityRole\(\.radioButton\)[\s\S]*setAccessibilityLabel\(theme\.name\)/);
+  assert.match(grid, /accessibilityValue\(\).*isSelected \? 1 : 0/);
+  assert.match(grid, /accessibilityPerformPress\(\).*sendAction\(action, to: target\)/);
+  assert.match(grid, /card\.action = #selector\(choose\(_:\)\)/);
+  assert.match(grid, /select\(sender\.theme\.id\)/);
+  assert.match(settings, /ThemeSwatchGrid\(select: setColorTheme\)/);
+  assert.match(settings, /func refreshTheme\(\)[\s\S]*themeGrid\.selectedThemeID = theme\.id/);
+  assert.match(grid, /swatch\.isSelected = swatch\.theme\.id == selectedThemeID/);
+  assert.match(grid, /acceptsFirstResponder: Bool \{ true \}/);
+  assert.match(settings, /tab == \.appearance \{ window\?\.recalculateKeyViewLoop\(\)/);
+  assert.match(grid, /scrollToVisible\(bounds\.insetBy/);
+  assert.match(grid, /kVK_Space, kVK_Return, kVK_ANSI_KeypadEnter: performClick\(nil\)/);
+  for (const [key, dx, dy] of [['Left', -1, 0], ['Right', 1, 0], ['Up', 0, -1], ['Down', 0, 1]]) {
+    assert.ok(grid.includes('kVK_' + key + 'Arrow: grid?.move(from: self, dx: ' + dx + ', dy: ' + dy + ')'));
+  }
+  assert.match(grid, /guard rows\.indices\.contains\(r\)/);
+  assert.match(grid, /makeFirstResponder\(rows\[r\]\[min\(c, rows\[r\]\.count - 1\)\]\)/);
+});

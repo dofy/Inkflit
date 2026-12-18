@@ -118,7 +118,14 @@ def sites(path, lines):
 # Explicit cross-file moves. Each run site supplies a binding deadline and
 # a required success check. Batch rejects unchecked requests and missing
 # completions, including a zero process exit before the requested scene.
-MOVED = {}
+# The settings helper now resolves a swatch, dispatches its real action and
+# checks every card in the scroll document along with the existing controls.
+SETTINGS = "Sources/Settings.swift"
+MOVED = {
+    (SETTINGS, 728): [(SETTINGS, "guard let card = themeGrid.swatches.first(where: { $0.theme.id == id })", "return false")],
+    (SETTINGS, 730): [(SETTINGS, "return card.accessibilityPerformPress()", "return")],
+    (SETTINGS, 743): [(SETTINGS, "return fits(appearance + cards, on: .appearance)", "return")],
+}
 
 
 def move(script, lines, anchor, *tokens, path="scripts/native_scenarios.py"):

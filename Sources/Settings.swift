@@ -95,7 +95,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let forwardButton = NSButton()
     private var tabHistory: [Tab] = [.general]
     private var tabHistoryIndex = 0
-    private let themePicker = NSPopUpButton(frame: .zero, pullsDown: false)
+    private lazy var themeGrid = ThemeSwatchGrid(select: setColorTheme)
     private let setColorTheme: (String) -> Void
     private var sectionSymbols: [NSImageView] = []
     private let getTypography: () -> EditorTypography
@@ -180,7 +180,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private func label(_ text: String, size: CGFloat, weight: NSFont.Weight = .regular, color: NSColor = .labelColor) -> NSTextField {
         let field = NSTextField(labelWithString: text); field.font = .systemFont(ofSize: size, weight: weight); field.textColor = color; return field
     }
-    private func section(_ title: String, icon: String, detail: String, controls: NSView? = nil, message: NSTextField? = nil) -> NSView {
+    private func section(_ title: String, icon: String, detail: String,
+                         controls: NSView? = nil, message: NSTextField? = nil, below: NSView? = nil) -> NSView {
         let heading = NSTextField(wrappingLabelWithString: title)
         heading.font = .systemFont(ofSize: 14, weight: .semibold)
         heading.maximumNumberOfLines = 2
@@ -223,6 +224,15 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             NSLayoutConstraint.activate([
                 message.topAnchor.constraint(equalTo: row.bottomAnchor, constant: 4), message.leadingAnchor.constraint(equalTo: textStack.leadingAnchor),
                 message.trailingAnchor.constraint(equalTo: row.trailingAnchor), message.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
+            ])
+        } else if let below {
+            below.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(below)
+            NSLayoutConstraint.activate([
+                below.topAnchor.constraint(equalTo: row.bottomAnchor, constant: 12),
+                below.leadingAnchor.constraint(equalTo: row.leadingAnchor),
+                below.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+                below.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12)
             ])
         } else {
             row.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -12).isActive = true
@@ -339,18 +349,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     }
 
     private func appearancePage() -> NSView {
-        themePicker.menu?.autoenablesItems = false
-        for (mode, title) in [("light", L("settings.lightThemes")), ("dark", L("settings.darkThemes"))] {
-            themePicker.addItem(withTitle: title)
-            themePicker.lastItem?.isEnabled = false
-            for theme in EditorColorTheme.all where theme.appearance == mode {
-                themePicker.addItem(withTitle: theme.name)
-                themePicker.lastItem?.representedObject = theme.id
-            }
-        }
-        themePicker.target = self; themePicker.action = #selector(themeChanged)
-        themePicker.setAccessibilityLabel(L("settings.editorTheme"))
-        let themeSection = section(L("settings.editorTheme"), icon: "paintpalette", detail: L("settings.editorThemeDetail"), controls: themePicker)
+        let themeSection = section(L("settings.editorTheme"), icon: "paintpalette",
+                                   detail: L("settings.editorThemeDetail"), below: themeGrid)
         let typographySection = section(L("settings.editorTypography"), icon: "textformat.size", detail: L("settings.editorTypographyDetail"), controls: typographyControls())
         let readingOptions = [
             (systemBodySwitch, "settings.systemBody", "textformat"),
@@ -675,6 +675,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         let tab = tabHistory[tabHistoryIndex]
         if tab == .mcp { mcp.detectMCPClients() }
         tabs.selectTabViewItem(at: tab.rawValue)
+        if tab == .appearance { window?.recalculateKeyViewLoop() }
         sidebar.select(tab.rawValue)
         pageTitle.stringValue = tab.item.title
         pageTitle.toolTip = tab.item.title
@@ -740,7 +741,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     }
     func refreshTheme() {
         let theme = EditorColorTheme.current
-        themePicker.selectItem(at: themePicker.indexOfItem(withRepresentedObject: theme.id))
+        themeGrid.selectedThemeID = theme.id
         sidebar.layer?.backgroundColor = theme.paper.cgColor
         sidebar.accent = theme.accent
         sectionSymbols.forEach { $0.contentTintColor = theme.accent }
@@ -751,11 +752,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             help.callAsyncJavaScript("document.documentElement.dataset.editorTheme = id", arguments: ["id": theme.id],
                                      in: nil, in: .page, completionHandler: nil)
         }
-    }
-
-    @objc private func themeChanged() {
-        guard let id = themePicker.selectedItem?.representedObject as? String else { return }
-        setColorTheme(id)
     }
 
     @objc private func typographyChanged() {
@@ -778,10 +774,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             && (enabled ? section.alphaValue == 1 : section.alphaValue < 1)
     }
     func testSelectColorTheme(_ id: String) -> Bool {
-        let index = themePicker.indexOfItem(withRepresentedObject: id)
-        guard index >= 0 else { return false }
-        themePicker.selectItem(at: index)
-        return NSApp.sendAction(#selector(themeChanged), to: self, from: themePicker)
+        guard let card = themeGrid.swatches.first(where: { $0.theme.id == id }) else { return false }
+        return card.accessibilityPerformPress()
     }
 
     func testEditingControlsVisible() -> Bool {
@@ -794,7 +788,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             let page = (view as? NSScrollView)?.documentView ?? view
             return views.allSatisfy { page.bounds.insetBy(dx: -1, dy: -1).contains($0.convert($0.bounds, to: page)) }
         }
-        return fits([themePicker, editorFontPicker, editorSizePicker, systemBodySwitch, focusWritingSwitch, attachmentNamesSwitch, resetWindowSizeButton], on: .appearance)
+        let appearance: [NSView] = [themeGrid, editorFontPicker, editorSizePicker, systemBodySwitch,
+                                    focusWritingSwitch, attachmentNamesSwitch, resetWindowSizeButton]
+        let cards = themeGrid.swatches
+        return fits(appearance + cards, on: .appearance)
+            && cards.count == EditorColorTheme.all.count
+            && cards.allSatisfy { !$0.bounds.isEmpty && themeGrid.bounds.contains($0.convert($0.bounds, to: themeGrid)) }
             && fits([vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, indentation, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch], on: .edit)
     }
     func testToggleReadingOptions() {
