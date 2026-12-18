@@ -67,6 +67,7 @@ func proofStamp(_ url: URL) -> ScriptStamp? {
 
 final class ProofDesktop {
     let notes: URL
+    weak var panel: BackgroundPanel?
     let newFile = "New Script.js"
     var scripts: URL { notes.appendingPathComponent("scripts") }
     var created: URL { scripts.appendingPathComponent(newFile) }
@@ -126,7 +127,7 @@ final class ProofDesktop {
         return button
     }
     func beginSheetModal(for window: NSWindow, completionHandler: (NSApplication.ModalResponse) -> Void) {
-        guard window is SettingsWindow, window.attachedSheet == nil,
+        guard window === desktop.panel, window.attachedSheet == nil,
               messageText == L("scripts.confirm"),
               informativeText == "scripts/" + desktop.newFile + "\n" + L("scripts.confirmDetail"),
               titles == [L("app.cancel"), L("scripts.trash")],

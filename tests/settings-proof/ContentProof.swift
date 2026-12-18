@@ -15,7 +15,7 @@ extension NSView {
 }
 
 @MainActor struct ContentProof {
-    let window: SettingsWindow
+    let window: BackgroundPanel
     let root: NSView
     let size: NSSize
     let output: URL

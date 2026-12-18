@@ -121,6 +121,16 @@ import AppKit
         """
         try sample.write(to: desktop.scripts.appendingPathComponent("Trim.js"), atomically: true, encoding: .utf8)
         let settings = controller(notes)
+        guard let source = settings.window as? SettingsWindow, let content = source.contentView else {
+            NativeDesktop.fail("no settings content")
+        }
+        let visible = source.isVisible
+        let intersects = NSScreen.screens.contains { $0.frame.intersects(source.frame) }
+        fputs("Settings centered visible=\(visible) intersectsScreen=\(intersects)\n", stderr)
+        guard !visible else { NativeDesktop.fail("centered settings window visible") }
+        requireIdle("after settings centering")
+        source.isRestorable = false
+
         let library = TextScriptLibrary(load: { folder in
             guard folder == notes else { NativeDesktop.fail("unexpected inventory root") }
             return ScriptManager(notesDirectory: folder).inventory { request in
@@ -130,18 +140,29 @@ import AppKit
         library.changeRoot(notes)
         settings.scriptLibrary = library
         library.didChange = { [weak settings] in settings?.refreshScripts() }
-        guard let window = settings.window as? SettingsWindow, let content = window.contentView else {
-            NativeDesktop.fail("no settings content")
+        // Keep the controller and its centered window alive, but order only
+        // the borderless host. All navigation constraints belong to this root.
+        let size = japanese ? NSSize(width: 736, height: 464) : NSSize(width: 784, height: 576)
+        let window = BackgroundPanel(contentRect: NSRect(origin: .zero, size: size),
+                                     styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.hidesOnDeactivate = false
+        source.contentView = nil
+        window.contentView = content
+        window.setContentSize(size)
+        guard !source.isVisible, content.window === window, window.contentView === content else {
+            NativeDesktop.fail("settings content transfer failed")
         }
+        desktop.panel = window
         defer {
             library.settingsVisible = false
             library.didChange = nil
             window.orderOut(nil)
             window.close()
+            guard settings.window === source, !source.isVisible else { NativeDesktop.fail("unexpected source window") }
+            source.close()
         }
-        let size = japanese ? NSSize(width: 736, height: 464) : NSSize(width: 784, height: 576)
-        window.setContentSize(size)
-        window.isRestorable = false
         NativeDesktop.present(window)
         settings.select(.snippets)
         settings.showScripts()

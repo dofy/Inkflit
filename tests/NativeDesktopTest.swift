@@ -66,22 +66,16 @@ enum NativeDesktop {
         window.collectionBehavior = [.stationary, .ignoresCycle, .transient]
         let left = NSScreen.screens.map(\.frame.minX).min() ?? 0
         window.setFrameOrigin(NSPoint(x: left - window.frame.width - 1024, y: 0))
+        #if INKFLIT_SETTINGS_PROOF
+        checkPanel(window, .positioned)
+        window.order(.below, relativeTo: 0)
+        checkPanel(window, .ordered)
+        #else
         if !window.isVisible { window.order(.below, relativeTo: 0) }
+        #endif
         window.contentView?.layoutSubtreeIfNeeded()
         #if INKFLIT_SETTINGS_PROOF
-        // Diagnose the same five checks from one sample, without logging geometry.
-        let key = window.isKeyWindow
-        let active = NSApp.isActive
-        let visible = window.isVisible
-        let alphaZero = window.alphaValue == 0
-        let intersectsScreen = NSScreen.screens.contains { $0.frame.intersects(window.frame) }
-        fputs("Settings presentation key=\(key) active=\(active) visible=\(visible) " +
-              "alphaZero=\(alphaZero) intersectsScreen=\(intersectsScreen)\n", stderr)
-        guard !key else { fail("offscreen presentation failed (key window)") }
-        guard !active else { fail("offscreen presentation failed (active app)") }
-        guard visible else { fail("offscreen presentation failed (window not visible)") }
-        guard alphaZero else { fail("offscreen presentation failed (nonzero alpha)") }
-        guard !intersectsScreen else { fail("offscreen presentation failed (screen intersection)") }
+        checkPanel(window, .laidOut)
         #else
         guard !window.isKeyWindow, !NSApp.isActive, window.isVisible, window.alphaValue == 0,
               !NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else {
@@ -89,6 +83,34 @@ enum NativeDesktop {
         }
         #endif
     }
+
+    #if INKFLIT_SETTINGS_PROOF
+    private enum PanelPhase: String { case positioned, ordered, laidOut }
+
+    private static func checkPanel(_ window: NSWindow, _ phase: PanelPhase) {
+        let key = window.isKeyWindow
+        let active = NSApp.isActive
+        let visible = window.isVisible
+        let alphaZero = window.alphaValue == 0
+        let screens = NSScreen.screens
+        let intersectsScreen = screens.contains { $0.frame.intersects(window.frame) }
+        fputs("Settings panel \(phase.rawValue) key=\(key) active=\(active) visible=\(visible) " +
+              "alphaZero=\(alphaZero) intersectsScreen=\(intersectsScreen)\n", stderr)
+        guard !key else { fail("offscreen presentation failed (key window)") }
+        guard !active else { fail("offscreen presentation failed (active app)") }
+        if phase == .positioned {
+            guard !visible else { fail("panel visible before ordering") }
+        } else {
+            guard visible else { fail("offscreen presentation failed (window not visible)") }
+        }
+        guard alphaZero else { fail("offscreen presentation failed (nonzero alpha)") }
+        guard !intersectsScreen else { fail("offscreen presentation failed (screen intersection)") }
+        guard !screens.isEmpty, window is BackgroundPanel, window.styleMask.contains(.nonactivatingPanel),
+              !window.styleMask.contains(.titled), !window.canBecomeKey, !window.canBecomeMain,
+              window.ignoresMouseEvents, window.attachedSheet == nil, NSApp.keyWindow == nil, NSApp.mainWindow == nil,
+              NSApp.windows.filter(\.isVisible) == (visible ? [window] : []) else { fail("unsafe settings panel") }
+    }
+    #endif
 
     #if !INKFLIT_SETTINGS_PROOF
     @MainActor
