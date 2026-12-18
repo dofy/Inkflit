@@ -179,7 +179,7 @@ footer {
 
 .cm-line.cm-note-comment,.cm-line.cm-note-comment span{color:#a18d7c!important;font-style:italic}
 
-.insights{flex:none;padding:8px 28px;background:#fff6ed;border-top:1px solid #f1e1d3;color:#94674a;font-size:12px}.calculation-result{color:#bd682a;font-weight:600;user-select:none}
+.calculation-result{color:var(--ui-accent,#b95c1d);font-weight:600;user-select:none}
 
 .note-page{display:flex;flex:1;flex-direction:column;min-height:0}
 .note-page-outgoing{position:absolute;inset:0;pointer-events:none}
@@ -215,7 +215,7 @@ footer {
 .language-menu-item{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:7px 10px;text-align:left;color:var(--ui-ink,#302921);font:13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
 .language-menu-item[aria-selected="true"],.language-menu-item:hover{background:var(--ui-bar,#fff0e2)}.language-menu-check{color:var(--ui-accent,#b95c1d)}
 .cm-editor .tok-propertyName,.cm-editor .tok-attributeName{color:var(--syntax-property)!important}.cm-editor .tok-string,.cm-editor .tok-string2,.cm-editor .tok-character{color:var(--syntax-string)!important}.cm-editor .tok-keyword{color:var(--syntax-keyword)!important}.cm-editor .tok-bool,.cm-editor .tok-null,.cm-editor .tok-atom{color:var(--syntax-constant)!important}.cm-editor .tok-number{color:var(--syntax-number)!important}.cm-editor .tok-comment{color:var(--syntax-comment)!important}.cm-editor .tok-function,.cm-editor .tok-variableName.tok-function{color:var(--syntax-function)!important}.cm-editor .tok-variableName,.cm-editor .tok-typeName{color:var(--syntax-variable)!important}.cm-editor .tok-operator{color:var(--syntax-operator)!important}.cm-editor .tok-punctuation{color:var(--syntax-punctuation)!important}
-.cm-line.cm-note-comment,.cm-line.cm-note-comment span{color:var(--muted)!important}.insights{background:var(--ui-active,#fff5ec);border-color:var(--ui-border,#f0dbc9);color:var(--ui-button,#8c5b39)}.calculation-result{color:var(--ui-accent,#b95c1d)}
+.cm-line.cm-note-comment,.cm-line.cm-note-comment span{color:var(--muted)!important}
 
 /* Body comments are annotations, while comments inside blocks keep their own styling. */
 .editor .cm-editor .cm-line.cm-note-comment-body{--line-background:rgba(var(--ui-bar-rgb,255,240,226),.65);border-radius:6px;padding-top:4px;padding-bottom:4px}
@@ -348,7 +348,7 @@ footer {
 .block-header-main,.block-header-meta,.block-summary,.cm-global-summary {
   display:inline-flex; align-items:center; gap:6px; min-width:0;
 }
-.block-header-meta { flex:none; margin-left:auto; }
+.block-header-meta,.block-header > .block-summary { flex:none; margin-left:auto; }
 .cm-card-header :is(.block-type,.block-language,.block-copy) {
   height:22px; border-radius:var(--radius-xs); border:0; background:transparent;
   color:var(--ui-accent); cursor:pointer;
@@ -384,8 +384,9 @@ footer {
 }
 .editor .cm-content .cm-line.cm-card-line:not(.cm-code-numbered-line) { padding-inline:12px; }
 .editor .cm-content .cm-card-line.cm-card-code { padding-inline-end:12px; }
-.editor .cm-content .cm-card-line:is(.cm-card-list,.cm-card-env) { --line-background:var(--card-body-bg); }
-.editor .cm-content .cm-card-line:is(.cm-card-list,.cm-card-env).cm-activeLine {
+.editor .cm-content .cm-card-line:not(.cm-code-line) { --line-background:var(--card-body-bg); }
+.editor .cm-content .cm-card-line:not(.cm-code-line).cm-activeLine,
+.editor .cm-content .cm-line.cm-calc-line.cm-activeLine {
   --line-background:color-mix(in srgb,var(--ui-accent) 7.5%,var(--ui-paper));
 }
 .editor .cm-content .cm-card-header + .cm-card-line { padding-top:6px; }
@@ -399,7 +400,7 @@ footer {
   border:1px solid var(--card-border); border-top:0;
   border-radius:0 0 var(--radius-lg) var(--radius-lg); background:var(--card-body-bg);
 }
-.editor .cm-content .cm-card-end.cm-card-code { background:var(--ui-code-paper); }
+.editor .cm-content .cm-card-end:is(.cm-card-code,.cm-card-math) { background:var(--ui-code-paper); }
 .cm-card-end .block-end { display:none; }
 .editor .cm-content .cm-line.cm-global-header-line {
   border-bottom:1px solid var(--border-hairline); padding-bottom:6px; margin-bottom:6px;
@@ -410,7 +411,34 @@ footer {
 }
 .editor .cm-content .cm-global-header-line .cm-note-mode-language { color:var(--ui-muted); }
 .cm-global-summary { margin-inline-start:10px; pointer-events:none; user-select:none; vertical-align:middle; }
+/* Give each expression its own float context. If the result does not fit
+   beside the source, it can wrap below without covering the next line. */
+.editor .cm-content .cm-line.cm-calc-result-line { display:flow-root; }
+.cm-calc-result-line .calculation-result {
+  float:right; float:inline-end; box-sizing:border-box; max-width:100%; padding-inline-start:14px;
+  text-align:end; white-space:normal; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+  pointer-events:none;
+}
+.calculation-rate-date { font-size:.88em; font-weight:400; color:var(--ui-muted); }
+.editor .cm-content .cm-line.cm-card-end.cm-card-summary {
+  height:auto; min-height:28px; padding:5px 12px; background:var(--card-header-bg);
+  /* Keep the surrounding CodeMirror buffers and trailing break at zero height. */
+  border-top:1px dashed var(--border-subtle);
+}
+.cm-card-summary .calculation-result,.insights {
+  text-align:end; white-space:normal; overflow-wrap:anywhere; color:var(--ui-accent);
+  font:600 12px/1.4 ui-monospace,"SF Mono",Menlo,monospace; font-variant-numeric:tabular-nums;
+}
+.cm-card-summary .calculation-result { display:block; font-size:11.5px; }
+.insights {
+  flex:none; padding:7px 16px; background:color-mix(in srgb,var(--ui-bar) 55%,var(--ui-paper));
+  border-top:1px dashed var(--border-subtle);
+}
 @media (max-width:340px) {
+  .cm-calc-result-line .calculation-result { padding-inline-start:8px; }
+  .editor .cm-content .cm-line.cm-card-end.cm-card-summary { padding-inline:8px; }
+  .cm-card-summary .calculation-result { font-size:11px; }
+  .insights { padding:6px 12px; font-size:11px; }
   .cm-card-header .block-header { padding:3px 6px; gap:4px; }
   .cm-card-header .block-type { padding:0 4px; font-size:11.5px; }
   .cm-card-header .block-language { max-width:76px; padding:0 18px 0 6px; }

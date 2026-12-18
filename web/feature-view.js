@@ -11,9 +11,26 @@ import { isChecklistItem, taskMarker, TaskCheckbox } from './tasks.js';
 import { decorateCard, markCardEdges, finishCardHeader } from './block-cards.js';
 export { setRateListener } from './rates.js';
 class Result extends WidgetType {
-  constructor(text) { super(); this.text=text; }
-  eq(other) { return this.text===other.text; }
-  toDOM() { const el=document.createElement('span'); el.className='calculation-result'; el.textContent=' '+this.text; return el; }
+  constructor(text, date, inline = false) { super(); this.text = text; this.date = date; this.inline = inline; }
+  eq(other) { return this.text === other.text && this.date === other.date && this.inline === other.inline; }
+  toDOM() {
+    const result = document.createElement('span');
+    result.className = 'calculation-result';
+    result.textContent = this.text;
+    if (this.date) {
+      const date = document.createElement('span');
+      date.className = 'calculation-rate-date';
+      date.textContent = ' · ' + this.date;
+      result.append(date);
+    }
+    if (!this.inline) return result;
+    // CodeMirror measures the widget's outer edge for the end-of-line caret.
+    // Float only its child so the insertion point stays next to the equals sign.
+    const anchor = document.createElement('span');
+    anchor.className = 'calculation-anchor';
+    anchor.append(result);
+    return anchor;
+  }
 }
 const pendingLanguages=new Set();
 const blockNames={list:'block.checklist',math:'block.math',sum:'block.sum',avg:'block.average',count:'block.count',code:'block.code',env:'block.env'};
@@ -43,6 +60,7 @@ class BlockHeader extends WidgetType {
 class BlockEnd extends WidgetType { toDOM(){const el=document.createElement('span');el.className='block-end';el.textContent='';return el;} }
 const codeLine=Decoration.line({class:'cm-code-line'}), calcLine=Decoration.line({class:'cm-calc-line'});
 const mathLine=Decoration.line({class:'cm-calc-line cm-code-line'});
+const resultLine = Decoration.line({ class: 'cm-calc-result-line' });
 // Math has its own tokenizer, but uses the same styles as code languages.
 const mathTokenClasses = {
   variable: 'tok-variableName',
@@ -108,7 +126,7 @@ function decorate(view) {
     }
     if(scope.global && scope.mode==='code') decorateCode(view,scope,decorations);
     // Calculation lines: "12." is a number, not a list marker.
-    if(calculationModes.has(scope.mode)) {
+    if(!card && calculationModes.has(scope.mode)) {
       const last=Math.min(doc.lines,scope.last);
       // Lines of blocks nested in a whole-note mode belong to those blocks.
       const lineStyle = scope.mode === 'math' ? mathLine : calcLine;
@@ -127,8 +145,16 @@ function decorate(view) {
         decorations.push(Decoration.mark({class:mathTokenClasses[range.kind]}).range(line.from+range.from,line.from+range.to));
       }
     }
-    for (const result of scope.results) { const line=doc.line(result.line); decorations.push(Decoration.widget({widget:new Result(result.text + (result.rateDate ? ` · ${result.rateDate}` : '')),side:1}).range(line.to)); }
-    if (!scope.global && scope.summary && scope.end<=doc.lines) { const line=doc.line(scope.end); decorations.push(Decoration.widget({widget:new Result('  '+scope.summary),side:1}).range(line.to)); }
+    for (const result of scope.results) {
+      const row = doc.line(result.line);
+      decorations.push(resultLine.range(row.from));
+      decorations.push(Decoration.widget({ widget: new Result(result.text, result.rateDate, true), side: 1 }).range(row.to));
+    }
+    if (!scope.global && scope.summary && scope.end<=doc.lines) {
+      const row = doc.line(scope.end);
+      const summary = scope.kind === 'block' ? scope.summary : '   ' + scope.summary;
+      decorations.push(Decoration.widget({ widget: new Result(summary), side: 1 }).range(row.to));
+    }
   }
   for(let n=2;n<=doc.lines;n++) {
     const scope=scopeAt(doc,n); if(scope?.mode!=='list') continue;
