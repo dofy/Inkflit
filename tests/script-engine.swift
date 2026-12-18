@@ -82,6 +82,18 @@ import Foundation
         }
 
         try script("function main(s) {}")
+        try write(bundled.appendingPathComponent("other.js"), header)
+        try write(user.appendingPathComponent("broken.js"), "/** invalid **/")
+        try write(user.appendingPathComponent("sub/nested.js"), header.replacingOccurrences(of: "Fixture", with: "Nested"))
+        try files.createSymbolicLink(at: user.appendingPathComponent("escape.js"), withDestinationURL: bundled.appendingPathComponent("other.js"))
+        let catalog = manager.catalog()
+        check(catalog.count == 1 && catalog[0].label == "Fixture", "discovery skips invalid or nested entries and coalesces names")
+        guard case .user("test.js") = catalog[0].script else { fatalError("user override") }
+        try files.removeItem(at: entry)
+        let fallback = manager.catalog()
+        check(fallback.count == 1 && fallback[0].id != catalog[0].id, "stale ID cannot retarget a different script")
+        try files.removeItem(at: bundled.appendingPathComponent("other.js"))
+        try script("function main(s) {}")
         let meta = try manager.metadata(for: id)
         check(meta.name == "Fixture" && meta.api == 1 && meta.author == "Test" && meta.icon == "A"
             && meta.tags == "one,two" && meta.description == "Text" && meta.bias == -0.1, "v1 metadata")

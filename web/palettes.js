@@ -6,12 +6,13 @@ import { installPicker, pickerRows, renderNoteRow, clearPickerCache } from './no
 import { blockMenuOpen, closeBlockMenu } from './block-menu.js';
 import { closeLanguageMenu, languageMenuOpen } from './language-menu.js';
 import { select } from './notes.js';
-import { availableCommands, bindPaletteActions, runCommand, updateCommandState } from './commands.js';
+import { availableCommands, bindPaletteActions, commandShortcutLabel, runCommand, updateCommandState } from './commands.js';
 import { attachmentAt } from './attachments.js';
 import { attachmentPalette } from './attachment-palette.js';
+import { listTextScripts, runTextScript, scriptTarget } from './text-scripts.js';
 
 export function activePalette() {
-  return [commandPalette, searchPalette, attachmentPalette].find(palette => palette.open);
+  return [commandPalette, scriptPalette, searchPalette, attachmentPalette].find(palette => palette.open);
 }
 
 export function restoreLockedNoteFocus() {
@@ -68,8 +69,54 @@ function chooseCommand(command) {
   // Keep the confirmed color on screen while AppKit applies it.
   if (command.themeId) document.documentElement.dataset.editorTheme = command.themeId;
   restoreLockedNoteFocus();
-  commandHistory = [command.id, ...commandHistory.filter(id => id !== command.id)];
+  rememberCommand(command.id);
+}
+function rememberCommand(id) {
+  commandHistory = [id, ...commandHistory.filter(previous => previous !== id)];
   nativeHandler()?.postMessage({ type: 'commandHistory', ids: commandHistory });
+}
+
+const recentScript = () => commandHistory.find(id => id.startsWith('script.'));
+let scripts = [], scriptRequest = 0, scriptStatus;
+const scriptPalette = createPalette({
+  id: 'script',
+  rowHeight: 36,
+  prompt: '›',
+  rows: query => filterCommands(rankCommands(scripts, commandHistory), query),
+  empty: () => t(scriptStatus ?? (scripts.length ? 'palette.noMatchingCommands' : 'script.empty')),
+  renderRow: (row, item) => {
+    const name = document.createElement('bdi');
+    name.className = 'palette-row-title';
+    name.textContent = item.label;
+    row.append(name);
+    if (item.id === recentScript()) {
+      const key = document.createElement('kbd');
+      key.textContent = item.shortcut;
+      row.append(key);
+    }
+  },
+  selectionChanged: item => { $('script-hint').textContent = item?.detail || t('script.choose'); },
+  choose: item => runTextScript(item.id, rememberCommand, item.target),
+  closed: () => { scriptRequest++; scripts = []; focusNoteInput(); }
+});
+
+async function toggleScripts() {
+  if (scriptPalette.open) return scriptPalette.close();
+  const target = scriptTarget();
+  const request = ++scriptRequest;
+  scriptStatus = 'script.loading';
+  showPalette(scriptPalette);
+  try {
+    const rows = await listTextScripts();
+    if (request !== scriptRequest) return;
+    scripts = rows.map(row => ({ ...row, target,
+      shortcut: row.id === recentScript() ? commandShortcutLabel('repeat-text-script') : '' }));
+    scriptStatus = null;
+  } catch {
+    if (request !== scriptRequest) return;
+    scriptStatus = 'script.unavailable';
+  }
+  scriptPalette.render({ reset: true });
 }
 
 // First level: the commands, or while typing also every second-level option
@@ -134,6 +181,12 @@ export function cancelThemePreview() {
 export function openCommands() { if (app.state) { nativeCommand('state'); showPalette(commandPalette); } }
 
 bindPaletteActions({
+  toggleScripts,
+  repeatScript: () => {
+    const target = scriptPalette.open && scripts.length ? scripts[0].target : scriptTarget();
+    activePalette()?.close();
+    runTextScript(recentScript(), rememberCommand, target);
+  },
   toggleSearch: () => { if (searchPalette.open) searchPalette.close(); else openSearch(); },
   toggleCommands: () => { if (commandPalette.open) commandPalette.close(); else openCommands(); },
   toggleAttachments: () => { if (attachmentPalette.open) attachmentPalette.close(); else showPalette(attachmentPalette); },
@@ -144,6 +197,7 @@ export function applyPaletteLanguage() {
   for (const [id, label, placeholder, hint] of [
     ['search', 'palette.searchNotes', 'palette.searchAllNotes', 'palette.chooseNote'],
     ['command', 'palette.commandPalette', 'palette.searchCommands', 'palette.chooseCommand'],
+    ['script', 'script.palette', 'script.search', 'script.choose'],
     ['attachment', 'attachment.list', 'attachment.filter', 'attachment.chooseFromList']
   ]) {
     const input = $(id + '-input');

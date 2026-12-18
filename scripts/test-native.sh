@@ -4,6 +4,19 @@ cd "$(dirname "$0")/.."
 if [[ $# == 0 ]]; then bash scripts/test-script-engine.sh; fi
 source scripts/native-test-common.sh
 setup_native_test inkflit-native-test nativetest InkflitNativeTest.app
+if [[ $# == 0 || "${1:-}" == "--text-scripts" ]]; then
+  store="$test_dir/text-tools/source"
+  mkdir -p "$store/notes" "$store/backups" "$store/trash"
+  printf '%s' '😀abc' > "$store/notes/YQ.md"
+  printf '%s' 'second' > "$store/notes/Yg.md"
+  printf '%s' '{"version":1,"notes":[{"id":"a","updated":"1"},{"id":"b","updated":"2"}],"selected":"a"}' > "$store/index.json"
+  INKFLIT_ISOLATED_TEST=1 INKFLIT_FILE_STORAGE_TEST=1 INKFLIT_DATA_PATH="$store/index.json" \
+    INKFLIT_TEST_UI_LANGUAGE=en INKFLIT_TEXT_SCRIPTS_TEST=1 python3 -c 'import subprocess, sys
+sys.exit(subprocess.run([sys.argv[1]], timeout=50).returncode)' "$test_app/Contents/MacOS/Inkflit"
+  [[ "$(cat "$test_dir/text-tools/moved/notes/YQ.md")" == original ]]
+  echo 'PASS quit cancels pending script without writeback'
+  if [[ "${1:-}" == "--text-scripts" ]]; then exit 0; fi
+fi
 python3 - "$test_dir/attachments-store" "$test_app/Contents/MacOS/Inkflit" "${1:-}" <<'PY'
 import base64, json, os, pathlib, subprocess, sys
 root = pathlib.Path(sys.argv[1])

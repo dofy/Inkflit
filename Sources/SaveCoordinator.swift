@@ -11,7 +11,10 @@ final class SaveCoordinator {
 
     var url: URL!
     var requireExisting = false
-    var loaded: NoteSnapshot?
+    var loaded: NoteSnapshot? {
+        didSet { if let oldValue, let loaded { didReplace?(oldValue, loaded) } }
+    }
+    var didReplace: ((NoteSnapshot, NoteSnapshot) -> Void)?
     var report: ((Bool, String?, Int) -> Void)?
     private let files: Bool
     private let isolated: Bool
@@ -27,6 +30,7 @@ final class SaveCoordinator {
     private(set) var hasConflict = false
     static let quitRecoveryKey = "quitConflictBackup"
     var hasPending: Bool { pending != nil || reloading }
+    var currentRevision: Int { pending?.revision ?? savedRevision }
     var current: NoteSnapshot? { pending.flatMap { try? NoteFiles.decode(Data($0.json.utf8)) } ?? loaded }
 
     #if INKFLIT_NATIVE_TEST
@@ -188,6 +192,44 @@ final class SaveCoordinator {
                     self.scheduleRetry()
                     completion(.failure(error))
                 }
+            }
+        }
+    }
+
+    // The script-result prompt has paused WebKit and drained earlier saves.
+    // Both editor and background results go through the same writer. Never put
+    // a failed transform in the automatic retry queue.
+    func commitScript(_ note: StoredNote, replacing original: StoredNote, revision: Int,
+                      root: URL, cancellation: ScriptCancellation, completion: @escaping (Bool) -> Void) {
+        guard files, !hasPending, !writing, revision == savedRevision, root == url.deletingLastPathComponent(),
+              let expected = loaded, let index = expected.notes.firstIndex(of: original), note.id == original.id else {
+            completion(false); return
+        }
+        var updated = expected
+        updated.notes[index] = note
+        let next = updated, limit = NoteFiles.backupVersionLimit()
+        reloading = true
+        writer.async {
+            var committed = false
+            // Coordinate with file presenters as well as the app's serial queue.
+            NSFileCoordinator().coordinate(writingItemAt: NoteFiles.noteURL(root, original.id), options: .forReplacing,
+                                           writingItemAt: NoteFiles.index(root), options: .forReplacing, error: nil) { _, _ in
+                do {
+                    try cancellation.check()
+                    let disk = try NoteFiles.read(root)
+                    guard disk == expected else { return }
+                    if note != original {
+                        try NoteFiles.save(next, directory: root, backupLimit: limit, current: disk,
+                                           check: cancellation.check)
+                    }
+                    committed = true
+                } catch { return }
+            }
+            let success = committed
+            RunLoop.main.perform(inModes: [.common, .modalPanel]) {
+                self.reloading = false
+                if success { self.loaded = next }
+                completion(success)
             }
         }
     }

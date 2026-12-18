@@ -1,3 +1,5 @@
+import { checkScriptNotice } from './text-scripts.js';
+import { clearScriptToast } from './toast.js';
 import { closeDraft, draft, isProtected, protectionRequest, resumeDraft } from './note-protection.js';
 import { displayProtection } from './protected-note-view.js';
 import { EditorSelection, EditorState, Text, Transaction, Compartment, Prec } from '@codemirror/state';
@@ -77,6 +79,7 @@ const plainEnter = Prec.highest(keymap.of([{ key: 'Enter', run: view => { const 
 export const isEditing = () => !app.vimEnabled || !!getCM(app.editor)?.state?.vim?.insertMode;
 
 export function lockNotesForBlur() {
+  clearScriptToast();
   cancelPageMotion();
   if (draft) {
     attachmentPalette.close();
@@ -131,6 +134,7 @@ const saveOnChange = EditorView.updateListener.of(update => {
 function makeState(content, locked = false) {
   const initial = EditorState.create({ doc: content, selection: { anchor: nearestEditablePosition(Text.of(content.split('\n')), 0, 0, true) }, extensions: [
     ...(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorState.changeFilter.of(() => false)] : []),
+    EditorState.allowMultipleSelections.of(true),
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
     drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
     syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments, noteLinks,
@@ -142,6 +146,7 @@ function makeState(content, locked = false) {
 }
 
 function unmountEditor(keepHistory) {
+  clearScriptToast();
   closeBlockMenu(); closeLanguageMenu();
   if (!app.editor) return;
   refreshAttachments(null);
@@ -160,10 +165,12 @@ function mountEditor(id, focus = true) {
   bindVimMode();
   refreshNav(); refreshAttachments(app.editor.state); refreshInsights(); displayProtection(null, locked && focus);
   if (locked) $('mode').hidden = true; else if (focus) app.editor.focus();
+  if (!locked) queueMicrotask(checkScriptNotice);
 }
 
 // Navigation retains each note's undo history and viewport.
 export function changeEditor(id, direction = 0) {
+  clearScriptToast();
   hideEnvironmentValue(app.editor);
   const protectedPage = !!draft || isProtected(app.state?.notes.find(n => n.id === app.state.selected)?.content);
   if (draft) {

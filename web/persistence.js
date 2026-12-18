@@ -23,6 +23,10 @@ function cancelScheduledSave() {
   idleTimer = deadlineTimer = undefined;
 }
 
+export function flushScheduledSave() {
+  if (idleTimer !== undefined) sendSnapshot(true);
+}
+
 function sendSnapshot(force = false) {
   cancelScheduledSave();
   const revision = saveRevision;

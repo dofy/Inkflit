@@ -99,7 +99,7 @@ export function createPalette(options) {
     close() {
       if(panel.hidden)return;
       setOpen(false);
-      if(id === 'search' || id === 'attachment') {
+      if(id === 'search' || id === 'attachment' || id === 'script') {
         items=[];results.reset(0, 0);input.value='';
       }
       closed?.();

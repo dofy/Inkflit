@@ -36,6 +36,10 @@ const markdownAction = (plan, format) => editor => {
   return true;
 };
 const editorCommands = [
+  { id: 'text-scripts', label: 'script.palette', group: 'script.group', aliases: ['text script palette', '脚本', '腳本'],
+    key: 'b', shift: true, phase: 'palette', run: () => paletteActions?.toggleScripts() },
+  { id: 'repeat-text-script', label: 'script.repeat', group: 'script.group', aliases: ['repeat last script', '重跑'],
+    key: 'r', shift: true, phase: 'palette', run: () => paletteActions?.repeatScript() },
   { id: 'toggle-window-pin', label: () => `windowPin.${nextWindowPinMode()}`, group: windowGroup,
     aliases: ['toggle pin window', 'stay always on top', '图钉 固定窗口 置顶', '圖釘 固定視窗 置頂', 'ウインドウを固定'],
     key: 't', shift: true, phase: 'palette', run: () => {

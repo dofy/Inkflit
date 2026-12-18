@@ -1,4 +1,124 @@
 {
+  "script.group": {
+    "en": "Text Tools",
+    "zh-Hans": "文本工具",
+    "zh-Hant": "文字工具",
+    "ja": "テキストツール"
+  },
+  "script.palette": {
+    "en": "Run Text Script…",
+    "zh-Hans": "运行文本脚本…",
+    "zh-Hant": "執行文字腳本…",
+    "ja": "テキストスクリプトを実行…"
+  },
+  "script.repeat": {
+    "en": "Run Last Script Again",
+    "zh-Hans": "重跑上次脚本",
+    "zh-Hant": "重新執行上次的腳本",
+    "ja": "前回のスクリプトを再実行"
+  },
+  "script.search": {
+    "en": "Search text scripts",
+    "zh-Hans": "搜索文本脚本",
+    "zh-Hant": "搜尋文字腳本",
+    "ja": "テキストスクリプトを検索"
+  },
+  "script.choose": {
+    "en": "Run on selection or whole note",
+    "zh-Hans": "处理选区，无选区时处理全文",
+    "zh-Hant": "處理選取範圍，未選取時處理全文",
+    "ja": "選択範囲またはノート全体に適用"
+  },
+  "script.empty": {
+    "en": "No scripts yet. Add a .js file to scripts/ in the notes folder.",
+    "zh-Hans": "暂无脚本。可将 .js 文件放入笔记目录下的 scripts/。",
+    "zh-Hant": "尚無腳本。可將 .js 檔案放入筆記資料夾中的 scripts/。",
+    "ja": "スクリプトがありません。ノートフォルダ内の scripts/ に .js ファイルを追加してください。"
+  },
+  "script.loading": {
+    "en": "Loading scripts…",
+    "zh-Hans": "正在加载脚本…",
+    "zh-Hant": "正在載入腳本…",
+    "ja": "スクリプトを読み込み中…"
+  },
+  "script.missing": {
+    "en": "Script no longer available. Choose another script.",
+    "zh-Hans": "脚本已失效，请重新选择",
+    "zh-Hant": "腳本已失效，請重新選擇",
+    "ja": "スクリプトが見つかりません。選び直してください。"
+  },
+  "script.noRecent": {
+    "en": "Run a script first",
+    "zh-Hans": "还没有运行过脚本",
+    "zh-Hant": "尚未執行過腳本",
+    "ja": "先にスクリプトを実行してください"
+  },
+  "script.busy": {
+    "en": "A script is already running on this note",
+    "zh-Hans": "这条笔记已有脚本正在运行",
+    "zh-Hant": "此筆記已有腳本在執行",
+    "ja": "このノートでスクリプトを実行中です"
+  },
+  "script.locked": {
+    "en": "Note locked. Script not applied.",
+    "zh-Hans": "笔记已锁定，脚本未应用",
+    "zh-Hant": "筆記已鎖定，腳本未套用",
+    "ja": "ノートがロックされているため、適用できませんでした"
+  },
+  "script.conflict": {
+    "en": "Note changed or unavailable. Result not applied.",
+    "zh-Hans": "笔记已变更或不可用，结果未应用",
+    "zh-Hant": "筆記已變更或無法使用，結果未套用",
+    "ja": "ノートが変更されたか利用できないため、結果を適用しませんでした"
+  },
+  "script.done": {
+    "en": "Script finished",
+    "zh-Hans": "脚本已完成",
+    "zh-Hant": "腳本已完成",
+    "ja": "スクリプトが完了しました"
+  },
+  "script.warning": {
+    "en": "Script reported an error",
+    "zh-Hans": "脚本报告了错误",
+    "zh-Hant": "腳本回報錯誤",
+    "ja": "スクリプトからエラーが報告されました"
+  },
+  "script.failed": {
+    "en": "Script failed",
+    "zh-Hans": "脚本运行失败",
+    "zh-Hant": "腳本執行失敗",
+    "ja": "スクリプトの実行に失敗しました"
+  },
+  "script.timeout": {
+    "en": "Script stopped after timing out",
+    "zh-Hans": "脚本运行超时，已停止",
+    "zh-Hant": "腳本執行逾時，已停止",
+    "ja": "タイムアウトのためスクリプトを停止しました"
+  },
+  "script.limit": {
+    "en": "Script exceeded the size or memory limit",
+    "zh-Hans": "脚本超出大小或内存限制",
+    "zh-Hant": "腳本超出大小或記憶體限制",
+    "ja": "サイズまたはメモリの上限を超えました"
+  },
+  "script.markers": {
+    "en": "Protected markers would change. Result not applied.",
+    "zh-Hans": "脚本会改动受保护的标记，结果未应用",
+    "zh-Hant": "腳本會變更受保護的標記，結果未套用",
+    "ja": "保護されたマーカーが変わるため、結果を適用しませんでした"
+  },
+  "script.unavailable": {
+    "en": "Cannot run scripts right now",
+    "zh-Hans": "暂时无法运行脚本",
+    "zh-Hant": "暫時無法執行腳本",
+    "ja": "現在スクリプトを実行できません"
+  },
+  "script.copy": {
+    "en": "Copy full text",
+    "zh-Hans": "复制全文",
+    "zh-Hant": "複製全文",
+    "ja": "全文をコピー"
+  },
   "attachment.choose": {
     "en": "Add Attachments…",
     "zh-Hans": "添加附件…",
