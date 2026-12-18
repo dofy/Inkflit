@@ -504,6 +504,8 @@ enum NativeAttachmentTest {
     }
 
     private static func testSelectionVisibility(_ app: AppDelegate, theme: String) async throws {
+        fputs("Testing selection theme=\(theme)\n", stderr)
+        fflush(stderr)
         _ = try await app.web.callAsyncJavaScript(#"""
             if (document.documentElement.dataset.editorTheme !== theme) throw Error('unexpected editor theme');
             const content = 'test      tail\n// test      tail\n:::inkflit code\ntest      tail\n:::end';
@@ -511,16 +513,26 @@ enum NativeAttachmentTest {
             window.inkflitSelectNote('picker', true);
             """#, arguments: ["theme": theme], contentWorld: .page)
         for (line, label) in [(1, "body"), (2, "comment"), (4, "code")] {
+            fputs("Testing selection theme=\(theme) line=\(label)\n", stderr)
+            fflush(stderr)
             let result = try await app.web.callAsyncJavaScript(#"""
                 const view = document.querySelector('.cm-content').cmTile.root.view;
                 const source = view.state.doc.line(line);
                 const from = source.from + source.text.indexOf('test');
                 view.dispatch({ selection: { anchor: from, head: from + 7 }, scrollIntoView: true });
-                await new Promise(resolve => setTimeout(resolve, 50));
-                const selection = document.querySelector('.cm-selectionBackground');
+                // Reading CodeMirror geometry flushes its pending layer measurements
+                // even when the offscreen host is not receiving animation frames.
+                const start = view.coordsAtPos(from, 1);
+                const selection = view.dom.querySelector('.cm-selectionBackground');
                 const bounds = selection?.getBoundingClientRect();
-                const active = document.querySelector('.cm-activeLine');
-                if (!bounds?.width || !active?.textContent.includes('test')) throw Error('selection or active line missing');
+                const active = view.contentDOM.querySelector('.cm-activeLine');
+                const activeHasTest = !!active?.textContent.includes('test');
+                const activeOnLine = !!active && view.posAtDOM(active) === source.from;
+                const selectionOnLine = !!bounds && !!start && bounds.top < start.bottom && bounds.bottom > start.top;
+                if (!bounds?.width || !selectionOnLine || !activeHasTest || !activeOnLine) {
+                  throw Error(`selection probe theme=${theme} line=${label} width=${bounds?.width ?? 'missing'} ` +
+                    `selectionOnLine=${selectionOnLine} activeHasTest=${activeHasTest} activeOnLine=${activeOnLine} focused=${view.hasFocus}`);
+                }
                 const probe = document.querySelector('#selection-color-probe') ?? document.createElement('div');
                 probe.id = 'selection-color-probe';
                 probe.style.cssText = 'position:fixed;left:12px;bottom:48px;width:12px;height:12px;z-index:100;pointer-events:none';
@@ -531,7 +543,7 @@ enum NativeAttachmentTest {
                 const width = view.defaultCharacterWidth;
                 return [[bounds.right - width * 2.5, center], [bounds.right + width * 1.5, center],
                         [reference.left + reference.width / 2, reference.top + reference.height / 2]];
-                """#, arguments: ["line": line], contentWorld: .page)
+                """#, arguments: ["line": line, "label": label, "theme": theme], contentWorld: .page)
             guard let points = result as? [[CGFloat]], points.count == 3, points.allSatisfy({ $0.count == 2 }) else {
                 throw Failure.check("invalid selection sample")
             }
@@ -556,7 +568,7 @@ enum NativeAttachmentTest {
                     && abs(first.blueComponent - second.blueComponent) < 0.02
             }
             try check(samples.count == 3 && matches(samples[0], samples[2]) && !matches(samples[1], samples[2]),
-                      "\(label): the selected pixels should use the selection color and the adjacent pixels should show the active line (\(samples))")
+                      "theme=\(theme) line=\(label) expected selection color only on selected pixels (\(samples))")
         }
         _ = try await app.web.callAsyncJavaScript("document.querySelector('#selection-color-probe')?.remove();", contentWorld: .page)
         print("PASS selection is visible over active body, comment and code lines in \(theme)")

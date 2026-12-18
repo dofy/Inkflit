@@ -6,15 +6,16 @@ import { chromium } from 'playwright-core';
 import { performance } from 'node:perf_hooks';
 import { dragNote } from '../tests/headless/panel-pointer.mjs';
 import { checkFormInput } from '../tests/headless/focus-input.mjs';
+import { checkSelection } from '../tests/headless/selection.mjs';
 import themes from '../Resources/EditorThemes.json' with { type: 'json' };
 
 if (process.argv.length !== 2) throw Error('Usage: npm run test:headless');
 
 const start = performance.now();
 const elapsed = since => Math.round(performance.now() - since);
-const bundle = async entry => (await build({
+const bundle = async (entry, background = false) => (await build({
   entryPoints: [entry], bundle: true, write: false, format: 'iife', target: 'safari16',
-  minify: entry === 'web/editor.js', define: { INKFLIT_BACKGROUND: 'false' }
+  minify: entry === 'web/editor.js' || background, define: { INKFLIT_BACKGROUND: String(background) }
 })).outputFiles[0].contents;
 
 const origin = 'https://inkflit.test';
@@ -36,7 +37,11 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
   });
   let timer;
   try {
+    const background = name === 'selection' && await bundle('tests/native-input.js', true);
     await context.route('**/*', route => {
+      if (background && route.request().url() === origin + '/editor.js') {
+        return route.fulfill({ body: Buffer.from(background), contentType: 'text/javascript' });
+      }
       const asset = assets.get(route.request().url());
       return asset ? route.fulfill(asset) : route.abort();
     });
@@ -48,6 +53,10 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
     });
     const exercise = async () => {
       await page.goto(origin + '/index.html');
+      if (background) {
+        await checkSelection(page, themes.map(theme => theme.id));
+        return [];
+      }
       await page.addScriptTag({ content: checks });
       if (name === 'chrome') await page.exposeFunction('hoverScript', async enabled => {
         if (!enabled) return page.mouse.move(0, 0);
@@ -77,6 +86,7 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
 
 try {
   console.log('Chromium', browser.version());
+  await run('selection', 15, { width: 440, height: 530 });
   await run('typography', 15);
   await run('comments', 15);
   await run('cursor', 15);
