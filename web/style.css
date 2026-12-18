@@ -23,7 +23,7 @@
   --indicator-bar-width: 2.5px;
 
   --opacity-disabled: .35;
-  --opacity-writing-chrome: .35;
+  --opacity-writing-chrome: .28;
   --opacity-app-edge: .85;
   --opacity-subtle: .72;
 
@@ -600,11 +600,11 @@ footer {
 }
 
 /* All list palettes are anchored to the same point below the toolbar. */
-.palette-card, .block-menu, .attachment-hover-preview {
+.palette-card, .block-menu, .attachment-hover-preview, .note-password-form {
   --panel-highlight: inset 0 1px 0 rgb(255 255 255 / .05);
 }
 @supports (color: light-dark(white, black)) {
-  .palette-card, .block-menu, .attachment-hover-preview {
+  .palette-card, .block-menu, .attachment-hover-preview, .note-password-form {
     --panel-highlight: inset 0 1px 0 light-dark(rgb(255 255 255 / .65), rgb(255 255 255 / .05));
   }
 }
@@ -983,17 +983,82 @@ footer {
 
 #note-lock[hidden],.note-password-form[hidden],#editor[hidden]{display:none}
 #note-lock[data-locked=true] .open-shackle,#note-lock[data-locked=false] .closed-shackle,.note-password-form .open-shackle{display:none}
-.note-password-form{--password-error:var(--ui-error);width:min(290px,calc(100% - 36px));margin:auto;display:grid;justify-items:stretch;gap:10px;color:var(--ink)}
-.note-password-form>svg{width:32px;height:32px;justify-self:center;color:var(--accent)}
-.note-password-form h2,.note-password-form p{margin:0;text-align:center}
-.note-password-form h2{font-size:16px}
-.note-password-form p{font-size:12px;line-height:1.45}
-.note-password-form p:empty{display:none}
-.note-password-form input{min-width:0;padding:7px 9px;border:1px solid var(--ui-border);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
-.note-password-form input[aria-invalid=true]{border-color:var(--password-error);outline-color:var(--password-error)}
-.note-password-form>div{display:flex;gap:8px;justify-content:center}
-.note-password-form button{padding:5px 12px;border:1px solid var(--ui-border);border-radius:5px;color:var(--ui-button);background:var(--ui-bar)}
-.protection-error{color:var(--password-error)}
+.note-page:has(.note-password-form:not([hidden])) {
+  overflow-y: auto;
+  padding-block: var(--space-2);
+}
+.note-password-form {
+  --password-error: var(--ui-error);
+  --vault-bg: color-mix(in srgb, var(--ui-bar) 45%, var(--ui-paper));
+  /* Keep the entire form scrollable between the toolbar and status bar. */
+  flex: none; width: min(312px, calc(100% - 32px));
+  margin: auto; padding: 24px 22px 22px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+  border: 1px solid var(--ui-border); border-radius: var(--radius-xl);
+  background: var(--vault-bg); color: var(--ui-ink);
+  box-shadow: var(--panel-highlight), 0 10px 26px rgb(0 0 0 / .10);
+}
+.note-password-form > svg {
+  width: 48px; height: 48px; padding: 12px; justify-self: center;
+  border-radius: 50%; background: var(--surface-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--border-accent-strong);
+  color: var(--ui-accent);
+}
+.note-password-form h2 {
+  margin: 2px 0 0; text-align: center;
+  font-size: 15px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em;
+}
+.note-password-form p {
+  margin: 0; text-align: center;
+  font-size: 12px; line-height: 1.5; color: var(--ui-muted);
+}
+.note-password-form p:empty { display: none }
+.note-password-form .protection-error { color: var(--password-error); font-weight: 500 }
+.note-password-form input {
+  min-width: 0; height: 34px; padding: 0 11px;
+  border: 1px solid var(--ui-border); border-radius: var(--radius-md);
+  background: var(--ui-paper); color: var(--ui-ink); caret-color: var(--ui-cursor);
+  font: inherit;
+}
+.note-password-form input::placeholder { color: var(--ui-muted); opacity: 1 }
+.note-password-form input:focus {
+  outline: 2px solid var(--ui-accent); outline-offset: -1px;
+  border-color: var(--ui-accent);
+}
+.note-password-form input[aria-invalid=true] {
+  border-color: var(--password-error); outline-color: var(--password-error);
+}
+.note-password-form > div { display: flex; gap: var(--space-2); margin-top: 2px }
+.note-password-form button {
+  flex: 1; min-width: 0; min-height: 32px; padding: 4px 8px;
+  border: 1px solid var(--ui-border); border-radius: var(--radius-md);
+  background: var(--ui-paper); color: var(--ui-ink);
+  font-size: 13px; font-weight: 500; text-wrap: balance;
+}
+.note-password-form button[type=submit] {
+  background: var(--ui-accent); color: var(--ui-paper);
+  border-color: transparent; font-weight: 600;
+}
+.note-password-form button[type=submit]:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-paper) 24%, transparent),
+              0 2px 8px color-mix(in srgb, var(--ui-accent) 28%, transparent);
+}
+.note-password-form button[type=button]:hover:not(:disabled) { background: var(--ui-bar) }
+@media (max-width: 340px), (max-height: 360px) {
+  .note-password-form {
+    width: min(300px, calc(100% - 20px));
+    padding: 16px 14px 14px; gap: var(--space-2);
+  }
+  .note-password-form > svg { width: 38px; height: 38px; padding: 9px }
+  .note-password-form h2 { font-size: 14px }
+  .note-password-form input { height: 30px; padding: 0 9px }
+  .note-password-form button { min-height: 30px; font-size: 12.5px }
+}
+@media (max-height: 310px) {
+  /* Leave room for an unlock error without pushing the action offscreen. */
+  .note-password-form { padding-block: 9px; gap: 6px }
+  .note-password-form h2, .note-password-form > div { margin-top: 0 }
+}
 
 /* Reserve the status bar for errors, even on the smallest note window. */
 #save.error {
@@ -1071,8 +1136,8 @@ footer {
     max-width:min(12em,44vw,var(--attachment-label-room))
   }
 }
-:root.writing header:not(:focus-within,:has([aria-expanded=true])),
-:root.writing footer:not(:focus-within,:has(.error)) { opacity:var(--opacity-writing-chrome) }
+:root.writing header:not(:focus-within,:has([aria-expanded=true]),:hover),
+:root.writing footer:not(:focus-within,:has(.error),:hover) { opacity:var(--opacity-writing-chrome) }
 @media (prefers-reduced-motion:no-preference) {
   header, footer { transition:opacity var(--duration-focus) var(--ease-out) }
 }

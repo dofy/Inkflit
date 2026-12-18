@@ -9,8 +9,9 @@ import { largeNote } from './large-note.js';
 import { attachmentEditing, inlineStyles } from './inline.js';
 import { cards, cardStyles } from './cards.js';
 import { calculations, calculationStyles } from './calculations.js';
+import { writingAndLock, focusStyles } from './focus.js';
 
-const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading, largeNote, cards, calculations };
+const scenes = { typography, comments, cursor, checklist, environment, chrome, themes, reading, largeNote, cards, calculations, writingAndLock };
 window.runChecks = async (name, theme) => {
   window.setLanguage('en');
   window.setEditorTheme('github-light');
@@ -20,6 +21,7 @@ window.runChecks = async (name, theme) => {
   if (name === 'typography') attachmentEditing();
   if (name === 'chrome') {
     window.setEditorTheme(theme);
+    focusStyles();
     await calculationStyles();
     cardStyles();
     inlineStyles();
