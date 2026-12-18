@@ -74,6 +74,7 @@ enum NativeDesktop {
         }
     }
 
+    #if !INKFLIT_SETTINGS_PROOF
     @MainActor
     static func probe(_ app: AppDelegate) {
         Task {
@@ -102,5 +103,6 @@ enum NativeDesktop {
             } catch { fail("WKWebView probe: \(error)") }
         }
     }
+    #endif
     #endif
 }

@@ -482,9 +482,20 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     @objc private func applyFilter(_ sender: NSButton) { filter = sender.tag; refresh() }
     @objc private func reload() { library?.reload() }
 
+    #if INKFLIT_SETTINGS_PROOF
+    var proofDesktop: ProofDesktop?
+    var proofRows: [ScriptListing] { rows }
+    var proofTable: NSTableView { table }
+    var proofDetails: NSTextView { detail }
+    var proofFilters: [NSButton] { filterButtons }
+    #endif
+
     private var actions: ScriptActions? {
         guard let folder = library?.inventory?.folder else { return nil }
-        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        #if INKFLIT_SETTINGS_PROOF
+        guard let proofDesktop else { NativeDesktop.fail("missing desktop double") }
+        return proofDesktop.actions(folder)
+        #elseif INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
         NativeDesktop.fail("external script operation")
         #else
         return ScriptActions(folder: folder, editor: { url in
@@ -518,11 +529,16 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     }
 
     @objc private func remove() {
-        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE && !INKFLIT_SETTINGS_PROOF
         NativeDesktop.fail("unexpected trash confirmation")
         #else
         guard let item = selected, item.script.user, let actions, let window, window.attachedSheet == nil else { return }
+        #if INKFLIT_SETTINGS_PROOF
+        guard let proofDesktop else { NativeDesktop.fail("missing confirmation double") }
+        let alert = ProofConfirmation(desktop: proofDesktop)
+        #else
         let alert = NSAlert()
+        #endif
         alert.messageText = L("scripts.confirm")
         alert.informativeText = "scripts/" + item.script.displayFile + "\n" + L("scripts.confirmDetail")
         alert.addButton(withTitle: L("app.cancel"))

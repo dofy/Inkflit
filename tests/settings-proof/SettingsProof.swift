@@ -1,0 +1,197 @@
+import AppKit
+
+@main @MainActor enum SettingsProof {
+    static func main() {
+        NativeDesktop.preflight()
+        let env = ProcessInfo.processInfo.environment
+        guard CommandLine.arguments.count == 1, let path = env["INKFLIT_TEST_ROOT"],
+              Bundle.main.bundleIdentifier?.hasPrefix("local.inkflit.tests.settings.") == true,
+              env["INKFLIT_DATA_PATH"] == path + "/store/index.json",
+              env["CFFIXED_USER_HOME"] == path + "/home", env["HOME"] == path + "/home" else {
+            NativeDesktop.fail("invalid settings fixture")
+        }
+        let root = URL(fileURLWithPath: path, isDirectory: true)
+        let notes = root.appendingPathComponent("store", isDirectory: true)
+        for name in ["store", "images", "home", "tmp"] {
+            let folder = root.appendingPathComponent(name, isDirectory: true)
+            // Foundation can populate the private home and caches during startup.
+            guard folder.resolvingSymlinksInPath().path == folder.path,
+                  let contents = try? FileManager.default.contentsOfDirectory(atPath: folder.path),
+                  name == "home" || name == "tmp" || contents.isEmpty else {
+                NativeDesktop.fail("fixture directory unavailable")
+            }
+        }
+        _ = NotificationCenter.default.addObserver(forName: NSWindow.didBecomeMainNotification,
+                                                    object: nil, queue: nil) { _ in
+            NativeDesktop.fail("window became main")
+        }
+        NSApplication.shared.setActivationPolicy(.accessory)
+        guard NSApp.activationPolicy() == .accessory, !NSApp.isActive else {
+            NativeDesktop.fail("unexpected activation policy")
+        }
+        do {
+            try seed(notes)
+            let output = root.appendingPathComponent("images")
+            try scenes(notes, output: output, japanese: false)
+            try scenes(notes, output: output, japanese: true)
+            guard !NSApp.isActive, NSApp.keyWindow == nil, !NSApp.windows.contains(where: \.isVisible) else {
+                NativeDesktop.fail("unexpected window at exit")
+            }
+        } catch { NativeDesktop.fail("settings fixture or output failed") }
+    }
+
+    private static func seed(_ notes: URL) throws {
+        let note = StoredNote(id: "fixture", content: "Sample", updated: "2026-01-01T00:00:00Z")
+        try NoteFiles.create(NoteSnapshot(notes: [note], selected: note.id), in: notes)
+        try NoteFiles.writeSnippets([UserSnippet(trigger: "review", content: "请核对标题、日期和链接。"),
+                                     UserSnippet(trigger: "todo", content: "下一步\n- [ ] 整理草稿"),
+                                     UserSnippet(trigger: "done", content: "已完成校对。")], to: notes)
+        let scripts = notes.appendingPathComponent("scripts")
+        try FileManager.default.createDirectory(at: scripts, withIntermediateDirectories: false)
+        let bad = """
+        /**
+        {"api":1,"name":"Broken"}
+        **/
+        function main(state) {
+          const }
+        """
+        try bad.write(to: scripts.appendingPathComponent("Broken.js"), atomically: false, encoding: .utf8)
+    }
+
+    // Set only process-local preferences. The controller constructs its labels
+    // once, so change locale by rebuilding it serially in this same process.
+    private static func appearance(_ language: String, dark: Bool, disabled: ScriptID? = nil) {
+        UserDefaults.standard.register(defaults: [
+            "language": language, "editorColorTheme": dark ? "github-dark" : "github-light",
+            "disabledTextScripts": disabled.map { [$0.preferenceKey] } ?? []
+        ])
+        guard Localization.current == language, EditorColorTheme.current.appearance == (dark ? "dark" : "light") else {
+            NativeDesktop.fail("fixture preferences missing")
+        }
+        NSApp.appearance = EditorColorTheme.current.nativeAppearance
+    }
+
+    private static func controller(_ notes: URL) -> SettingsController {
+        func forbidden() -> Never { NativeDesktop.fail("unrelated settings action") }
+        let controller = SettingsController(
+            getShortcut: { "⌘⇧N" }, saveShortcut: { _, _ in forbidden() }, clearShortcut: { forbidden() },
+            resetShortcut: { forbidden() }, getStorage: { NoteFiles.index(notes).path },
+            changeStorage: { _, _ in forbidden() }, getVimEnabled: { false }, setVimEnabled: { _ in forbidden() },
+            getVimDoubleEscape: { false }, setVimDoubleEscape: { _ in forbidden() },
+            getVimClipboardSync: { false }, setVimClipboardSync: { _ in forbidden() },
+            getIndentation: { "spaces2" }, setIndentation: { _ in forbidden() },
+            getCodeLineNumbers: { .init() }, setCodeLineNumbers: { _ in forbidden() },
+            setColorTheme: { _ in forbidden() }, getTypography: { .init() }, setTypography: { _ in forbidden() },
+            resetWindowSize: { forbidden() }, loginStatus: { .notRegistered }, setLogin: { _ in forbidden() }, updater: nil)
+        controller.loadSnippets = { try NoteFiles.readSnippets(notes) }
+        controller.loadPlaceholders = { $0([]) }
+        controller.loadSnippetControls = { $0([]) }
+        controller.saveSnippets = { _ in forbidden() }
+        controller.reloadSnippets()
+        return controller
+    }
+
+    private static func scenes(_ notes: URL, output: URL, japanese: Bool) throws {
+        let language = japanese ? "ja" : "zh-Hans"
+        appearance(language, dark: false)
+        let desktop = ProofDesktop(notes: notes)
+        let title = japanese ? "空白を整理" : "清理首尾空格"
+        let description = japanese ? "テキストの前後の空白を取り除きます。" : "移除文本开头和末尾的多余空格，保留段落格式。"
+        let sample = """
+        /**
+        {"api":1,"name":"\(title)","description":"\(description)"}
+        **/
+        function main(state) { state.text = state.text.trim() }
+        """
+        try sample.write(to: desktop.scripts.appendingPathComponent("Trim.js"), atomically: true, encoding: .utf8)
+        let settings = controller(notes)
+        let library = TextScriptLibrary(load: { folder in
+            guard folder == notes else { NativeDesktop.fail("unexpected inventory root") }
+            return ScriptManager(notesDirectory: folder).inventory { request in
+                request.syntax == .user("Broken.js") ? ScriptIssue(.token, 5) : nil
+            }
+        })
+        settings.scriptLibrary = library
+        library.didChange = { [weak settings] in settings?.refreshScripts() }
+        guard let window = settings.window as? SettingsWindow, let content = window.contentView else {
+            NativeDesktop.fail("no settings content")
+        }
+        defer {
+            library.settingsVisible = false
+            library.didChange = nil
+            window.orderOut(nil)
+            window.close()
+        }
+        let size = japanese ? NSSize(width: 736, height: 464) : NSSize(width: 784, height: 576)
+        window.setContentSize(size)
+        window.isRestorable = false
+        NativeDesktop.present(window)
+        settings.select(.snippets)
+        settings.showScripts()
+        content.layoutSubtreeIfNeeded()
+        let page = content.requireView(TextScriptSettings.self)
+        page.proofDesktop = desktop
+        waitForInventory { page.proofRows.count >= 4 }
+        guard page.proofRows.count == 29, page.proofRows[0].script == .user("Broken.js"),
+              page.proofRows[0].issue == ScriptIssue(.token, 5),
+              page.proofRows[1].script == .user("Trim.js"), page.proofRows[1].label == title,
+              page.proofRows.dropFirst(2).allSatisfy({ !$0.script.user && $0.issue == nil }) else {
+            NativeDesktop.fail("unexpected catalog")
+        }
+        let proof = ContentProof(window: window, root: content, size: size, output: output)
+        if japanese {
+            try proof.scripts(page, row: 1, name: "05-japanese")
+            return
+        }
+
+        try proof.scripts(page, row: 1, name: "01-user")
+        let disabled = page.proofRows[2].script
+        appearance(language, dark: true, disabled: disabled)
+        settings.refreshTheme()
+        settings.refreshScripts()
+        try proof.scripts(page, row: 0, name: "02-failure-dark", disabled: disabled)
+        appearance(language, dark: false, disabled: disabled)
+        settings.refreshTheme()
+        settings.refreshScripts()
+        try proof.scripts(page, row: 3, name: "03-built-in")
+        settings.showSnippets()
+        try proof.snippets(settings.testSnippetsEditor())
+        settings.showScripts()
+        try exerciseActions(page, desktop: desktop)
+    }
+
+    private static func waitForInventory(_ ready: () -> Bool) {
+        let limit = ProcessInfo.processInfo.systemUptime + 3
+        while !ready() {
+            guard ProcessInfo.processInfo.systemUptime < limit else { NativeDesktop.fail("inventory timeout") }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+    }
+
+    private static func exerciseActions(_ page: TextScriptSettings, desktop: ProofDesktop) throws {
+        func send(_ key: String) {
+            page.layoutSubtreeIfNeeded()
+            let button = page.requireView(NSButton.self) { $0.title == L(key) }
+            guard button.isEnabled, button.target === page, button.sendAction(button.action, to: page) else {
+                NativeDesktop.fail("script button action failed")
+            }
+        }
+        send("scripts.new")
+        waitForInventory {
+            let row = page.proofTable.selectedRow
+            return page.proofRows.indices.contains(row) && page.proofRows[row].script == .user(desktop.newFile)
+        }
+        let original = try Data(contentsOf: desktop.created)
+        guard desktop.calls == ["edit"], !original.isEmpty else { NativeDesktop.fail("new script was not opened") }
+        send("scripts.open")
+        send("scripts.finder")
+        send("scripts.delete")
+        guard desktop.calls == ["edit", "edit", "reveal", "cancel"],
+              try Data(contentsOf: desktop.created) == original else { NativeDesktop.fail("cancel changed the file") }
+        send("scripts.delete")
+        waitForInventory { !page.proofRows.contains { $0.script == .user(desktop.newFile) } }
+        guard desktop.calls == ["edit", "edit", "reveal", "cancel", "confirm", "trash"],
+              try Data(contentsOf: desktop.removed) == original else { NativeDesktop.fail("wrong simulated trash result") }
+        print("PASS page actions and simulated cancel/confirm")
+    }
+}
