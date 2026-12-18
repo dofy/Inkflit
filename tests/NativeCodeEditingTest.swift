@@ -1120,6 +1120,11 @@ final class NativeCodeEditingTest {
         }
     }
     static func startCommandPalette(_ app: AppDelegate) {
+        #if !INKFLIT_INTERACTIVE
+        if NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" {
+            SceneTrace.log("protection focus editor")
+        }
+        #endif
         running=NativeCodeEditingTest(app);app.showWindow()
         running?.focusNoteEditor {
             if NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" {
@@ -1642,11 +1647,23 @@ final class NativeCodeEditingTest {
 
     private func testProtectedNote() {
         #if !INKFLIT_INTERACTIVE
+        SceneTrace.log("protection editor ready")
+        let trace = "const stage = name => window.webkit.messageHandlers.nativeProtectionTrace.postMessage(name);"
+        let advance = "checkLayout(); if (incoming) window.nativeFinishProtectionTurn(page, outgoing, incoming, departing);"
         app.testProtectionFocus = true
+        #else
+        let trace = "const stage = () => {};"
+        let advance = "await new Promise(resolve => requestAnimationFrame(resolve));"
         #endif
         Task { @MainActor in
             do {
+                #if !INKFLIT_INTERACTIVE
+                ProtectionTrace.install(on: app.web)
+                #endif
+                SceneTrace.log("protection start script")
                 _ = try await app.web.callAsyncJavaScript(#"""
+                    \#(trace)
+                    stage('begin');
                     const el = id => document.getElementById(id);
                     const check = (ok, what) => { if (!ok) throw Error(what); };
                     const wait = async fn => {
@@ -1679,32 +1696,45 @@ final class NativeCodeEditingTest {
                     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 2;
                     const image = canvas.toDataURL().split(',')[1];
                     const addImage = () => attachment({action:'import-image',noteID:id,data:image,name:'fixture.png'});
+                    stage('importImage');
                     const firstImage = await addImage();
                     const preview = item => attachment({action:'thumbnail',path:item.path});
                     const blocked = async promise => { try { await promise; return false; } catch { return true; } };
+                    stage('replaceNote');
                     await window.inkflitNotesOperation({action:'replace',id,content:secret});
+                    stage('plainCommands');
                     check(!palette('decrypt remove password'), 'ordinary note has remove encryption command');
+                    stage('openEncryption');
                     palette('set note password', true);
                     const password = el('note-password'), confirm = el('confirm-password');
                     const expectFieldError = (field, message) => {
                       check(field.getAttribute('aria-invalid') === 'true' && document.activeElement === field &&
                             el('protection-error').textContent === message, 'expected password feedback: ' + message);
                     };
+                    stage('emptyField');
                     enter(''); expectFieldError(password, 'Enter a password.');
+                    stage('emptyConfirmation');
                     enter(pw); expectFieldError(confirm, 'Re-enter the password.');
+                    stage('mismatch');
                     confirm.value = 'does not match'; enter(pw);
                     expectFieldError(confirm, 'Enter the same password twice.');
+                    stage('encrypt');
                     enter(pw, true);
+                    stage('awaitLock');
                     await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-lock').hidden);
+                    stage('lockedPrivacy');
                     check(!el('note-password-form').hidden && !el('editor').textContent.includes(secret), 'locked page exposed editor');
                     check(!window.exportNotesJSON().includes(secret) && !window.exportNotesJSON().includes(pw), 'snapshot exposed plaintext');
+                    stage('lockedAttachments');
                     check(await blocked(preview(firstImage)) && await blocked(addImage()), 'locked attachment accessible');
+                    stage('lockedCommands');
                     check(!palette('set note password'), 'locked note has encrypt command');
                     check(palette('unlock protected note') && !palette('manual relock note'), 'locked commands');
                     for (const [language, message] of [
                       ['en', 'Enter a password.'], ['zh-Hans', '请输入密码。'],
                       ['zh-Hant', '請輸入密碼。'], ['ja', 'パスワードを入力してください。'],
                     ]) {
+                      stage('localizedFeedback');
                       window.setLanguage(language);
                       el('protection-submit').click();
                       expectFieldError(password, message);
@@ -1718,58 +1748,80 @@ final class NativeCodeEditingTest {
                       input.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter',bubbles:true,cancelable:true}));
                       check(el('command-panel').hidden, 'command was not selected: ' + query);
                     };
+                    stage('caret');
                     password.value = 'partly typed'; password.setSelectionRange(3, 3);
                     chooseWithEnter('first note top start');
                     check(document.activeElement === password && password.value === 'partly typed' && password.selectionStart === 3,
                           'command did not return focus and caret to the password field');
+                    stage('shortcut');
                     el('pin-window').focus();
                     el('pin-window').dispatchEvent(new KeyboardEvent('keydown', {key:'1',code:'Digit1',metaKey:true,bubbles:true,cancelable:true}));
                     check(document.activeElement === password, 'direct note shortcut left focus on the toolbar');
+                    stage('search');
                     chooseWithEnter('search find note');
                     check(document.activeElement === el('search-input'), 'password field took focus from note search');
+                    stage('restoreFocus');
                     el('search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape',bubbles:true,cancelable:true}));
                     check(document.activeElement === password, 'closing note search did not restore password focus');
                     const media = window.matchMedia;
                     let reduce = false;
                     window.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? { matches: reduce } : media.call(window, query);
                     try {
+                      stage('shake');
                       enter('incorrect');
                       const first = password.getAnimations()[0];
                       check(first && document.activeElement === password && password.selectionEnd === password.value.length &&
                             password.selectionStart === 0, 'wrong password did not shake and select the field');
                       const swings = first.effect.getKeyframes().map(frame => new DOMMatrix(frame.transform).m41);
                       check(Math.min(...swings) <= -12 && Math.max(...swings) >= 12, 'password shake is too small');
+                      stage('restartShake');
                       enter('incorrect');
                       check(first.playState === 'idle' && password.getAnimations().length === 1 &&
                             password.getAnimations()[0] !== first, 'repeat failure did not restart the shake');
+                      stage('clearFeedback');
                       password.dispatchEvent(new Event('input', {bubbles:true}));
                       check(!password.hasAttribute('aria-invalid') && !password.getAnimations().length &&
                             !el('protection-error').textContent, 'editing retained the password error');
                       reduce = true;
+                      stage('reducedMotion');
                       enter('incorrect');
                       check(password.getAttribute('aria-invalid') === 'true' && el('protection-error').textContent &&
                             !password.getAnimations().length, 'reduced motion should show a static password error');
                     } finally { window.matchMedia = media; }
                     check(el('note-lock').dataset.locked === 'true', 'wrong password unlocked note');
+                    stage('unlock');
                     enter(pw);
                     await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('unlockedCommands');
                     check(palette('manual relock note') && !palette('unlock protected note'), 'unlocked commands');
+                    stage('addImage');
                     const secondImage = await addImage();
+                    stage('previewImages');
                     check(await preview(firstImage) && await preview(secondImage), 'unlocked attachment preview');
+                    stage('edit');
                     const view = el('editor').querySelector('.cm-content').cmTile.root.view;
                     check(view.state.doc.toString() === secret, 'incorrect unlocked text');
                     view.dispatch({changes:{from:view.state.doc.length,insert:' edited'}});
+                    stage('listNotes');
                     const list = await window.inkflitNotesOperation({action:'list'});
                     check(list.notes.find(n => n.id === id).encrypted && !JSON.stringify(list).includes(secret), 'automation exposed note');
+                    stage('autosave');
                     check(!window.snapshotForFlush().json.includes(secret), 'edit leaked to autosave');
+                    stage('relock');
                     el('note-lock').click();
                     check(el('note-lock').dataset.locked === 'true' && await blocked(preview(secondImage)), 'manual lock and protected import');
+                    stage('reopen');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('prepareHide');
                     window.prepareToHide();
                     check(!el('editor').textContent.includes(secret) && el('note-password').value === '', 'hide retained plaintext or password');
+                    stage('resume');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('newNote');
                     el('new').click();
+                    stage('createPrevious');
                     await window.inkflitNotesOperation({action:'create',content:'Previous page',position:'first'});
+                    stage('measureChrome');
                     const chrome = ['header', 'footer', 'main'].map(selector => document.querySelector(selector));
                     const frames = () => chrome.map(node => {
                       const {x,y,width,height} = node.getBoundingClientRect();
@@ -1787,89 +1839,133 @@ final class NativeCodeEditingTest {
                     const turn = async (button, locked) => {
                       const fromProtected = !el('note-lock').hidden;
                       if (fromProtected && !el('note-password-form').hidden) password.value = 'unfinished password';
+                      stage('turn');
                       el(button).click();
                       checkLayout();
                       const outgoing = main.querySelector('.note-page-outgoing');
                       const incoming = page.getAnimations()[0], departing = outgoing?.getAnimations()[0];
                       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        stage('staticTurn');
                         check(!incoming && !outgoing, 'page turn played with reduced motion');
                       } else {
+                        stage('animatedTurn');
                         check(incoming && departing, button + ' did not animate both pages');
                         if (fromProtected) {
+                          stage('outgoingPrivacy');
                           const form = outgoing.querySelector('.note-password-form');
                           check(form && getComputedStyle(form).display === 'grid' && outgoing.inert, 'missing departing lock screen');
                           check(!outgoing.querySelector('.editor,.insights,img') && !outgoing.textContent.includes(secret) &&
                                 [...form.querySelectorAll('input')].every(input => !input.value), 'departing page retained private content');
                         }
+                        stage('sampleDirection');
                         incoming.currentTime = departing.currentTime = incoming.effect.getTiming().duration * .4;
                         const origin = main.getBoundingClientRect().left, sign = button === 'next' ? 1 : -1;
                         check(sign * (page.getBoundingClientRect().left - origin) > 5 &&
                               sign * (outgoing.getBoundingClientRect().left - origin) < -5, 'incorrect page slide direction');
                       }
-                      await new Promise(resolve => requestAnimationFrame(resolve));
+                      stage('advanceTurn');
+                      \#(advance)
                       checkLayout();
+                      stage('checkAnimations');
                       await wait(() => !page.getAnimations().length);
+                      stage('checkRemoval');
                       check(!main.querySelector('.note-page-outgoing'), 'departing page remained after the turn');
                       checkLayout();
                       if (locked) {
                         const form = el('note-password-form').getBoundingClientRect(), area = main.getBoundingClientRect();
+                        stage('lockedFocus');
                         check(document.activeElement === el('note-password'), 'locked page lost password focus');
                         check(Math.abs(form.x + form.width/2 - area.x - area.width/2) < 2, 'locked form shifted off center');
                       }
                     };
+                    stage('returnToNote');
                     await turn('previous', false);
+                    stage('returnPreview');
                     check(el('editor').textContent.includes(secret + ' edited') && await preview(secondImage), 'returning lost note or attachment access');
+                    stage('lockBeforeTurn');
                     el('note-lock').click();
+                    stage('leaveLocked');
                     await turn('previous', false);
+                    stage('enterLocked');
                     await turn('next', true);
+                    stage('unlockAfterTurn');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('leaveUnlocked');
                     await turn('next', false);
+                    stage('rapidNavigation');
                     el('previous').click();
                     el('next').click();
+                    stage('returnAfterRapid');
                     await turn('previous', false);
                     check(el('note-lock').dataset.locked === 'false' && el('editor').textContent.includes(secret), 'rapid navigation lost the unlock');
+                    stage('removeEncryption');
                     palette('decrypt remove password', true);
+                    stage('emptyRemoval');
                     enter(''); expectFieldError(password, 'Enter a password.');
+                    stage('rejectRemoval');
                     enter('incorrect');
                     await wait(() => el('protection-error').textContent.startsWith('Check the password'));
                     check(password.getAttribute('aria-invalid') === 'true', 'remove encryption did not mark the rejected password');
                     check(!window.exportNotesJSON().includes(secret), 'wrong password removed encryption');
+                    stage('decrypt');
                     enter(pw);
+                    stage('awaitDecryption');
                     await wait(() => el('note-lock').hidden);
                     check(el('note-password-form').hidden && el('editor').textContent.includes(secret + ' edited'), 'permanent decryption lost edit');
+                    stage('plainAccess');
                     check((await window.inkflitNotesOperation({action:'get',id})).note.content === secret + ' edited', 'ordinary note access');
+                    stage('plainPreviews');
                     check(await preview(firstImage) && await preview(secondImage), 'attachment access after removing password');
+                    stage('reencrypt');
                     palette('set note password', true); enter(pw, true);
+                    stage('awaitLockedFocus');
                     await wait(() => document.activeElement === password && el('note-lock').dataset.locked === 'true');
                     window.testTwoUnlockedNotes = async () => {
+                      stage('waitFirstNote');
                       await wait(() => el('position').textContent === '1 / 3' && el('editor').textContent.includes('Previous page'));
+                      stage('encryptOther');
                       palette('set note password', true); enter('other password', true);
+                      stage('awaitOtherLock');
                       await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-lock').hidden);
+                      stage('unlockOther');
                       enter('other password'); await wait(() => el('note-lock').dataset.locked === 'false');
+                      stage('unlockSecond');
                       el('next').click(); enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                      stage('checkFirst');
                       el('previous').click();
                       check(el('editor').textContent.includes('Previous page'), 'unlocking a second note locked the first');
+                      stage('checkSecond');
                       el('next').click();
                       check(el('editor').textContent.includes(secret + ' edited') && await preview(secondImage), 'second note did not resume');
                     };
                     window.testLockedAfterBlur = async () => {
+                      stage('awaitBlur');
                       await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-password-form').hidden);
+                      stage('blurPrivacy');
                       check(!el('editor').textContent.includes(secret) && await blocked(preview(secondImage)), 'blur retained private content');
                     };
                     window.testOtherNoteAfterBlur = () => {
+                      stage('inactiveLock');
                       el('previous').click();
                       check(el('note-lock').dataset.locked === 'true' && !el('editor').textContent.includes('Previous page'), 'blur retained inactive unlock');
+                      stage('unlockAgain');
                       enter('other password');
                       check(el('editor').textContent.includes('Previous page'), 'could not unlock again');
+                      stage('navigateAway');
                       el('next').click(); el('next').click();
                     };
+                    stage('ready');
                     return true;
                     """#, contentWorld: .page)
+                SceneTrace.log("protection select first")
                 key(18, "1", "1", .command)
+                SceneTrace.log("protection two unlocked notes")
                 _ = try await app.web.callAsyncJavaScript("await window.testTwoUnlockedNotes()", contentWorld: .page)
+                SceneTrace.log("protection pin window")
                 UserDefaults.standard.set(WindowPinMode.keepOpen.rawValue, forKey: "windowPinMode")
                 WindowPinMode.keepOpen.apply(to: app.window)
                 #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                SceneTrace.log("protection resign focus")
                 app.testProtectionFocus = false
                 app.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: app.window))
                 #else
@@ -1884,23 +1980,29 @@ final class NativeCodeEditingTest {
                 let other = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 100, height: 80), styleMask: .titled, backing: .buffered, defer: false)
                 other.makeKeyAndOrderFront(nil)
                 #endif
+                SceneTrace.log("protection check locked after blur")
                 _ = try await app.web.callAsyncJavaScript("await window.testLockedAfterBlur()", contentWorld: .page)
                 guard app.window.isVisible, !app.window.isKeyWindow else { fail("pinned note did not stay visible in the background") }
                 #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                SceneTrace.log("protection restore focus")
                 app.testProtectionFocus = true
                 app.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification, object: app.window))
                 #else
                 app.window.makeKeyAndOrderFront(nil)
                 other.orderOut(nil)
                 #endif
+                SceneTrace.log("protection submit empty")
                 key(36, "\r")
+                SceneTrace.log("protection check validation")
                 _ = try await app.web.callAsyncJavaScript("""
                     const error = document.getElementById('protection-error');
                     for (let i = 0; i < 50 && !error.textContent; i++) await new Promise(resolve => setTimeout(resolve, 15));
                     if (error.textContent !== 'Enter a password.' || document.activeElement.id !== 'note-password')
                       throw Error('Return on an empty password did not show inline validation');
                     """, contentWorld: .page)
+                SceneTrace.log("protection edit field")
                 key(7, "x")
+                SceneTrace.log("protection check feedback cleared")
                 _ = try await app.web.callAsyncJavaScript("""
                     const field = document.getElementById('note-password');
                     const error = document.getElementById('protection-error');
@@ -1909,15 +2011,22 @@ final class NativeCodeEditingTest {
                     if (!cleared()) throw Error('typing after Return: focus=' + document.activeElement.id +
                       ', length=' + field.value.length + ', hasError=' + !!error.textContent);
                     """, contentWorld: .page)
+                SceneTrace.log("protection check inactive note")
                 _ = try await app.web.callAsyncJavaScript("window.testOtherNoteAfterBlur()", contentWorld: .page)
+                SceneTrace.log("protection unpin window")
                 UserDefaults.standard.set(WindowPinMode.off.rawValue, forKey: "windowPinMode")
                 WindowPinMode.off.apply(to: app.window)
+                SceneTrace.log("protection hide window")
                 app.hideWindow()
                 for _ in 0..<100 where app.window.isVisible { try await Task.sleep(nanoseconds: 20_000_000) }
                 guard !app.window.isVisible else { fail("ordinary note window did not hide") }
+                SceneTrace.log("protection show window")
                 app.showWindow()
+                SceneTrace.log("protection select first again")
                 key(18, "1", "1", .command)
+                SceneTrace.log("protection wait for final lock")
                 waitForJavaScript("document.getElementById('position').textContent === '1 / 3' && document.getElementById('note-lock').dataset.locked === 'true'") {
+                    SceneTrace.log("protection complete")
                     print("PASS multiple note unlocks survive navigation, pinned focus loss and ordinary close lock all notes")
                     return NativeBatch.finish(self.app)
                 }
@@ -3577,7 +3686,16 @@ final class NativeCodeEditingTest {
             }
         }
     }
-    private func fail(_ message: String) -> Never { app.restoreInputSource(); fputs("FAIL: \(message)\n", stderr); exit(1) }
+    private func fail(_ message: String) -> Never {
+        app.restoreInputSource()
+        #if !INKFLIT_INTERACTIVE
+        // WebKit errors and DOM input failures can include the source or page values.
+        let message = NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" ? "note protection" : message
+        #endif
+        fputs("FAIL: \(message)\n", stderr)
+        fflush(stderr)
+        exit(1)
+    }
     private func key(_ code: UInt16, _ text: String, _ unmodified: String? = nil, _ flags: NSEvent.ModifierFlags = []) {
         #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
         let input = NativeDesktop.keyInput(code, text, unmodified ?? text, flags)

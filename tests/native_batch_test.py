@@ -1,11 +1,14 @@
-"""Exercise the actual fixture plans and pipes with a Python stand-in only."""
+"""Exercise the actual fixture plans and pipes with desktop-free Python and Swift peers."""
 import contextlib
+from functools import partial
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from native_batch import Batch
@@ -133,6 +136,70 @@ class Plans(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "invalid native batch state"):
                     batch.run("later", data, timeout=2, check=True)
                 self.assertEqual([row[1] for row in self.rows()], ["first", mode])
+
+    def test_cleanup_does_not_replace_first_error(self):
+        for mode in ("wrong", "hang"):
+            with self.subTest(mode=mode), self.batch() as batch, contextlib.redirect_stdout(io.StringIO()):
+                data = self.root / "test" / "index.json"
+                data.parent.mkdir()
+                batch.run("first", data, timeout=2, check=True)
+                app, reap = batch.app, batch.reap
+                errors = io.StringIO()
+                failure = (RuntimeError, "unexpected scene completion") if mode == "wrong" else (SystemExit, "hang timed out")
+                with self.assertRaisesRegex(*failure), contextlib.redirect_stderr(errors), \
+                        patch.object(batch, "reap", side_effect=OSError("secondary")), batch:
+                    batch.run(mode, data, timeout=2 if mode == "wrong" else .15, check=True)
+                reap()
+                self.assertIsNotNone(app.returncode)
+                self.assertEqual(errors.getvalue(), "Native batch cleanup also failed\n" * 2)
+                self.assertTrue(batch.failed)
+
+
+class Drain(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        directory = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(directory.cleanup)
+        cls.peer = Path(directory.name) / "scene-state"
+        subprocess.run(["swiftc", "-parse-as-library", "-D", "SCENE_FIXTURE",
+                        Path(__file__).with_name("NativeBatchTest.swift"), "-o", cls.peer], check=True)
+        subprocess.run([cls.peer], check=True)  # immutable identity and flag replacement
+
+    def replay(self, hold=None):
+        with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryFile() as log, \
+                patch.object(subprocess, "Popen", partial(subprocess.Popen, stderr=log)), \
+                contextlib.redirect_stdout(io.StringIO()), Batch(self.peer, folder, {}) as batch:
+            batch.command.append("--replay")
+            if hold:
+                batch.base["INKFLIT_HOLD"] = hold
+                with self.assertRaisesRegex(RuntimeError, "missing or unexpected scene completion"):
+                    commands(batch, "--protection")
+                self.assertFalse((Path(folder) / "compact").exists())
+                self.assertIsNone(batch.app)
+                with self.assertRaisesRegex(RuntimeError, "invalid native batch state"):
+                    batch.run("later", Path(folder), timeout=2, check=True)
+            else:
+                commands(batch, "--protection")
+            self.assertEqual(batch.launches, 1)
+            log.seek(0)
+            return log.read().decode().splitlines()
+
+    def test_delayed_release_then_next_scene_and_end(self):
+        self.assertEqual(self.replay(), [
+            "Native drain ownerReleased=false writerReleased=false pageReleased=false",
+            "Native drain ownerReleased=true writerReleased=true pageReleased=false",
+            "Native drain ownerReleased=true writerReleased=true pageReleased=true",
+            "Native sending S", "Native sent S, reading next request", "Native read next request",
+        ] * 2)
+
+    def test_deadline_never_acknowledges_or_advances(self):
+        for hold in ("owner", "writer", "page", "late"):
+            with self.subTest(hold=hold):
+                lines = self.replay(hold)
+                flags = " ".join(f"{part}Released={str(part != hold).lower()}" for part in ("owner", "writer", "page"))
+                self.assertEqual(lines[-2:], ["Native drain " + flags,
+                                             "FAIL native isolation: scene page not released " + flags])
+                self.assertTrue(all(line.startswith("Native drain ") for line in lines[:-1]))
 
 
 if __name__ == "__main__":

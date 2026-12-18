@@ -23,9 +23,18 @@ class Batch:
 
     def __exit__(self, kind, value, tb):
         if self.app is not None:
-            self.abort()
             if kind is None:
+                self.abort()
                 raise RuntimeError("unfinished native batch")
+            self.abort_after_failure()
+
+    def abort_after_failure(self):
+        # Keep the triggering protocol error or deadline even if kill/wait/close
+        # also fails. The context exit and outer group guard still own cleanup.
+        try:
+            self.abort()
+        except Exception:
+            print("Native batch cleanup also failed", file=sys.stderr, flush=True)
 
     def abort(self):
         self.failed = True
@@ -108,8 +117,8 @@ class Batch:
                     raise RuntimeError("native process failed at exit")
                 self.reap()
         except subprocess.TimeoutExpired:
-            self.abort()
+            self.abort_after_failure()
             sys.exit(f"FAIL: {name} timed out ({timeout}s)")
         except BaseException:
-            self.abort()
+            self.abort_after_failure()
             raise

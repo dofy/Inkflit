@@ -27,6 +27,9 @@ enum NativeDesktop {
 
     // Called before NSApplication.shared, preferences, storage or MCP access.
     static func preflight() {
+        #if !INKFLIT_INTERACTIVE && !INKFLIT_SETTINGS_PROOF
+        SceneTrace.log("startup")
+        #endif
         validate(ProcessInfo.processInfo.environment)
         #if !INKFLIT_INTERACTIVE
         for event in [NSApplication.willBecomeActiveNotification, NSApplication.didBecomeActiveNotification,

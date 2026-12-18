@@ -4,6 +4,7 @@ extension AppDelegate {
     func startNativeTest() {
         guard isolatedTest else { NativeDesktop.fail("unexpected test host") }
         #if !INKFLIT_INTERACTIVE
+        SceneTrace.log("AppDelegate ready, page loaded")
         if NativeBatch.environment["INKFLIT_FOCUS_PROBE"] == "1" {
             NativeDesktop.probe(self)
             return

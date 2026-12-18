@@ -31,6 +31,8 @@ SPLIT = {
     1939: "waitForJavaScript(condition) { [self] in",
     2026: "throw Error(`toast touches or covers undo: gap=",
     2349: "let focusCondition = \"document.hasFocus()\"",
+    # The same shared failure branch, split across lines to redact protection output.
+    3430: r'fputs("FAIL: \(message)\n", stderr)',
     3457: "let validWindow = app.window.isKeyWindow",
 }
 
