@@ -10,9 +10,9 @@ export function isCodeAt(state, offset) {
   }
   return false;
 }
-export function selectedLines(state) {
+export function selectedLines(state, ranges = state.selection.ranges) {
   const numbers = new Set();
-  for (const range of state.selection.ranges) {
+  for (const range of ranges) {
     const first = state.doc.lineAt(range.from).number;
     const last = state.doc.lineAt(range.to > range.from ? range.to - 1 : range.to).number;
     for (let number = first; number <= last; number++) numbers.add(number);
@@ -38,11 +38,12 @@ export function commentChanges(state, {includeCode = false} = {}) {
 export function blockCodeCommentChanges(state) {
   const lines=selectedLines(state);
   const scopes=lines.map(line=>scopeAt(state.doc,line.number));
-  if(!scopes.length || !scopes.every(scope=>(scope?.kind==='block' || scope?.global) && scope.mode==='code' && scope.start===scopes[0].start)) return null;
-  const marker=lineCommentMarker(scopes[0].language);
-  const nonempty=lines.filter(line=>line.text.trim());
-  const uncomment=nonempty.every(line=>line.text.trimStart().startsWith(marker));
-  return nonempty.map(line=>{
+  const multi = state.selection.ranges.length > 1;
+  if (!scopes.length || !scopes.every(scope => scope?.mode === 'code' &&
+      (multi || ((scope.kind === 'block' || scope.global) && scope.start === scopes[0].start)))) return null;
+  const nonempty = lines.flatMap((line, i) => line.text.trim() ? [{line, marker:lineCommentMarker(scopes[i].language)}] : []);
+  const uncomment = nonempty.every(({line, marker}) => line.text.trimStart().startsWith(marker));
+  return nonempty.map(({line, marker})=>{
     const indent=/^[\t ]*/.exec(line.text)[0].length, from=line.from+indent;
     if(!uncomment)return {from,insert:marker+' '};
     const after=line.text.slice(indent+marker.length);

@@ -78,6 +78,84 @@ final class NativeTextScriptTest {
     func disk(_ id: String) throws -> String {
         try String(contentsOf: NoteFiles.noteURL(root, id), encoding: .utf8)
     }
+    func multipleSelections() async throws {
+        stage = "multi-caret gestures"
+        // Dispatch pointer events only inside the test page. Do not move the
+        // system pointer or let the OS handle a clipboard shortcut.
+        try await js(#"""
+            fixture.set('abc\ndef')
+            fixture.view.focus()
+            fixture.mouse = function(type, pos, modifiers) {
+              const r = this.view.coordsAtPos(pos)
+              this.view.contentDOM.dispatchEvent(new MouseEvent(type, {
+                view:window, bubbles:true, cancelable:true, detail:1, button:0, buttons:type==='mouseup'?0:1,
+                clientX:r.left, clientY:(r.top+r.bottom)/2, ...modifiers
+              }))
+            }
+            fixture.mouse('mousedown',5,{metaKey:true})
+            fixture.mouse('mouseup',5,{metaKey:true})
+            """#)
+        try await expect("Command-click", "fixture.view.state.selection.ranges.map(r=>r.head).join()==='0,5'")
+        try await js(#"""
+            fixture.mouse('mousedown',0,{altKey:true})
+            fixture.mouse('mousemove',6,{altKey:true})
+            fixture.mouse('mouseup',6,{altKey:true})
+            """#)
+        try await expect("Option-drag", "fixture.view.state.selection.ranges.map(r=>fixture.doc.slice(r.from,r.to)).join()==='ab,de'")
+        try await shot("multiple")
+        try await key(11, "b", .command)
+        try await expect("multiple bold", #"fixture.doc==='**ab**c\n**de**f'"#)
+        try await key(6, "z", .command)
+        try await expect("multiple bold undo", #"fixture.doc==='abc\ndef'"#)
+        try await js(#"""
+            fixture.set(':::inkflit code js\nabc\ndef\n:::end')
+            const s = fixture.view.state.selection.constructor
+            fixture.view.dispatch({selection:s.create([s.range(19,21),s.cursor(24)],1)})
+            const copy = new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'c',code:'KeyC',metaKey:true})
+            fixture.view.contentDOM.dispatchEvent(copy)
+            if (copy.defaultPrevented) throw Error('mixed copy intercepted')
+            const event = new Event('copy',{bubbles:true,cancelable:true})
+            Object.defineProperty(event,'clipboardData',{value:new DataTransfer()})
+            fixture.view.contentDOM.dispatchEvent(event)
+            if (event.clipboardData.getData('text/plain') !== 'ab') throw Error('incorrect clipboard selection')
+            """#)
+        try await key(2, "D")
+        try await expect("multi delete block refused", #"fixture.doc===':::inkflit code js\nabc\ndef\n:::end' && fixture.view.state.selection.mainIndex===1"#)
+        try check(board.string(forType: .string) == nil)
+        try await key(48, "\t", [])
+        try await expect("code Tab", #"fixture.doc.includes('\n  abc\n  def\n')"#)
+        try await key(6, "z", .command)
+        try await key(44, "/", .command)
+        try await expect("code comment", #"fixture.doc.includes('\n// abc\n// def\n')"#)
+        try await js(#"fixture.set('list\nroot\none\ntwo'); fixture.select([11],[15])"#)
+        try await key(36, "\r", .command)
+        try await expect("multiple tasks", #"fixture.doc==='list\nroot\n[x] one\n[x] two'"#)
+        try await key(48, "\t", [])
+        try await expect("list Tab", #"fixture.doc==='list\nroot\n  [x] one\n  [x] two'"#)
+        try await js(#"fixture.set('@dat\n@dat'); fixture.select([4],[9])"#)
+        try await key(14, "e", [])
+        try await expect("multi typing", #"fixture.doc==='@date\n@date' && !document.querySelector('.cm-tooltip-autocomplete')"#)
+        try await key(36, "\r", [])
+        try await expect("multi snippet refused", #"fixture.doc==='@date\n\n@date\n'"#)
+        try await js(#"fixture.set('abc\ndef'); fixture.select([1],[5]); window.setVimEnabled(true)"#)
+        try await expect("toggle Vim keeps both", "fixture.view.state.selection.ranges.length===2")
+        try await key(34, "i", [])
+        try await key(7, "x", [])
+        try await expect("Vim Insert", #"fixture.doc==='axbc\ndxef' && fixture.view.state.selection.ranges.length===2"#)
+        try await key(53, "\u{1b}", [])
+        try await key(32, "u", [])
+        try await expect("Vim Insert undo", #"fixture.doc==='abc\ndef'"#)
+        try await js(#"""
+            const s = fixture.view.state.selection.constructor
+            fixture.view.dispatch({selection:s.create([s.cursor(1),s.cursor(5)],1)})
+            """#)
+        try await key(7, "x", [])
+        try await expect("Vim Normal primary", #"fixture.doc==='abc\ndf' && fixture.view.state.selection.ranges.length===1"#)
+        try await js("fixture.select([1],[5]); window.setVimEnabled(false)")
+        try await expect("disable Vim keeps both", "fixture.view.state.selection.ranges.length===2")
+        try await js("fixture.set('😀abc')")
+        print("PASS WKWebView Command-click, Option-drag, bold, mixed copy, block refusal, indent, tasks, comments, snippets and Vim modes")
+    }
     func run() async throws {
         stage = "native range and marker validation"
         func transform(_ source: String, _ ranges: [(Int, Int)], _ results: [String]) throws -> String? {
@@ -149,6 +227,7 @@ final class NativeTextScriptTest {
         try await expect("command group", "document.querySelectorAll('#command-results .command-row kbd').length===2")
         try await shot("commands")
         try await key(53, "\u{1b}", [])
+        try await multipleSelections()
 
         for vim in [false, true] {
             try await js("window.setVimEnabled(\(vim)); fixture.select([2,3],[4,5])")

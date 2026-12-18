@@ -1,4 +1,4 @@
-import { EditorState, Transaction } from '@codemirror/state';
+import { EditorSelection, EditorState, Transaction } from '@codemirror/state';
 import { scopesOf } from './features.js';
 import { taskContentPosition } from './tasks.js';
 
@@ -111,9 +111,25 @@ export function visibleCopiedText(text,state) {
   }).join(state.lineBreak);
   return output+suffix;
 }
+// Explicitly validated edits (notably script results) bypass transaction
+// filters, but their mapped cursors still have to avoid hidden markers.
+export function editableSelection(doc, selection, previous, changed, adjust = pos => pos) {
+  const ranges = selection.ranges.map((range, i) => {
+    if (!range.empty) return range;
+    const before = previous.ranges[i]?.head ?? range.head;
+    const pos = adjust(nearestEditablePosition(doc, range.head, before, changed));
+    return pos === range.head ? range : EditorSelection.cursor(pos);
+  });
+  return ranges.every((range, i) => range === selection.ranges[i]) ? selection
+    : EditorSelection.create(ranges, selection.mainIndex);
+}
+
 export const blockProtection=EditorState.transactionFilter.of(tr=>{
   const internal=tr.isUserEvent('input.block') || tr.isUserEvent('undo') || tr.isUserEvent('redo');
   if(tr.docChanged && !internal && changesTouchMarkers(tr.startState.doc,tr.changes) && !removesLinesBeforeBlock(tr.startState.doc,tr.changes)) {
+    // Splitting a single replacement or trimming Vim's dd would discard
+    // other ranges. Reject the entire edit if any range is protected.
+    if (tr.startState.selection.ranges.length > 1) return [];
     const markers=markerRanges(tr.startState.doc);
     let firstContentAt = null, changeCount = 0;
     tr.changes.iterChanges((from,to,_a,_b,inserted)=>{
@@ -136,9 +152,7 @@ export const blockProtection=EditorState.transactionFilter.of(tr=>{
     const pos=nearestEditablePosition(tr.startState.doc,tr.startState.selection.main.head,tr.startState.selection.main.head,true);
     return {selection:{anchor:pos}};
   }
-  const sel=tr.newSelection.main;
-  if(!sel.empty)return tr;
-  let safe=nearestEditablePosition(tr.newDoc,sel.head,tr.startState.selection.main.head,tr.docChanged);
-  safe=taskContentPosition(tr.state,safe,!tr.docChanged);
-  return safe===sel.head ? tr : [tr,{selection:{anchor:safe},sequential:true}];
+  const selection = editableSelection(tr.newDoc, tr.newSelection, tr.startState.selection, tr.docChanged,
+    pos => taskContentPosition(tr.state, pos, !tr.docChanged));
+  return selection === tr.newSelection ? tr : [tr, {selection, sequential:true}];
 });

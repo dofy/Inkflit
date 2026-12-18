@@ -80,11 +80,17 @@ function markdownTaskMarker(state, line) {
 
 export function planTaskToggle(state) {
   const { doc, selection } = state;
-  const line = doc.lineAt(selection.main.head), scope = scopeAt(doc, line.number);
-  if (scope && (scope.mode !== 'list' || !isChecklistItem(line))) return null;
-  const marker = scope ? null : markdownTaskMarker(state, line);
-  const changes = scope ? checklistToggleChange(state, line) : marker && toggleMarker(state, marker.from);
-  return changes ? { changes, userEvent: 'input.task.toggle', annotations: isolateHistory.of('full') } : null;
+  const tasks = new Map();
+  for (const range of selection.ranges) {
+    const line = doc.lineAt(range.head), scope = scopeAt(doc, line.number);
+    if (scope && (scope.mode !== 'list' || !isChecklistItem(line))) return null;
+    const marker = scope ? null : markdownTaskMarker(state, line);
+    const change = scope ? checklistToggleChange(state, line) : marker && toggleMarker(state, marker.from);
+    if (!change) return null;
+    tasks.set(change.from, change);
+  }
+  const edits = [...tasks.values()];
+  return { changes: edits.length === 1 ? edits[0] : edits, userEvent: 'input.task.toggle', annotations: isolateHistory.of('full') };
 }
 
 // In normal mode a task marker is represented by a widget, so put the Vim

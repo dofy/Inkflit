@@ -78,12 +78,13 @@ function position() {
   revealSelection();
 }
 export function openBlockMenu({from, scope=null, trigger=false, preserveSelection=false, prefix='', anchor=from}) {
-  const editor=view(); if(!editor)return;
+  const editor=view(); if(!editor || editor.state.selection.ranges.length>1)return;
   active={from,anchor,scope,trigger,preserveSelection,prefix,index:0,choices:[]};
   menu.style.visibility='hidden'; menu.hidden=false; render();
   setCompletionInput('block',trigger);
 }
 function blockInsertionPoint(state) {
+  if (state.selection.ranges.length > 1) return null;
   const { doc, selection } = state, line = doc.lineAt(selection.main.head);
   const scopes = scopesOf(doc);
   if (scopes.some(scope => scope.global && scope.mode === 'code')) return null;
@@ -103,6 +104,7 @@ export function openInsertBlockMenu(editor) {
   return true;
 }
 export function currentBlockScope(state) {
+  if (state.selection.ranges.length > 1) return null;
   const selection=state.selection.main;
   const first=scopeAt(state.doc,state.doc.lineAt(selection.from).number);
   const last=scopeAt(state.doc,state.doc.lineAt(selection.to).number);
@@ -124,6 +126,7 @@ export function planAdjacentBlockLine(state, above) {
 }
 // Open a logical text line without changing or splitting a feature block or Markdown fence.
 export function planAdjacentTextLine(state, above) {
+  if (state.selection.ranges.length > 1) return null;
   const doc=state.doc, selection=state.selection.main;
   const start=doc.lineAt(selection.from).number, end=doc.lineAt(selection.to).number;
   if(scopesOf(doc).some(scope=>!scope.global && start<=scope.end && end>=scope.start))return null;
@@ -184,6 +187,7 @@ export function blockDeletion(state, scope) {
   return {from:start.from,to:end.to<state.doc.length ? end.to+1 : end.to};
 }
 export function deleteCurrentBlock(editor) {
+  if (editor.state.selection.ranges.length > 1) return false;
   const state=editor.state, selection=state.selection.main;
   let scope=active?.scope;
   if(!scope) {
@@ -216,6 +220,7 @@ function allowsSlashMenu(scope) {
   return scope.closed && scope.kind === 'block' && scope.mode !== 'code';
 }
 export function trySlash(event, editor) {
+  if (editor.state.selection.ranges.length > 1) return false;
   if(event.key!=='/' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !editor.state.selection.main.empty)return false;
   const pos=editor.state.selection.main.head,line=editor.state.doc.lineAt(pos),scope=enclosingBlock(editor.state.doc,line.number) ?? scopeAt(editor.state.doc,line.number);
   if(line.text.trim() || !allowsSlashMenu(scope))return false;
@@ -225,6 +230,7 @@ export function trySlash(event, editor) {
 
 // IMEs and WebKit may commit a slash as text without a usable keydown event.
 export function openMenuAfterInput(update) {
+  if (update.startState.selection.ranges.length > 1 || update.state.selection.ranges.length > 1) return;
   if(active || !update.docChanged || !update.transactions.some(t=>t.isUserEvent('input.type'))) return;
   const v=update.view, sel=update.state.selection.main;
   if(!sel.empty || sel.head===0) return;
@@ -234,6 +240,7 @@ export function openMenuAfterInput(update) {
   if(!allowsSlashMenu(scope))return;
   const from=sel.head-1;
   queueMicrotask(()=>{
+    if (v.state.selection.ranges.length > 1) return;
     if(active || view()!==v || v.state.doc.lineAt(Math.min(from,v.state.doc.length)).text.trim()!=='/' || v.state.selection.main.head!==from+1)return;
     openBlockMenu({from,scope:scope?.kind==='block'?scope:null,trigger:true});
   });

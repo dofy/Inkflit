@@ -3,7 +3,7 @@ import { clearScriptToast } from './toast.js';
 import { closeDraft, draft, isProtected, protectionRequest, resumeDraft } from './note-protection.js';
 import { displayProtection } from './protected-note-view.js';
 import { EditorSelection, EditorState, Text, Transaction, Compartment, Prec } from '@codemirror/state';
-import { EditorView, keymap, drawSelection, highlightActiveLine } from '@codemirror/view';
+import { EditorView, keymap, drawSelection, highlightActiveLine, rectangularSelection } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, selectParentSyntax } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting, defaultHighlightStyle, syntaxTree } from '@codemirror/language';
@@ -62,6 +62,7 @@ const scrollOff = EditorView.scrollMargins.of(view => {
 // the item. Keep it unindented, as the line looks. List lines keep their
 // usual continuation.
 export function plainEnterAfterList(state) {
+  if (state.selection.ranges.length > 1) return { ...state.replaceSelection('\n'), scrollIntoView: true, userEvent: 'input' };
   const selection = state.selection.main;
   if (!selection.empty) return null;
   const line = state.doc.lineAt(selection.head);
@@ -77,6 +78,19 @@ const plainEnter = Prec.highest(keymap.of([{ key: 'Enter', run: view => { const 
 
 // True when keystrokes insert text: Vim is off, or Vim is in insert mode.
 export const isEditing = () => !app.vimEnabled || !!getCM(app.editor)?.state?.vim?.insertMode;
+
+// Vim replays Normal commands one selection at a time, so a line operation
+// (dd, >>, etc.) could hit the same line twice or partially edit a block.
+// Narrow before the command. Keep native block mode and multi-caret Insert.
+export function prepareVimKey(editor, mode, event) {
+  if (!mode || mode.insertMode || mode.visualBlock || event.isComposing || event.keyCode === 229 ||
+      event.metaKey || event.altKey || (event.ctrlKey && event.key !== 'r')) return;
+  if (event.key.length !== 1 && !['Backspace','Delete','Enter'].includes(event.key)) return;
+  const { selection } = editor.state;
+  if (selection.ranges.length === 1) return;
+  if (event.key === 'i' && !mode.visualMode && !mode.inputState?.operator && selection.ranges.every(r => r.empty)) return;
+  editor.dispatch({ selection:selection.asSingle() });
+}
 
 export function lockNotesForBlur() {
   clearScriptToast();
@@ -117,6 +131,7 @@ const mergeFirstInsert = EditorState.transactionFilter.of(tr => {
 
 const saveOnChange = EditorView.updateListener.of(update => {
   if (languageMenuOpen() && (update.docChanged || update.selectionSet)) closeLanguageMenu();
+  if (update.selectionSet && update.state.selection.ranges.length > 1) closeBlockMenu();
   if (!update.docChanged || !app.state) return;
   const note = current();
   const preserveSeparators = update.transactions.some(tr => tr.isUserEvent('input.format') || tr.isUserEvent('undo') || tr.isUserEvent('redo'));
@@ -134,7 +149,7 @@ const saveOnChange = EditorView.updateListener.of(update => {
 function makeState(content, locked = false) {
   const initial = EditorState.create({ doc: content, selection: { anchor: nearestEditablePosition(Text.of(content.split('\n')), 0, 0, true) }, extensions: [
     ...(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorState.changeFilter.of(() => false)] : []),
-    EditorState.allowMultipleSelections.of(true), scriptDocumentVersion,
+    EditorState.allowMultipleSelections.of(true), rectangularSelection(), scriptDocumentVersion,
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
     drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
     syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments, noteLinks,

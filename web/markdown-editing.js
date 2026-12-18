@@ -1,4 +1,5 @@
 import { isolateHistory } from '@codemirror/commands';
+import { EditorSelection } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { isCodeAt, selectedLines } from './comments.js';
 import { scopesOf } from './features.js';
@@ -50,11 +51,13 @@ function inlineContentStart(line) {
   return line.from + quote + prefix.length + task;
 }
 
-function formatTransaction(state, edits, cursor) {
+function formatTransaction(state, edits, cursors = new Map()) {
   if (!edits.length) return null;
   const changes = state.changes(edits);
   return {
-    changes, selection: cursor === undefined ? state.selection.map(changes) : { anchor: cursor },
+    changes, selection: EditorSelection.create(state.selection.ranges.map(range =>
+      cursors.has(range) ? EditorSelection.cursor(changes.mapPos(range.from, -1) + cursors.get(range)) : range.map(changes)
+    ), state.selection.mainIndex),
     userEvent: 'input.markdown', annotations: isolateHistory.of('full'), scrollIntoView: true
   };
 }
@@ -62,15 +65,31 @@ function formatTransaction(state, edits, cursor) {
 export function planMarkdownInline(state, name) {
   const format = inlineFormats[name];
   if (!format || !canFormatMarkdown(state)) return null;
-  const { from, to, empty } = state.selection.main;
+  const edits = [], cursors = new Map(), removed = new Set();
+  for (const range of state.selection.ranges) {
+    const parts = inlineEdits(state, range, format);
+    if (!parts?.length) return null;
+    for (const edit of parts) {
+      // Two cursors may remove the same pair of delimiters.
+      if (edit.to !== undefined) {
+        if (removed.has(edit.from)) continue;
+        removed.add(edit.from);
+      } else if (range.empty) cursors.set(range, format.marker.length);
+      edits.push(edit);
+    }
+  }
+  return formatTransaction(state, edits, cursors);
+}
+
+function inlineEdits(state, range, format) {
+  const { from, to, empty } = range;
   const { node, marker } = format;
   if (empty) {
     if (from < inlineContentStart(state.doc.lineAt(from)) || insideMarkdownLiteral(state, from)) return null;
     const marks = inlineMarks(state, from, to, node);
-    return marks ? formatTransaction(state, marks)
-      : formatTransaction(state, [{ from, insert: marker + marker }], from + marker.length);
+    return marks ?? [{ from, insert: marker + marker }];
   }
-  const parts = selectedLines(state).flatMap(line => {
+  const parts = selectedLines(state, [range]).flatMap(line => {
     const start = Math.max(from, inlineContentStart(line));
     const end = Math.min(to, line.to);
     if (start >= end) return [];
@@ -80,10 +99,9 @@ export function planMarkdownInline(state, name) {
     if (left >= right || insideMarkdownLiteral(state, left) || insideMarkdownLiteral(state, right)) return [];
     return [{ left, right, marks: inlineMarks(state, left, right, node) }];
   });
-  const edits = parts.every(part => part.marks)
-    ? [...new Map(parts.flatMap(part => part.marks).map(mark => [mark.from, mark])).values()]
+  return parts.every(part => part.marks)
+    ? parts.flatMap(part => part.marks)
     : parts.filter(part => !part.marks).flatMap(({ left, right }) => [{ from: left, insert: marker }, { from: right, insert: marker }]);
-  return formatTransaction(state, edits);
 }
 
 export function planMarkdownLines(state, style) {
@@ -102,13 +120,17 @@ export function planMarkdownLines(state, style) {
       : /^\d/.test(marker) ? 'ordered' : marker ? 'bullet' : '';
     return [{ from: line.from + indent.length, to: line.from + prefix.length, current }];
   });
+  if (state.selection.ranges.length > 1 && formats.length !== lines.length) return null;
   const remove = formats.every(line => line.current === style);
   const changes = formats.map(({ from, to }, index) => ({
     from, to, insert: remove ? '' : style === 'ordered' ? `${index + 1}. `
       : style === 'bullet' ? '- ' : style === 'quote' ? '> ' : `${style} `
   }));
-  if (state.selection.main.empty && changes.length === 1 && state.selection.main.head <= changes[0].to) {
-    return formatTransaction(state, changes, changes[0].from + changes[0].insert.length);
+  const prefixes = new Map(changes.map(edit => [state.doc.lineAt(edit.from).number, edit]));
+  const cursors = new Map();
+  for (const range of state.selection.ranges) {
+    const edit = prefixes.get(state.doc.lineAt(range.head).number);
+    if (range.empty && edit && range.head <= edit.to) cursors.set(range, Math.max(0, edit.from - range.head) + edit.insert.length);
   }
-  return formatTransaction(state, changes);
+  return formatTransaction(state, changes, cursors);
 }

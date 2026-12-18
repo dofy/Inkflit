@@ -5,6 +5,7 @@ import { draft, isProtected } from './note-protection.js';
 import { deferAutoSave, flushScheduledSave, latestRevision } from './persistence.js';
 import { showScriptToast, showToast } from './toast.js';
 import { copyText } from './clipboard.js';
+import { editableSelection } from './block-protection.js';
 
 const handler = () => window.webkit?.messageHandlers?.inkflitTextScripts;
 const locked = note => isProtected(note.content) && draft?.note !== note;
@@ -25,7 +26,8 @@ export function scriptTransaction(state, ranges, results) {
   }
   // Like formatting, apply precisely the validated changes. Never let the block
   // filter split a whole-document edit or let the listener enqueue a second save.
-  return { changes, filter: false, userEvent: 'input.script',
+  const selection = editableSelection(next, state.selection.map(changes), state.selection, true);
+  return { changes, selection, filter: false, userEvent: 'input.script',
     annotations: [isolateHistory.of('full'), deferAutoSave.of(true)] };
 }
 

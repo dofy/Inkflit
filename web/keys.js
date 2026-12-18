@@ -3,7 +3,7 @@ import { completionStatus, closeCompletion, acceptCompletion, moveCompletionSele
 import { indentMore, indentLess } from '@codemirror/commands';
 import { app, $ } from './app.js';
 import { t } from './i18n.js';
-import { isEditing } from './editor-view.js';
+import { isEditing, prepareVimKey } from './editor-view.js';
 import { acceptBestSnippet, backSnippetMenu, snippetMenuIsEmpty } from './snippet-completion.js';
 import { activePalette, restoreLockedNoteFocus } from './palettes.js';
 import { commandShortcut, runCommand, runShortcut } from './commands.js';
@@ -70,6 +70,7 @@ function tabKey(event) {
 
 // Typing "/x" at the end of a checklist line ticks or unticks it.
 function toggleTaskKey(event) {
+  if (app.editor.state.selection.ranges.length > 1) return false;
   const editor = app.editor, sel = editor.state.selection.main, line = editor.state.doc.lineAt(sel.head);
   if (scopeAt(editor.state.doc, line.number)?.mode !== 'list') return false;
   if (!sel.empty || sel.head !== line.to || !line.text.endsWith('/') || line.number <= 1 || /^\s*(?:\/\/|#)/.test(line.text)) return false;
@@ -103,6 +104,10 @@ function completionKey(event) {
   const editor = app.editor, run = completionKeys[event.key];
   if (!editor || !run || !plain(event) || event.shiftKey) return false;
   const status = completionStatus(editor.state);
+  if (editor.state.selection.ranges.length > 1) {
+    if (status) closeCompletion(editor);
+    return false;
+  }
   // Environment entries have no snippet completions. A pending lookup from
   // the last character must not consume Escape before Vim leaves Insert.
   if (status === 'pending' && event.key === 'Escape' &&
@@ -127,6 +132,7 @@ function snippetFieldKey(event) {
   if (!editor?.hasFocus || event.key !== 'Tab' || !plain(event)) return false;
   // An active snippet always has a next stop; the last one ends it.
   if (!hasNextSnippetField(editor.state)) return false;
+  if (editor.state.selection.ranges.length > 1) { clearSnippet(editor); return false; }
   consume(event);
   if (!event.shiftKey) nextSnippetField(editor);
   else if (hasPrevSnippetField(editor.state)) prevSnippetField(editor);
@@ -180,6 +186,7 @@ function onKeyDown(event) {
   if (!blockMenuOpen() && isEditing() && trySlash(event, editor)) { consume(event); return; }
   if (event.key.toLowerCase() === 'x' && plain(event) && isEditing() && toggleTaskKey(event)) return;
   if (runShortcut(event, 'main')) { consume(event); return; }
+  if (focused && app.vimEnabled) prepareVimKey(editor, getCM(editor)?.state.vim, event);
   if (escape && !event.repeat) escapeKey(event);
 }
 

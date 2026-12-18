@@ -104,6 +104,7 @@ export function openLanguageMenu(editor, scope, button=null) {
   return true;
 }
 export function currentLanguageScope(state) {
+  if (state.selection.ranges.length > 1) return null;
   const global=scopesOf(state.doc).find(item=>item.global);
   // In a whole-note code mode the first line names the language.
   const scope=global?.mode==='code' ? global : currentBlockScope(state);
