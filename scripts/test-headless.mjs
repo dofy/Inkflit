@@ -56,7 +56,11 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
           if (!await row.evaluate(node => node.matches(':hover'))) throw Error('script hover');
         });
       }
-      const sites = await page.evaluate(args => window.runChecks(...args), [name, theme]);
+      const { sites, scroll } = await page.evaluate(args => window.runChecks(...args), [name, theme]);
+      if (scroll) {
+        const ms = scroll.times.reduce((a, b) => a + b, 0).toFixed(1);
+        console.log('Scroll', scroll.lines, 'lines,', scroll.times.length, 'stops,', ms + 'ms, peak DOM lines', scroll.peak);
+      }
       if (name === 'chrome') await dragNote(page);
       return sites;
     };
@@ -79,6 +83,7 @@ try {
   await run('checklist', 15);
   await run('environment', 15);
   await run('themes', 15);
+  await run('largeNote', 20);
   const panelThemes = themes.map(theme => theme.id);
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await run('reading', 20, { width: 440, height: 530, reducedMotion });

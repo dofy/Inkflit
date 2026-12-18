@@ -44,7 +44,7 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 
 ## Browser checks and boundaries
 
-`move-chromium` assigns 158 original editor sites to literal baseline line numbers in [the browser cases](../tests/headless). The browser records each ID only after the check or group succeeds. The runner rejects missing or unexpected IDs across all 20 contexts. Four more rows bind the 15-second limits and required successful completions of the typography and comment cases to their awaited runner calls. Keep ID arguments literal and unique. A new regression check with no baseline counterpart uses `ok`. Run both the ledger checker and L3 when changing these cases.
+`move-chromium` assigns 158 original editor sites to literal baseline line numbers in [the browser cases](../tests/headless). The browser records each ID only after the check or group succeeds. The runner rejects missing or unexpected IDs across all browser contexts. Four more rows bind the 15-second limits and required successful completions of the typography and comment cases to their awaited runner calls. Keep ID arguments literal and unique. A new regression check with no baseline counterpart uses `ok`. Run both the ledger checker and L3 when changing these cases.
 
 | Case | L3 checks | Retained native boundary |
 | --- | --- | --- |
@@ -56,6 +56,10 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 The motion matrix covers normal and reduced motion. The toolbar widths are 300, 340, 341, 420, 421 and 680 CSS pixels, with a 280-pixel height at the narrowest widths. Reading tests sample the active slide pair at known progress points. Scroll checks synchronize on editor measurements and visible cues. Chromium can differ from WKWebView in text metrics, scrolling, cursor painting and animation timing. This suite does not establish WebKit rendering parity. Neither browser input nor the synthetic events in `tests/native-input.js` prove real keyboard delivery or input method behavior. They can verify page focus, command handling and edit results. A change to macOS event delivery, persistence or the bridge still needs the corresponding authorized integration test.
 
 Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d89c9476d5b616a21fae0e0fdf3d80497d), the default native plan drops two page-only scenes (33 to 31, removing two 15-second deadlines). Its four real process exits remain necessary. The moved cases now cost zero Inkflit launches. Three local L3 runs on Chromium 161.0.8219.4 took 6.377, 3.807 and 3.754 seconds from bundling through the coverage check. No matching native timing was collected. Removing a deadline does not establish a wall-clock speedup.
+
+### Large note scrolling
+
+The headless suite reports the combined time for 32 scroll and layout measurements through a 3,840-line note and the peak number of mounted lines. The test checks that each stop reaches a rendered viewport, the DOM stays bounded and the round trip preserves the note. Compare repeated runs on the same machine and browser, alternating revisions after a warm-up. The measurement excludes paint, OS input and native scrolling. It has no absolute timing threshold.
 
 ## Decisions
 
