@@ -2,17 +2,10 @@
 // No native test entry point, dev server, browser profile or external requests.
 import { build } from 'esbuild';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright-core';
 import { performance } from 'node:perf_hooks';
 
-const require = createRequire(import.meta.url);
-if (process.argv.length !== 2) throw Error('Usage: node scripts/test-headless.mjs');
-let chromium;
-try {
-  ({ chromium } = require('playwright-core'));
-} catch (error) {
-  throw Error('Headless tests require playwright-core. See docs/native-assertions.md.', { cause: error });
-}
+if (process.argv.length !== 2) throw Error('Usage: npm run test:headless');
 
 const start = performance.now();
 const elapsed = since => Math.round(performance.now() - since);
@@ -28,7 +21,9 @@ for (const file of ['index.html', 'style.css', 'palette.css', 'fonts/SpaceMono-R
 }
 assets.set(origin + '/editor.js', { body: Buffer.from(await bundle('web/editor.js')), contentType: 'text/javascript' });
 const checks = new TextDecoder().decode(await bundle('tests/headless/index.js'));
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true }).catch(error => {
+  throw Error('Headless Chromium failed to start. Check setup with npx playwright-core install chromium-headless-shell.', { cause: error });
+});
 const visited = new Set();
 
 async function run(name, seconds, { width = 600, height = 700, reducedMotion = 'no-preference' } = {}) {

@@ -41,9 +41,9 @@ open build/Inkflit.app
 
 Install a local build with `./scripts/install.sh` (defaults to `~/Applications/Inkflit.app`), or pass a different absolute `.app` path. The installer refuses to overwrite an existing app.
 
-Run `node scripts/test-headless.mjs` for browser layout and editor checks. See [test setup and coverage](docs/native-assertions.md).
+After `npx playwright-core install chromium-headless-shell`, run `npm test` for Node and browser checks or `npm run test:headless` for Chromium alone. See [test setup and coverage](docs/native-assertions.md).
 
-Run `npm test` for editor tests and `npm run test:native` for isolated native-window, code editing and Vim undo/redo tests. Builds use an ad hoc signature by default; set `INKFLIT_CODESIGN_IDENTITY` to use an Apple Development certificate. The app is not notarized.
+Run `npm run test:node` for editor tests and `npm run test:native` for isolated native-window, code editing and Vim undo/redo tests. Builds use an ad hoc signature by default; set `INKFLIT_CODESIGN_IDENTITY` to use an Apple Development certificate. The app is not notarized.
 
 Inkflit lives in the menu bar. Press `Control + Option + Space` to open it. The keycaps at the bottom right show your current global shortcut. With the window unpinned, the same shortcut or switching apps hides it. Drag the top strip or empty middle of the toolbar to move the window. The default window is portrait 2:3 and can be resized freely. Open Settings from the menu bar or with `⌘,` to configure the shortcut, launch at login, note location, editor font and indentation. Choose a theme in Settings → Appearance or press ⌘⇧P and select Color theme. You can also search for a theme by name. Use ↑ and ↓ or hover over a theme to preview it on the note and its syntax highlighting. Press Return or click to save, or press Esc to cancel the preview. Language follows the system by default; English, Simplified Chinese, Traditional Chinese and Japanese can be selected in Settings. Offline help is available there.
 

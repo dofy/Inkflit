@@ -10,13 +10,21 @@ Run from the repository root with the project's locked Node dependencies availab
 
 | Layer | Entry | Evidence |
 | --- | --- | --- |
-| L1 | `npm test` | Node unit tests, including dispatcher tests with inert wrappers |
+| L1 | `npm run test:node` | Node unit tests, including dispatcher tests with inert wrappers |
 | L2 | `npm run test:storage`, `npm run test:script-settings`, `bash scripts/test-script-engine.sh` | Platform CLI checks for storage, scripts and the engine |
-| L3 | `node scripts/test-headless.mjs` | Actual browser bundle, DOM, CodeMirror, CSS and page-local input |
+| L3 | `npm run test:headless` | Actual browser bundle, DOM, CodeMirror, CSS and page-local input |
 | L4 | `npm run test:native` or a single approved entry below | Guarded hidden AppKit and WKWebView integration, private stores and real exits |
 | L5 | `npm run test:native:interactive -- <case>` | One explicitly approved case requiring the desktop |
 
-L3 uses an existing `playwright-core` and its corresponding Chromium headless shell. If the package lives outside this checkout, point `NODE_PATH` at the directory containing `playwright-core`. For example, run `NODE_PATH=/path/to/node_modules node scripts/test-headless.mjs`. Missing tools fail the command. The runner never downloads browsers or falls back to a visible window. It bundles the real editor with the release web flags in memory, serves an allowlist of project assets through intercepted requests, and isolates storage with a new browser context per case.
+Use Node 20 or newer. Install the locked dependencies and matching Chromium headless shell once per machine, and repeat the browser step when the Playwright version changes.
+
+```sh
+npm ci
+npx playwright-core install chromium-headless-shell
+npm test
+```
+
+`npm test` runs L1 and then L3. Both must pass. Missing tools fail the command. The runner never downloads browsers or falls back to a visible window. It bundles the real editor with the release web flags in memory, serves an allowlist of project assets through intercepted requests, and isolates storage with a new browser context per case.
 
 ## Migration ledger
 
@@ -45,9 +53,9 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 | Picker, toolbar and themes | Reorder and filter, palette alignment, preview and cancellation, save error, progress marker and narrow toolbar | Native command history, preferences, under-page background and window hit testing |
 | Reading | Markdown contrast, code colors, navigation, slides and edge feedback, scroll cues and restoration through deletion | Scroll cue changes after actual window resize |
 
-The motion matrix covers normal and reduced motion. The toolbar widths are 300, 340, 341, 420, 421 and 680 CSS pixels, with a 280-pixel height at the narrowest widths. Reading tests sample the active slide pair at known progress points. Scroll checks synchronize on editor measurements and visible cues. Neither browser input nor the synthetic events in `tests/native-input.js` prove real keyboard delivery or input method behavior. They can verify page focus, command handling and edit results. A change to macOS event delivery, persistence or the bridge still needs the corresponding authorized integration test.
+The motion matrix covers normal and reduced motion. The toolbar widths are 300, 340, 341, 420, 421 and 680 CSS pixels, with a 280-pixel height at the narrowest widths. Reading tests sample the active slide pair at known progress points. Scroll checks synchronize on editor measurements and visible cues. Chromium can differ from WKWebView in text metrics, scrolling, cursor painting and animation timing. This suite does not establish WebKit rendering parity. Neither browser input nor the synthetic events in `tests/native-input.js` prove real keyboard delivery or input method behavior. They can verify page focus, command handling and edit results. A change to macOS event delivery, persistence or the bridge still needs the corresponding authorized integration test.
 
-Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d89c9476d5b616a21fae0e0fdf3d80497d), the default native plan drops two page-only scenes (33 to 31, removing two 15-second deadlines). Its four real process exits remain necessary. The moved cases now cost zero Inkflit launches. Three local L3 runs on Chromium 160.0.8195.19 took 4.910, 4.819 and 4.810 seconds from bundling through the coverage check. No matching native timing was collected. Removing a deadline does not establish a wall-clock speedup.
+Compared with [the phase 1 merge](https://github.com/dofy/Inkflit/commit/c77db4d89c9476d5b616a21fae0e0fdf3d80497d), the default native plan drops two page-only scenes (33 to 31, removing two 15-second deadlines). Its four real process exits remain necessary. The moved cases now cost zero Inkflit launches. Three local L3 runs on Chromium 161.0.8219.4 took 6.377, 3.807 and 3.754 seconds from bundling through the coverage check. No matching native timing was collected. Removing a deadline does not establish a wall-clock speedup.
 
 ## Decisions
 
