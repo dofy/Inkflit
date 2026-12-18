@@ -9,7 +9,7 @@ import { t } from './i18n.js';
 import { selectAt, createNote, moveCurrentNote, navigate, selectFirst, selectLast } from './notes.js';
 import { deleteNote, hasDeleteNotices, restoreLastDeleted } from './delete-notices.js';
 import { formatCurrentNote } from './note-format.js';
-import { copyText } from './clipboard.js';
+import { copyBlockBody } from './clipboard.js';
 import { showToast } from './toast.js';
 import { blockMenuOpen, closeBlockMenu, currentBlockScope, openInsertBlockMenu, canInsertBlock, deleteCurrentBlock, openCurrentBlockMenu, planAdjacentBlockLine, planAdjacentTextLine } from './block-menu.js';
 import { closeLanguageMenu, languageMenuOpen, openCurrentLanguageMenu, currentLanguageScope } from './language-menu.js';
@@ -199,11 +199,7 @@ function copyScope(editor) {
 }
 
 function copyCurrentBlock(editor) {
-  const { doc } = editor.state, scope = copyScope(editor);
-  if (!scope) return false;
-  const from = scope.start < doc.lines ? doc.line(scope.start + 1).from : doc.length;
-  const to = doc.line(scope.last).to;
-  return copyText(doc.sliceString(from, to), scope.mode);
+  return copyBlockBody(editor.state.doc, copyScope(editor));
 }
 
 function toggleComments(editor) {

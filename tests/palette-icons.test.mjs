@@ -78,7 +78,7 @@ test('Boop and older Lucide names resolve locally and unknown values use the ter
 });
 
 test('the offline subset covers exactly the scripts, aliases, block actions and note lock', () => {
-  const actions = 'list-checks calculator sigma percent hash code-xml key-round pilcrow trash lock'.split(' ');
+  const actions = 'list-checks calculator sigma percent hash code-xml key-round pilcrow trash lock copy'.split(' ');
   const used = new Set([...Object.keys(scripts), ...Object.keys(boop), ...actions]);
   assert.deepEqual(new Set(Object.keys(icons)), used);
   for (const key of used) assert.equal(iconName(key), key);
