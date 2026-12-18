@@ -41,6 +41,12 @@ export function refreshNav() {
   $('position').textContent = `${index + 1} / ${notes.length}`;
   $('position').setAttribute('aria-label', t('nav.browse') + ' ' + $('position').textContent);
   $('position').title = $('position').getAttribute('aria-label');
+  const progress = $('page-progress');
+  progress.hidden = notes.length <= 1 || index < 0;
+  if (!progress.hidden) {
+    progress.style.setProperty('--page-count', notes.length);
+    progress.style.setProperty('--page-fraction', index / (notes.length - 1));
+  }
   const created = new Date(notes[index]?.created ?? NaN);
   $('created').hidden = isNaN(created);
   $('created').textContent = isNaN(created) ? '' : createdFormat().format(created);
