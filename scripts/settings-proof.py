@@ -15,7 +15,9 @@ import uuid
 from native_guard import Failed, interrupted, supervise_native
 
 APP_TIMEOUT = 30
-SCENES = ("01-user", "02-failure-dark", "03-built-in", "04-snippets", "05-japanese")
+SCENES = ("01-user", "02-failure-dark", "03-built-in", "04-snippets", "05-japanese",
+          "06-appearance-focus-light", "07-appearance-selected-light",
+          "08-appearance-focus-dark", "09-appearance-selected-dark")
 REPO = Path(__file__).resolve().parents[1]
 APP = Path("SettingsProof.app/Contents/MacOS/SettingsProof")
 
@@ -132,7 +134,7 @@ def main():
         if not os.path.samestat(original, root.lstat()):
             raise Failed("temporary root changed, cleanup refused")
         shutil.rmtree(root)
-    print("PASS one guarded settings process, five private content views:", output)
+    print(f"PASS one guarded settings process, {len(SCENES)} private content views:", output)
 
 
 if __name__ == "__main__":

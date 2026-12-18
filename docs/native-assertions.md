@@ -98,7 +98,7 @@ These are code-path counts against [the #11 merge](https://github.com/dofy/Inkfl
 | `test-delete-notices.sh` | 1 | 1 | Deletion notices (30) |
 | `test-snippets.sh` | 1 | 1 | Snippet controls and editor expansion (30) |
 | `test-vim-boundaries.sh` | 1 | 1 | Vim boundaries and links (25) |
-| `settings-proof.py --run-once` | 1 | 1 | Five private content views (30 total). Requires separate approval. Never in the default suite or a fallback. |
+| `settings-proof.py --run-once` | 1 | 1 | Nine private content views (30 seconds total). Five script and snippet views plus the full Appearance grid after Right and Space in light and dark mode. The non-key panel may omit the focus ring, so the proof checks the first responder and accessible selection. Requires separate approval. Never in the default suite or a fallback. |
 | `test-guard.sh`, `test-script-engine.sh`, `test-storage.sh`, `test-script-settings.sh` | 0 | 0 | CLI programs. The observer in the guard check is compiled only. |
 
 Editor A runs attachments (25), spaces2, spaces4 and tabs (30 each), typography Vim (35), file storage (20), comment Vim and grouped Vim (15 each), block boundaries and plain text (20 each), continuous autosave (25), five locale initializations (15 each), guide regeneration (30), collision (15), native window scroll cues (20), checklist prefix (30) and text scripts (50). Editor B reopens the original English guide with a Japanese system language (15), then tests autosave including a rejected quit and a successful quit (25). Continuous autosave is checked immediately and again after A exits.

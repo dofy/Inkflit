@@ -1,4 +1,5 @@
 import AppKit
+import Carbon
 
 @main @MainActor enum SettingsProof {
     static func main() {
@@ -87,7 +88,17 @@ import AppKit
         NSApp.appearance = EditorColorTheme.current.nativeAppearance
     }
 
-    private static func controller(_ notes: URL) -> SettingsController {
+    // Accept exactly one theme action per Space press, only in this process.
+    private final class ThemeAction {
+        var expected: String?
+        func select(_ id: String) {
+            guard expected == id else { NativeDesktop.fail("unexpected theme action") }
+            expected = nil
+            UserDefaults.standard.register(defaults: ["editorColorTheme": id])
+        }
+    }
+
+    private static func controller(_ notes: URL, theme: ThemeAction) -> SettingsController {
         func forbidden() -> Never { NativeDesktop.fail("unrelated settings action") }
         let controller = SettingsController(
             getShortcut: { "⌘⇧N" }, saveShortcut: { _, _ in forbidden() }, clearShortcut: { forbidden() },
@@ -97,7 +108,7 @@ import AppKit
             getVimClipboardSync: { false }, setVimClipboardSync: { _ in forbidden() },
             getIndentation: { "spaces2" }, setIndentation: { _ in forbidden() },
             getCodeLineNumbers: { .init() }, setCodeLineNumbers: { _ in forbidden() },
-            setColorTheme: { _ in forbidden() }, getTypography: { .init() }, setTypography: { _ in forbidden() },
+            setColorTheme: theme.select, getTypography: { .init() }, setTypography: { _ in forbidden() },
             resetWindowSize: { forbidden() }, loginStatus: { .notRegistered }, setLogin: { _ in forbidden() }, updater: nil)
         controller.loadSnippets = { try NoteFiles.readSnippets(notes) }
         controller.loadPlaceholders = { $0([]) }
@@ -120,7 +131,8 @@ import AppKit
         function main(state) { state.text = state.text.trim() }
         """
         try sample.write(to: desktop.scripts.appendingPathComponent("Trim.js"), atomically: true, encoding: .utf8)
-        let settings = controller(notes)
+        let theme = ThemeAction()
+        let settings = controller(notes, theme: theme)
         guard let source = settings.window as? SettingsWindow, let content = source.contentView else {
             NativeDesktop.fail("no settings content")
         }
@@ -196,6 +208,69 @@ import AppKit
         try proof.snippets(settings.testSnippetsEditor())
         settings.showScripts()
         try exerciseActions(page, desktop: desktop)
+        settings.select(.appearance)
+        try swatches(settings, proof: proof, action: theme, dark: false)
+        try swatches(settings, proof: proof, action: theme, dark: true)
+    }
+
+    private static func swatches(_ settings: SettingsController, proof: ContentProof,
+                                 action: ThemeAction, dark: Bool) throws {
+        appearance("zh-Hans", dark: dark)
+        settings.refreshTheme()
+        proof.root.layoutSubtreeIfNeeded()
+        let grid = proof.root.requireView(ThemeSwatchGrid.self)
+        let cards = grid.swatches
+        let original = dark ? "github-dark" : "github-light"
+        let next = dark ? "gruvbox-dark" : "rose-pine-dawn"
+        let catalog = EditorColorTheme.all
+        let light = catalog.filter { $0.appearance == "light" }
+        let deep = catalog.filter { $0.appearance == "dark" }
+        guard light.count == 5, deep.count == 7, Set(catalog.map(\.id)).count == 12,
+              cards.map({ $0.theme.id }) == (light + deep).map(\.id),
+              let start = cards.first(where: { $0.theme.id == original }),
+              let target = cards.first(where: { $0.theme.id == next }),
+              grid.selectedThemeID == original else { NativeDesktop.fail("unexpected theme grid") }
+        grid.scrollToVisible(grid.bounds.insetBy(dx: 0, dy: -5))
+
+        // Call only the focused swatch. Never post events or activate the panel.
+        func key(_ code: Int, _ characters: String, on card: ThemeSwatch) {
+            guard proof.window.firstResponder === card, card.window === proof.window,
+                  let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+                                              timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: proof.window.windowNumber, context: nil,
+                                              characters: characters, charactersIgnoringModifiers: characters,
+                                              isARepeat: false, keyCode: UInt16(code)) else {
+                NativeDesktop.fail("missing theme key target")
+            }
+            card.keyDown(with: event)
+        }
+
+        func capture(_ name: String, selected: String) throws {
+            let responder = (proof.window.firstResponder as? ThemeSwatch)?.theme.id ?? "none"
+            let value = target.accessibilityValue() as? Int ?? -1
+            fputs("Settings \(name) cards=\(cards.count) firstResponder=\(responder) " +
+                  "selectedThemeID=\(grid.selectedThemeID) accessibilityValue=\(value)\n", stderr)
+            try proof.captureContent(name, dark: dark, language: "zh-Hans") {
+                guard proof.window.firstResponder === target, action.expected == nil,
+                      EditorColorTheme.current.id == selected, grid.selectedThemeID == selected,
+                      cards.allSatisfy({ card in
+                          card.isEnabled && card.accessibilityLabel() == card.theme.name &&
+                          card.accessibilityValue() as? Int == (card.theme.id == selected ? 1 : 0)
+                      }) else { NativeDesktop.fail("theme focus or selection mismatch") }
+                return cards
+            }
+            print("PASS \(name) \(Int(proof.size.width))x\(Int(proof.size.height))")
+            fflush(stdout)
+        }
+
+        guard proof.window.makeFirstResponder(start) else { NativeDesktop.fail("cannot focus theme") }
+        key(kVK_RightArrow, "\u{f703}", on: start)
+        try capture(dark ? "08-appearance-focus-dark" : "06-appearance-focus-light", selected: original)
+        action.expected = next
+        key(kVK_Space, " ", on: target)
+        guard action.expected == nil else { NativeDesktop.fail("missing Space action") }
+        settings.refreshTheme()
+        try capture(dark ? "09-appearance-selected-dark" : "07-appearance-selected-light", selected: next)
     }
 
     private static func waitForInventory(_ ready: () -> Bool) {
@@ -231,5 +306,6 @@ import AppKit
         guard desktop.calls == ["edit", "edit", "reveal", "cancel", "confirm", "trash"],
               try Data(contentsOf: desktop.removed) == original else { NativeDesktop.fail("wrong simulated trash result") }
         print("PASS page actions and simulated cancel/confirm")
+        fflush(stdout)
     }
 }

@@ -107,6 +107,10 @@ extension NSView {
         let text: NSAttributedString
         if let detail = view as? NSTextView {
             text = detail.attributedString()
+        } else if let card = view as? ThemeSwatch {
+            // Swatches draw the catalog name themselves. Their NSButton title is empty.
+            let weight: NSFont.Weight = (card.accessibilityValue() as? Int) == 1 ? .semibold : .medium
+            text = NSAttributedString(string: card.theme.name, attributes: [.font: NSFont.systemFont(ofSize: 11.5, weight: weight)])
         } else if let control = view as? NSControl {
             let title: String
             if let button = control as? NSButton { title = button.title }
@@ -128,22 +132,33 @@ extension NSView {
     }
 
     private func capture(_ name: String, row: Int, verify: () -> [NSView]) throws {
+        try captureContent(name, dark: name == "02-failure-dark", language: name == "05-japanese" ? "ja" : "zh-Hans") {
+            let picker = root.requireView(NSSegmentedControl.self) {
+                $0.segmentCount == 2 && $0.label(forSegment: 0) == L("scripts.snippets")
+            }
+            guard picker.selectedSegment == (name == "04-snippets" ? 0 : 1),
+                  picker.label(forSegment: 1) == L("scripts.tab") else {
+                NativeDesktop.fail("wrong settings segment")
+            }
+            return verify() + [picker]
+        }
+        print("PASS \(name) \(Int(size.width))x\(Int(size.height)) selectedRow=\(row)")
+        fflush(stdout)
+    }
+
+    func captureContent(_ name: String, dark: Bool, language: String, verify: () -> [NSView]) throws {
         // Two fixed samples of the same content view, never a screen or a
         // window-server capture. Neither sample may be discarded and retried.
         func sample() -> Data {
             checkWindow()
             root.layoutSubtreeIfNeeded()
             window.displayIfNeeded()
-            let picker = root.requireView(NSSegmentedControl.self) {
-                $0.segmentCount == 2 && $0.label(forSegment: 0) == L("scripts.snippets")
+            guard root.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == (dark ? .darkAqua : .aqua),
+                  Localization.current == language else {
+                NativeDesktop.fail("wrong language or appearance")
             }
-            let dark = root.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            guard dark == (name == "02-failure-dark"), picker.selectedSegment == (name == "04-snippets" ? 0 : 1),
-                  picker.label(forSegment: 1) == L("scripts.tab"),
-                  Localization.current == (name == "05-japanese" ? "ja" : "zh-Hans") else {
-                NativeDesktop.fail("wrong language, appearance or segment")
-            }
-            let views = verify() + [picker]
+            let views = verify()
+            guard !views.isEmpty else { NativeDesktop.fail("no proof controls") }
             var regions = [NSRect]()
             for view in views {
                 checkGlyphs(view)
@@ -173,7 +188,6 @@ extension NSView {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
         guard first == sample() else { NativeDesktop.fail("unstable settings content") }
         try first.write(to: output.appendingPathComponent(name + ".png"), options: .withoutOverwriting)
-        print("PASS \(name) \(Int(size.width))x\(Int(size.height)) selectedRow=\(row)")
     }
 
     private func checkPixels(_ image: CGImage, regions: [NSRect]) {
