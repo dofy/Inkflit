@@ -2,13 +2,13 @@
 {
   "api": 1,
   "name": "Title Case",
-  "description": "Capitalize each word and join with spaces",
+  "description": "Capitalize only the first letter of each word, preserving punctuation and spacing",
   "author": "Inkflit",
   "tags": "start case capitalize naming"
 }
 **/
-const words = require('@boop/lodash.boop');
-
 function main(state) {
-  state.text = words.words(state.text.normalize('NFC')).map(words.capitalize).join(' ');
+  // Keep combining marks and internal apostrophes with their word.
+  state.text = state.text.replace(/(\p{L})([\p{L}\p{M}\p{N}'’]*)/gu,
+    (_, first, rest) => first.toUpperCase() + rest);
 }

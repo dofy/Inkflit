@@ -30,11 +30,21 @@ struct ScriptListing {
 }
 
 extension ScriptManager {
+    #if INKFLIT_NATIVE_TEST
+    static let userOnlyFixture = ".test-user-scripts-only"
+    #endif
+
     func catalog() -> [ScriptListing] {
         guard let resources = Bundle.main.resourceURL else { return [] }
         let files = ScriptFiles(notesDirectory: notesDirectory, resources: resources)
         var entries = [String: ScriptListing]()
         for (base, user) in [(resources, false), (notesDirectory, true)] {
+            #if INKFLIT_NATIVE_TEST
+            // Exercise the empty user catalog without touching signed app resources.
+            if !user && FileManager.default.fileExists(atPath: notesDirectory.appendingPathComponent(Self.userOnlyFixture).path) {
+                continue
+            }
+            #endif
             for file in Self.entries(in: base) {
                 let script: ScriptID = user ? .user(file) : .bundled(file)
                 guard let metadata = try? files.entry(script).metadata else { continue }

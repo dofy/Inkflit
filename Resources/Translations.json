@@ -282,10 +282,10 @@
     "ja": "タイトルケース"
   },
   "script.builtin.Title Case.detail": {
-    "en": "Capitalize each word and join with spaces",
-    "zh-Hans": "每个单词首字母大写，用空格连接",
-    "zh-Hant": "每個單字字首大寫，以空格連接",
-    "ja": "各単語の先頭を大文字にしてスペースで連結"
+    "en": "Capitalize only the first letter of each word, preserving punctuation and spacing",
+    "zh-Hans": "只将每个单词的首字母改为大写，保留标点和空白",
+    "zh-Hant": "只將每個單字的首字母改為大寫，保留標點和空白",
+    "ja": "各単語の先頭だけを大文字にし、句読点や空白を保持"
   },
   "script.builtin.Sort Lines": {
     "en": "Sort Lines",
@@ -330,10 +330,10 @@
     "ja": "テキスト統計"
   },
   "script.builtin.Text Statistics.detail": {
-    "en": "Show line, word and Unicode code point counts without editing",
-    "zh-Hans": "仅提示行数、词数和 Unicode 码点数",
-    "zh-Hant": "僅顯示行數、詞數和 Unicode 碼位數",
-    "ja": "行数・単語数・Unicode コードポイント数を表示"
+    "en": "Show line, whitespace-delimited word and Unicode code point counts without editing",
+    "zh-Hans": "仅提示行数、按空白分隔的词数和 Unicode 码点数",
+    "zh-Hant": "僅顯示行數、以空白分隔的詞數和 Unicode 碼位數",
+    "ja": "行数・空白区切りの単語数・Unicode コードポイント数を表示"
   },
   "script.group": {
     "en": "Text Tools",

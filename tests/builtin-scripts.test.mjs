@@ -21,7 +21,7 @@ const data = { item: '001', data: [true, null, '水'] };
 const yaml = "item: '001'\ndata:\n  - true\n  - null\n  - 水\n";
 const identifier = 'HTTPServer café_猫';
 const stats = '😀 a\n水\n';
-const info = 'Lines 2 · Words 3 · Code points 6';
+const info = 'Lines 2 · Words (split on whitespace) 3 · Code points 6';
 
 // File -> input, expected output, expected empty-input output (null means
 // reject), optional expected information messages.
@@ -49,7 +49,7 @@ const cases = {
   CamelCase: [identifier, 'httpServerCafé猫', ''],
   SnakeCase: [identifier, 'http_server_café_猫', ''],
   KebabCase: [identifier, 'http-server-café-猫', ''],
-  TitleCase: [identifier, 'Http Server Café 猫', ''],
+  TitleCase: ['hello, world.\nfoo', 'Hello, World.\nFoo', ''],
   SortLines: ['猫\nb\n\na\n', '\na\nb\n猫\n', ''],
   UniqueLines: ['猫\n\nb\n猫\n\n', '猫\n\nb\n', ''],
   ReverseLines: ['猫\n\nb\n', 'b\n\n猫\n', ''],
@@ -92,10 +92,27 @@ for (const [file, [input, expected, empty, infos = []]] of Object.entries(cases)
     const blank = stateFor('', [[0]]);
     if (empty === null) assert.throws(() => apply(file, blank), /Expected|Invalid/);
     else assert.deepEqual(apply(file, blank), {
-      text: empty, infos: file === 'Statistics' ? ['Lines 0 · Words 0 · Code points 0'] : [],
+      text: empty, infos: file === 'Statistics' ? ['Lines 0 · Words (split on whitespace) 0 · Code points 0'] : [],
     });
   });
 }
+
+test('Title Case preserves layout, acronyms, mixed case and Unicode spelling in place', () => {
+  const before = "  hello,  HTTPServer.\tfoo_BAR!\n\n\técole e\u0301lan—мир 𐐨bc 😀 XML don't";
+  const after = "  Hello,  HTTPServer.\tFoo_BAR!\n\n\tÉcole E\u0301lan—Мир 𐐀bc 😀 XML Don't";
+  assert.equal(apply('TitleCase', stateFor(before, [[2]])).text, after);
+  assert.equal(apply('TitleCase', stateFor('keep hello, world.\nfoo end', [[5, 22]])).text,
+    'keep Hello, World.\nFoo end');
+  assert.equal(apply('TitleCase', twoSelections(before, 'iOS')).text, '😀' + after + '|IOS!');
+  assert.deepEqual(run('TitleCase', ' \t---\r\n  aPI\r\n...').results, [' \t---\r\n  API\r\n...']);
+});
+
+test('Statistics counts whitespace-separated runs in CJK text and leaves it intact', () => {
+  const text = '你好世界　東京\n汉字\tかな';
+  assert.deepEqual(apply('Statistics', stateFor(text, [[0]])), {
+    text, infos: ['Lines 2 · Words (split on whitespace) 4 · Code points 13'],
+  });
+});
 
 const badJSON = ['{"PRIVATE":}', '{"PRIVATE":1,"\\u0050RIVATE":2}', '9007199254740993',
   '1e999', '-0', '1e-999', '0.1234567890123456789', '['.repeat(129) + ']'.repeat(129)];
@@ -218,6 +235,7 @@ test('localized palette search, source, selection order and history stay stable 
       assert.deepEqual(search(localized, '').slice(0, 2), history);
       assert.deepEqual(queries.map(query => search(localized, query)), baseline);
       assert.deepEqual(search(localized, '按行去重'), ['script.fixture.UniqueLines']);
+      assert.deepEqual(search(localized, 'Uppercase'), ['script.fixture.Uppercase']);
       assert.deepEqual(search(localized, '署名未検証'), ['script.fixture.JWTDecode']);
     }
   } finally {

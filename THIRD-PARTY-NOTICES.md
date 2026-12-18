@@ -10,7 +10,7 @@ These licenses apply to the components listed here.
 | base64 | Boop, js-base64 2.6.2 | None |
 | hashes | Boop, jsHashes 1.0.6 | None |
 | he | Boop, he 1.2.0 | None |
-| js-yaml | js-yaml 3.15.3, dist/js-yaml.js | Updated from 3.14.0 within v3 for parser fixes. Kept the browser bundle self-contained by shadowing external require (optional buffer and esprima probes). Added an opt-in string mapping key check before coercion. |
+| js-yaml | js-yaml 3.15.3, dist/js-yaml.js | Updated from 3.14.0 within v3 for parser fixes. Inkflit shadows external require to keep optional buffer and esprima probes inside the browser bundle. The opt-in `stringKeysOnly` check rejects non-string mapping keys before coercion. |
 | lodash.boop | Boop, Lodash 4.17.5 subset | Used globalThis in place of the Function constructor fallback. |
 | papaparse | Boop, Papa Parse 5.3.0 | None |
 | vkBeautify | Boop adaptation of vkBeautify | None |
