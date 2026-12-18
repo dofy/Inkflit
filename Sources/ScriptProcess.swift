@@ -5,12 +5,15 @@ import Foundation
 /// target a recycled PID. In particular, never block writing to a stalled runner.
 enum ScriptProcess {
     static func exchange(_ executable: URL, input: Data, cancellation: ScriptCancellation,
-                         timeout: Duration = .seconds(3)) throws -> Data {
+                         timeout: Duration = .seconds(ScriptLimits.timeoutSeconds)) throws -> Data {
         guard input.count <= ScriptLimits.bytes else { throw ScriptFailure.inputTooLarge }
         let request = Pipe()
         let response = Pipe()
         let writer = request.fileHandleForWriting
         let reader = response.fileHandleForReading
+        // poll/read/write borrow descriptors, which don't retain their owners.
+        // This defer runs after the child cleanup on every exit, including throws.
+        defer { withExtendedLifetime((request, response, reader, writer)) {} }
         let writeFD = writer.fileDescriptor
         let readFD = reader.fileDescriptor
         guard fcntl(writeFD, F_SETNOSIGPIPE, 1) == 0,

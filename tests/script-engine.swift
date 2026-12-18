@@ -72,6 +72,14 @@ import Foundation
             return try await manager.run(id, fullText: text, ranges: ranges)
         }
         func reaped() -> Bool { waitpid(-1, nil, WNOHANG) == -1 && errno == ECHILD }
+        func exception(_ operation: () async throws -> Void) async throws -> ScriptException {
+            do {
+                try await operation()
+                fatalError("expected a script exception")
+            } catch let error as ScriptException {
+                return error
+            }
+        }
 
         try script("function main(s) {}")
         let meta = try manager.metadata(for: id)
@@ -99,7 +107,20 @@ import Foundation
         let caret = [ScriptRange(from: 3, to: 3)]
         check(try await run("s.insert('👩‍💻'); s.insert('中'); s.insert('!')", "A😀B", caret)
             .results == ["A😀👩‍💻中!B"], "UTF-16 caret and sequential inserts")
-        check(try await run("s.insert('a'); s.insert('b')").results == ["b"], "no caret fallback")
+        try script("function main(s) { s.insert('a'); s.insert('b') }")
+        check(try await manager.run(id, fullText: "abc").results == ["b"], "default ranges have no caret")
+        let carets = [ScriptRange(from: 3, to: 3), ScriptRange(from: 1, to: 1)]
+        check(try await manager.run(id, fullText: "A😀B", ranges: carets).results == ["A😀abB"],
+              "all collapsed ranges run once with the first supplied caret")
+        let mixed = [ScriptRange(from: 3, to: 3), ScriptRange(from: 0, to: 1), ScriptRange(from: 4, to: 4)]
+        let replacements = try await run("""
+            if (!s.isSelection || s.selection !== s.text) throw Error()
+            s.postInfo(s.text)
+            s.insert("one")
+            s.insert(s.text + "!")
+            """, "A😀B", mixed)
+        check(replacements == ScriptResult(results: ["one!", "one!", "one!"], infos: ["", "A", ""], errors: []),
+              "mixed selections preserve collapsed ranges and input order")
         let ranges = [ScriptRange(from: 0, to: 1), ScriptRange(from: 3, to: 4)]
         try script("""
         let n = 0
@@ -131,8 +152,42 @@ import Foundation
                 typeof globalThis.webkit, typeof XMLHttpRequest, typeof ObjC, typeof $,
                 typeof ScriptExecution, typeof FileHandle].every(t => t === 'undefined')
             """).results == ["true"], "no console, host objects or web APIs")
-        try await rejects(.exception, "runtime exception") { _ = try await run("throw Error(s.text)") }
-        try await rejects(.exception, "syntax error") { _ = try await run("}}}") }
+        let marker = UUID().uuidString
+        let runtime = try await exception {
+            _ = try await run("\nthrow new TypeError(s.text)", marker)
+        }
+        let detail = runtime.forUnlockedNote
+        check(runtime.category == .exception && detail.name == "TypeError" && detail.reason == marker
+              && detail.line == 3, "runtime diagnostic and original line")
+        var log = ""
+        dump(runtime, to: &log)
+        dump(detail, to: &log)
+        log += "\(runtime) \(String(reflecting: runtime)) \(runtime.localizedDescription)"
+        log += "\(detail) \(String(reflecting: detail)) \((runtime as NSError).userInfo)"
+        check(!log.contains(marker) && Mirror(reflecting: runtime).children.isEmpty &&
+              Mirror(reflecting: detail).children.isEmpty, "descriptions and reflection redact the note")
+        let syntax = try await exception { _ = try await run("\nconst invalid = ;") }.forUnlockedNote
+        check(syntax.name == "SyntaxError" && syntax.line == 3 && syntax.reason != ScriptDiagnostic.fallback.reason,
+              "syntax diagnostic and original line")
+        let later = try await exception {
+            _ = try await run("if (s.text === 'b') throw Error('later'); s.text = 'changed'", "a😀b", ranges)
+        }
+        check(later.forUnlockedNote.reason == "later", "a later range aborts the entire request")
+        let huge = try await exception {
+            _ = try await run("throw {name:'a'.repeat(8000000), message:'中'.repeat(8000000), line:123}")
+        }.forUnlockedNote
+        check(huge.name.utf16.count + huge.reason.utf16.count + 3 == 500 && huge.line == 123,
+              "combined diagnostic limit before bridging")
+        for body in [
+            "throw {get name(){throw 1}, get message(){throw 2}, get line(){throw 3}}",
+            "throw {message: {toString(){throw 1}}, line: {valueOf(){throw 2}}}",
+            "throw new Proxy({}, {getOwnPropertyDescriptor(){throw Error('nested')}})",
+            "throw null"
+        ] {
+            let safe = try await exception { _ = try await run(body) }.forUnlockedNote
+            check(safe.name == "Error" && safe.reason == ScriptDiagnostic.fallback.reason && safe.line == nil,
+                  "invalid exception fields fall back safely")
+        }
         try await rejects(.missingMain, "missing main") {
             try script("let main = 1")
             _ = try await manager.run(id, fullText: "")
@@ -167,7 +222,15 @@ import Foundation
             _ = try await run("require('@boop/bad')")
         }
         try write(user.appendingPathComponent("broken.js"), "throw Error('broken module')")
-        try await rejects(.exception, "module exception") { _ = try await run("require('./broken')") }
+        let broken = try await exception { _ = try await run("require('./broken')") }.forUnlockedNote
+        check(broken.line == 1 && broken.reason == "broken module", "module initialization line")
+        try write(user.appendingPathComponent("broken.js"), "module.exports = () => {\nthrow new RangeError('late')\n}")
+        let exported = try await exception { _ = try await run("require('./broken')()") }.forUnlockedNote
+        check(exported.name == "RangeError" && exported.reason == "late" && exported.line == 2,
+              "exported function keeps original module line")
+        try write(user.appendingPathComponent("broken.js"), "\nconst invalid = ;")
+        let invalid = try await exception { _ = try await run("require('./broken')") }.forUnlockedNote
+        check(invalid.name == "SyntaxError" && invalid.line == 2, "module syntax line")
         try Data([0xff, 0xfe, 0xfd]).write(to: user.appendingPathComponent("binary.js"))
         try await rejects(.invalidSource, "non-UTF8 module") { _ = try await run("require('binary')") }
         try write(user.appendingPathComponent("cycle.js"), "require('./cycle')")
@@ -203,6 +266,7 @@ import Foundation
 
         let large = String(repeating: "x", count: 4 * 1024 * 1024)
         check(try await run("s.text += '!'", large).results == [large + "!"], "large pipe round trip")
+        check(reaped(), "large round trip reaped")
         try await rejects(.inputTooLarge, "raw input") { _ = try await run("", large + large) }
         try await rejects(.inputTooLarge, "encoded input") { _ = try await run("", String(repeating: "\n", count: 3000000)) }
         try await rejects(.outputTooLarge, "raw output") { _ = try await run("s.text = 'x'.repeat(6000000)") }
@@ -243,7 +307,7 @@ import Foundation
         check(reaped(), "memory offender reaped")
         check(try await run("s.text += '!'").results == ["abc!"], "next run after failures")
 
-        func exchange(_ mode: String, size: Int = 16, timeout: Duration = .seconds(3)) throws -> Data {
+        func exchange(_ mode: String, size: Int = 16, timeout: Duration = .seconds(ScriptLimits.timeoutSeconds)) throws -> Data {
             let executable = root.appendingPathComponent(mode)
             try files.createSymbolicLink(at: executable, withDestinationURL: Bundle.main.executableURL!)
             return try ScriptProcess.exchange(executable, input: Data(repeating: 0, count: size),
@@ -252,6 +316,7 @@ import Foundation
         setenv("INKFLIT_TEST_SECRET", "fixture", 1)
         check(try exchange("duplex", size: ScriptLimits.bytes).count == 1024 * 1024,
               "simultaneous pipe pressure, empty environment and no text arguments")
+        check(reaped(), "duplex peer reaped")
         try await rejects(.timeout, "unread stdin deadline") {
             _ = try exchange("stall", size: ScriptLimits.bytes, timeout: .milliseconds(250))
         }
@@ -265,6 +330,11 @@ import Foundation
         }
         try await rejects(.invalidResponse, "wrong result count") {
             let response = ScriptResponse.success(.init(results: [], infos: [], errors: []))
+            _ = try ScriptManager.decode(JSONEncoder().encode(response), expectedCount: 1)
+        }
+        try await rejects(.invalidResponse, "reject oversized diagnostic at receiver") {
+            let diagnostic = ScriptDiagnostic(name: "Error", reason: String(repeating: "x", count: 500), line: 1)
+            let response = ScriptResponse.failure(.exception, diagnostic: diagnostic)
             _ = try ScriptManager.decode(JSONEncoder().encode(response), expectedCount: 1)
         }
         try await rejects(.invalidRequest, "malformed runner input") {

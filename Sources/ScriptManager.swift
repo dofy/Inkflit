@@ -4,6 +4,8 @@ enum ScriptLimits {
     static let bytes = 5 * 1024 * 1024
     static let memory: UInt64 = 256 * 1024 * 1024
     static let items = 4096
+    static let timeoutSeconds: UInt32 = 3
+    static let diagnosticLength = 500
 
     static func read(_ file: FileHandle, overflow: ScriptFailure) throws -> Data {
         var data = Data()
@@ -36,7 +38,7 @@ struct ScriptResult: Codable, Equatable, Sendable {
 
 enum ScriptResponse: Codable {
     case success(ScriptResult)
-    case failure(ScriptFailure)
+    case failure(ScriptFailure, diagnostic: ScriptDiagnostic? = nil)
 }
 
 struct ScriptRequest: Codable {
@@ -78,6 +80,11 @@ struct ScriptManager: Sendable {
         return try files.entry(script).metadata
     }
 
+    /// Pass the editor's UTF-16 ranges, including collapsed carets, in result order.
+    /// With any selection, each range gets one replacement (even an empty selection).
+    /// Otherwise replace the whole document once. The first caret positions insert().
+    /// An empty array means no known caret: Boop's insert() then replaces all text.
+    /// Editor callers must preserve the caret even for a whole-document operation.
     func run(_ script: ScriptID, fullText: String, ranges: [ScriptRange] = []) async throws -> ScriptResult {
         let request = ScriptRequest(notesDirectory: notesDirectory, script: script, fullText: fullText, ranges: ranges)
         let cancellation = ScriptCancellation()
@@ -110,7 +117,12 @@ struct ScriptManager: Sendable {
             throw ScriptFailure.invalidResponse
         }
         switch response {
-        case .failure(let error): throw error
+        case .failure(let error, let diagnostic):
+            if let diagnostic {
+                guard error == .exception, diagnostic.isValid else { throw ScriptFailure.invalidResponse }
+                throw ScriptException(forUnlockedNote: diagnostic)
+            }
+            throw error
         case .success(let result):
             guard result.results.count == expectedCount,
                   result.infos.count + result.errors.count <= ScriptLimits.items else {

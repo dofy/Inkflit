@@ -14,7 +14,7 @@ enum ScriptRunner {
         // Some Darwin releases reject RLIMIT_AS (EINVAL). The parent monitors
         // footprint regardless, and we check the lifetime peak before returning.
         _ = setrlimit(RLIMIT_AS, &memory)
-        alarm(4) // Backstop if the supervising application dies.
+        alarm(ScriptLimits.timeoutSeconds + 1) // Backstop if the supervising application dies.
         // Keep enforcing the budget even if the parent exits mid-script.
         let watchdog = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
         watchdog.schedule(deadline: .now(), repeating: .milliseconds(10))
@@ -38,6 +38,8 @@ enum ScriptRunner {
             let result = try ScriptRuntime(files: files).execute(request)
             try ScriptProcess.checkMemory(getpid())
             response = .success(result)
+        } catch let error as ScriptException {
+            response = .failure(error.category, diagnostic: error.forUnlockedNote)
         } catch let failure as ScriptFailure {
             response = .failure(failure)
         } catch {
@@ -61,7 +63,8 @@ enum ScriptRunner {
 private final class ScriptRuntime {
     private let files: ScriptFiles
     private let context: JSContext
-    private var failure: ScriptFailure?
+    private let diagnosticExtractor: JSValue
+    private var failure: Error?
     private var moduleDepth = 0
     private var moduleCount = 0
     private var sourceBytes = 0
@@ -71,10 +74,18 @@ private final class ScriptRuntime {
 
     init(files: ScriptFiles) throws {
         self.files = files
-        guard let context = JSContext() else { throw ScriptFailure.launch }
+        guard let context = JSContext(),
+              let extractor = context.evaluateScript(ScriptDiagnostic.extractor) else { throw ScriptFailure.launch }
         self.context = context
-        // Exception strings can contain the note, as can console arguments.
-        context.exceptionHandler = { [weak self] _, _ in self?.fail(.exception) }
+        self.diagnosticExtractor = extractor
+        context.exceptionHandler = { [weak self] _, exception in
+            guard let self, self.failure == nil else { return }
+            // Reserve the failure before inspecting untrusted values. Even a
+            // Proxy trap re-entering JSC cannot recurse or replace this error.
+            self.failure = ScriptFailure.exception
+            let diagnostic = ScriptDiagnostic.capture(exception, using: self.diagnosticExtractor)
+            self.failure = ScriptException(forUnlockedNote: diagnostic)
+        }
         context.evaluateScript("delete globalThis.console")
     }
 
@@ -154,13 +165,12 @@ private final class ScriptRuntime {
                 let module = try self.files.module(path, from: caller)
                 self.sourceBytes += module.code.utf8.count
                 guard self.sourceBytes <= ScriptLimits.bytes else { throw ScriptFailure.sourceTooLarge }
+                // Start the module on line 1. This also preserves original JSC
+                // line numbers for exported functions called long after require.
                 let wrapper = self.context.evaluateScript("""
-                (function(require) {
-                    const module = {exports: {}}
-                    ;(function(exports, module, require) {
-                    \(module.code)
-                    }).call(module.exports, module.exports, module, require)
-                    return module.exports
+                (function(require) { const module = {exports: {}}; (function(exports, module, require) {\(module.code)
+                }).call(module.exports, module.exports, module, require)
+                return module.exports
                 })
                 """)
                 return wrapper?.call(withArguments: [self.require(from: module)])
