@@ -390,7 +390,13 @@
   a { color: var(--ui-accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   code { font-family: var(--mono); font-size: 13px; background: var(--ui-active); padding: 1px 5px; border-radius: 4px; }
-  kbd { display: inline-block; min-width: 24px; margin: 0 1px; padding: 0 6px; border: 1px solid var(--ui-border); border-bottom-width: 2px; border-radius: 5px; background: var(--ui-bar); color: var(--ui-ink); font: 600 13px/1.65 var(--reading); letter-spacing: .04em; text-align: center; white-space: nowrap; }
+  kbd {
+    display: inline-block; min-width: 24px; margin: 0 1px; padding: 0 6px;
+    border: 1px solid color-mix(in srgb, var(--ui-accent) 32%, var(--ui-paper));
+    border-bottom-width: 2px; border-bottom-color: color-mix(in srgb, var(--ui-accent) 46%, var(--ui-paper));
+    border-radius: 5px; background: color-mix(in srgb, var(--ui-accent) 8%, var(--ui-paper)); color: var(--ui-accent);
+    font: 600 13px/1.65 var(--reading); letter-spacing: .04em; text-align: center; white-space: nowrap;
+  }
   pre { background: var(--ui-active); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
   pre code { background: none; padding: 0; }
 
