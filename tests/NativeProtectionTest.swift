@@ -23,6 +23,7 @@ final class ProtectionTrace: NSObject, WKScriptMessageHandler {
     @MainActor static func install(on page: WKWebView) {
         let handler = ProtectionTrace()
         handler.page = page
+        NativeBatch.lifetimes.watch(.traceHandler, handler)
         page.configuration.userContentController.add(handler, name: "nativeProtectionTrace")
     }
 

@@ -30,6 +30,51 @@ enum SceneTrace {
     }
 }
 
+// Snapshot a role while its object is still attached. Never keep an object
+// (or a closure that can own it) just to inspect it at the deadline.
+final class SceneLifetimes {
+    enum Role: String, CaseIterable {
+        case editingDriver, protectionTask, editorTask, attachmentTask, consistencyTask, focusTask
+        case javaScriptPoll, editorFocus, delayedStep, sequenceStep
+        case workspaceObserver, mainMenu, menuItem, notePanel, contentView, toolbar
+        case settings, settingsWindow, recovery, recoveryWindow, preview, sheet
+        case otherWindow, otherContent, otherDelegate
+        case userContentController, editorHandler, scriptsHandler, attachmentHandler, traceHandler
+        case library, notifications, scriptJobs
+    }
+
+    private struct Entry {
+        weak var object: AnyObject?
+    }
+    private var entries: [Role: [Entry]] = [:]
+
+    func watch(_ role: Role, _ object: AnyObject?) {
+        if let object { entries[role, default: []].append(Entry(object: object)) }
+    }
+
+    func marker(_ role: Role) -> AnyObject {
+        let marker = NSObject()
+        watch(role, marker)
+        return marker
+    }
+
+    func track(_ role: Role, _ completion: @escaping () -> Void) -> () -> Void {
+        let token = marker(role)
+        return { withExtendedLifetime(token, completion) }
+    }
+
+    func alive(_ role: Role) -> Bool {
+        entries[role]?.contains { $0.object != nil } == true
+    }
+
+    func report() {
+        for role in Role.allCases where entries[role] != nil {
+            fputs("Native candidate \(role.rawValue) alive=\(alive(role))\n", stderr)
+        }
+        fflush(stderr)
+    }
+}
+
 #if !INKFLIT_INTERACTIVE
 // The scheduled callback retains only this probe. Never carry an object
 // obtained from a weak load into another turn of the run loop.
@@ -37,13 +82,16 @@ private final class SceneDrain {
     private weak var owner: AnyObject?
     private weak var writer: AnyObject?
     private weak var page: AnyObject?
+    private let lifetimes: SceneLifetimes
     private let deadline: UInt64
 
     init(_ owner: AnyObject, _ writer: AnyObject, _ page: AnyObject,
+         lifetimes: SceneLifetimes,
          start: UInt64 = DispatchTime.now().uptimeNanoseconds) {
         self.owner = owner
         self.writer = writer
         self.page = page
+        self.lifetimes = lifetimes
         deadline = start + 4_000_000_000
     }
 
@@ -53,11 +101,16 @@ private final class SceneDrain {
         fputs("Native drain \(flags)\n", stderr)
         fflush(stderr)
         if now >= deadline {
-            fputs("FAIL native isolation: scene page not released \(flags)\n", stderr)
+            lifetimes.report()
+            let driverOnly = o && w && p && lifetimes.alive(.editingDriver)
+            let reason = driverOnly ? "scene editor driver not released" : "scene page not released"
+            fputs("FAIL native isolation: \(reason) \(flags)\n", stderr)
             fflush(stderr)
             exit(2)
         }
-        return o && w && p
+        // A detached test driver can still have queued callbacks. It must
+        // leave too, even when it no longer owns the application delegate.
+        return o && w && p && !lifetimes.alive(.editingDriver)
     }
 }
 
@@ -81,6 +134,12 @@ private func nextRequest(_ descriptor: Int32) -> String? {
 #endif
 
 #if SCENE_FIXTURE
+// No AppKit in the replay. Model the two children held by the real delegate.
+final class AppDelegate {
+    let writer = NSObject()
+    let page = NSObject()
+}
+
 @main enum Fixture {
     static func main() {
         if CommandLine.arguments.dropFirst().first == "--replay" { replay(); return }
@@ -94,7 +153,43 @@ private func nextRequest(_ descriptor: Int32) -> String? {
             precondition(state.next("{" + pair + "," + extra + "}") == nil)
         }
         precondition(state.next("{}") == nil)
+        checkReceivers()
         print("PASS synthetic scene replacement and immutable queue identity")
+    }
+
+    private static func checkReceivers() {
+        let probes = SceneLifetimes()
+        var owner: AppDelegate? = AppDelegate()
+        let roles: [SceneLifetimes.Role] = [.editorHandler, .scriptsHandler, .attachmentHandler]
+        var handlers = roles.map { SceneReceiver(owner!, $0, in: probes) }
+        precondition(handlers.allSatisfy { $0.owner === owner })
+        let probe = SceneDrain(owner!, owner!.writer, owner!.page, lifetimes: probes, start: 0)
+        owner = nil
+        precondition(handlers.allSatisfy { $0.owner == nil } && roles.allSatisfy(probes.alive))
+        precondition(probe.released(at: 1))
+        handlers.removeAll()
+        precondition(!roles.contains(where: probes.alive))
+    }
+
+    private static func replayRetention(_ hold: String, _ probes: SceneLifetimes) -> Never {
+        var owner: AppDelegate? = AppDelegate()
+        let probe = SceneDrain(owner!, owner!.writer, owner!.page, lifetimes: probes, start: 0)
+        let driver = NSObject()
+        probes.watch(.editingDriver, driver)
+        probes.watch(.otherWindow, NSObject())
+        probes.watch(.otherWindow, driver)
+        probes.watch(.traceHandler, NSObject())
+        // Simulate the last poll keeping the whole graph alive, or a
+        // detached driver with no remaining link to the old delegate.
+        let callback = probes.track(.javaScriptPoll) { [target = hold == "graph" ? owner : nil] in
+            withExtendedLifetime(target) {}
+        }
+        owner = nil
+        withExtendedLifetime((callback, driver)) {
+            precondition(!probe.released(at: 1))
+            _ = probe.released(at: 4_000_000_000)
+        }
+        exit(3)
     }
 
     // Foundation only. Drive the same weak loads, deadline and pipe as L4
@@ -107,7 +202,9 @@ private func nextRequest(_ descriptor: Int32) -> String? {
         while true {
             let hold = flags["INKFLIT_HOLD"]
             var owner: Token? = Token(), writer: Token? = Token(), page: Token? = Token()
-            let probe = SceneDrain(owner!, writer!, page!, start: 100)
+            let lifetimes = SceneLifetimes()
+            if let hold, hold == "graph" || hold == "driver" { replayRetention(hold, lifetimes) }
+            let probe = SceneDrain(owner!, writer!, page!, lifetimes: lifetimes, start: 100)
             precondition(!probe.released(at: 100))
             if hold != "owner" { owner = nil }
             if hold != "writer" { writer = nil }
@@ -133,6 +230,24 @@ import WebKit
 enum NativeBatch {
     private(set) static var environment = ProcessInfo.processInfo.environment
 
+    static func task(_ role: SceneLifetimes.Role, _ work: @escaping @MainActor () async -> Void) {
+        Task { @MainActor in
+            #if !INKFLIT_INTERACTIVE
+            let token = lifetimes.marker(role)
+            defer { withExtendedLifetime(token) {} }
+            #endif
+            await work()
+        }
+    }
+
+    static func track(_ role: SceneLifetimes.Role, _ completion: @escaping () -> Void) -> () -> Void {
+        #if INKFLIT_INTERACTIVE
+        return completion
+        #else
+        return lifetimes.track(role, completion)
+        #endif
+    }
+
     #if INKFLIT_INTERACTIVE
     static func finish(_ app: AppDelegate) { exit(0) }
     static func expectQuit(_ app: AppDelegate) {}
@@ -142,6 +257,7 @@ enum NativeBatch {
     private static var current: AppDelegate?
     private static var quitting = false
     private static var retiring = false
+    private(set) static var lifetimes = SceneLifetimes()
 
     @MainActor static func start() {
         SceneTrace.log("batch start")
@@ -159,7 +275,7 @@ enum NativeBatch {
                 signalScene("T", to: descriptor)
             }
         }
-        install(first: true)
+        autoreleasepool { install(first: true) }
     }
 
     @MainActor private static func install(first: Bool) {
@@ -181,6 +297,7 @@ enum NativeBatch {
                 defaults.set(theme, forKey: "editorColorTheme")
             }
         }
+        lifetimes = SceneLifetimes()
         let app = AppDelegate()
         current = app
         NSApp.delegate = app
@@ -202,17 +319,29 @@ enum NativeBatch {
         guard current === app, !quitting, !retiring else { NativeDesktop.fail("stale or duplicate completion") }
         retiring = true
         // Leave the last test callback before breaking references to its page.
-        DispatchQueue.main.async { retire(app) }
+        DispatchQueue.main.async {
+            // Do not capture the delegate in a queued block or poll for
+            // release while the teardown call still has it on the stack.
+            let probe = autoreleasepool {
+                guard let scene = current else { NativeDesktop.fail("missing retiring scene") }
+                return retire(scene)
+            }
+            drain(probe)
+        }
     }
 
-    @MainActor private static func retire(_ app: AppDelegate) {
+    @MainActor private static func retire(_ app: AppDelegate) -> SceneDrain {
         SceneTrace.log("retire begin")
-        NativeCodeEditingTest.reset()
+        lifetimes.capture(app)
+        NativeCodeEditingTest.reset(lifetimes)
         NSApp.delegate = nil
         NSApp.mainMenu = nil
         NoteFiles.onRecoveryConflict = nil
         NotificationCenter.default.removeObserver(app)
         app.applicationWillTerminate(Notification(name: NSApplication.willTerminateNotification, object: NSApp))
+        // applicationWillTerminate removes this token from its workspace
+        // center. Drop our copy so the probe measures outside ownership.
+        app.activationObserver = nil
         app.scripts.didChange = nil
         app.scripts.paletteVisible = false
         app.scripts.settingsVisible = false
@@ -241,11 +370,11 @@ enum NativeBatch {
         // the old owner and writer, including outstanding I/O or callbacks,
         // before touching the next domain. The outer deadline stays armed.
         SceneTrace.log("retire drain")
-        drain(SceneDrain(app, app.saves, app.web))
+        return SceneDrain(app, app.saves, app.web, lifetimes: lifetimes)
     }
 
     @MainActor private static func drain(_ probe: SceneDrain) {
-        guard probe.released() else {
+        guard autoreleasepool(invoking: { probe.released() }) else {
             DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(10)) { drain(probe) }
             return
         }
@@ -257,7 +386,7 @@ enum NativeBatch {
         guard let next = context.next(line) else { NativeDesktop.fail("invalid scene request") }
         environment = next
         retiring = false
-        install(first: false)
+        autoreleasepool { install(first: false) }
     }
     #endif
 }

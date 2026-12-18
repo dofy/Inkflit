@@ -3,6 +3,7 @@ import contextlib
 from functools import partial
 import io
 import json
+import runpy
 from pathlib import Path
 import subprocess
 import sys
@@ -155,6 +156,24 @@ class Plans(unittest.TestCase):
                 self.assertTrue(batch.failed)
 
 
+class Receivers(unittest.TestCase):
+    def test_only_the_three_l4_receivers_change(self):
+        root = Path(__file__).resolve().parents[1]
+        bind = runpy.run_path(str(root / "scripts/native-test-sources.py"))["bind_receivers"]
+        source = (root / "Sources/AppDelegate.swift").read_text()
+        bound = bind(source)
+        for role in ("editorHandler", "scriptsHandler", "attachmentHandler"):
+            receiver = f"SceneReceiver(self, .{role}, in: NativeBatch.lifetimes)"
+            self.assertEqual(bound.count(receiver), 1)
+            bound = bound.replace(receiver, "self")
+        self.assertEqual(bound, source)
+        for changed in (source.replace('"inkflitAttachment"', '"changed"'),
+                        source + '\nconfig.userContentController.add(self, name: "extra")',
+                        source + '\nconfig.userContentController.add(self, name: "inkflit")'):
+            with self.assertRaisesRegex(SystemExit, "(Unexpected|Untracked) L4 message registration"):
+                bind(changed)
+
+
 class Drain(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -162,7 +181,8 @@ class Drain(unittest.TestCase):
         cls.addClassCleanup(directory.cleanup)
         cls.peer = Path(directory.name) / "scene-state"
         subprocess.run(["swiftc", "-parse-as-library", "-D", "SCENE_FIXTURE",
-                        Path(__file__).with_name("NativeBatchTest.swift"), "-o", cls.peer], check=True)
+                        Path(__file__).with_name("NativeBatchTest.swift"),
+                        Path(__file__).with_name("NativeSceneLifetimeTest.swift"), "-o", cls.peer], check=True)
         subprocess.run([cls.peer], check=True)  # immutable identity and flag replacement
 
     def replay(self, hold=None):
@@ -200,6 +220,20 @@ class Drain(unittest.TestCase):
                 self.assertEqual(lines[-2:], ["Native drain " + flags,
                                              "FAIL native isolation: scene page not released " + flags])
                 self.assertTrue(all(line.startswith("Native drain ") for line in lines[:-1]))
+
+    def test_timeout_distinguishes_held_graph_and_detached_driver(self):
+        for hold, subject in (("graph", "page"), ("driver", "editor driver")):
+            with self.subTest(hold=hold):
+                value = str(hold == "driver").lower()
+                flags = f"ownerReleased={value} writerReleased={value} pageReleased={value}"
+                self.assertEqual(self.replay(hold), [
+                    "Native drain " + flags, "Native drain " + flags,
+                    "Native candidate editingDriver alive=true",
+                    "Native candidate javaScriptPoll alive=true",
+                    "Native candidate otherWindow alive=true",
+                    "Native candidate traceHandler alive=false",
+                    f"FAIL native isolation: scene {subject} not released " + flags,
+                ])
 
 
 if __name__ == "__main__":

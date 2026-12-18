@@ -13,6 +13,26 @@ BINDINGS = {
     "main.swift": ("let delegate = AppDelegate()\napp.delegate = delegate", "MainActor.assumeIsolated { NativeBatch.start() }"),
 }
 
+# Keep each registration (including its reply protocol and content world)
+# intact. Only the L4 test host uses a non-owning receiver.
+RECEIVERS = {
+    'add(self, name: "inkflit")': "editorHandler",
+    'addScriptMessageHandler(self, contentWorld: .page, name: "inkflitTextScripts")': "scriptsHandler",
+    'addScriptMessageHandler(self, contentWorld: .page, name: "inkflitAttachment")': "attachmentHandler",
+}
+
+
+def bind_receivers(source):
+    for call, role in RECEIVERS.items():
+        before = "config.userContentController." + call
+        if source.count(before) != 1:
+            sys.exit("Unexpected L4 message registration: " + role)
+        receiver = f"SceneReceiver(self, .{role}, in: NativeBatch.lifetimes)"
+        source = source.replace(before, before.replace("(self,", f"({receiver},"))
+    if "userContentController.add(self," in source or "userContentController.addScriptMessageHandler(self," in source:
+        sys.exit("Untracked L4 message registration")
+    return source
+
 
 def generate(folder):
     folder.mkdir(mode=0o700)
@@ -27,6 +47,8 @@ def generate(folder):
         source = (Path("Sources") / name).read_text()
         if "ProcessInfo.processInfo.environment" not in source:
             sys.exit("Missing L4 fixture bindings: " + name)
+        if name == "AppDelegate.swift":
+            source = bind_receivers(source)
         (folder / name).write_text(source.replace("ProcessInfo.processInfo.environment", "NativeBatch.environment"))
 
 

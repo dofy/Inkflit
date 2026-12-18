@@ -6,7 +6,7 @@ enum NativeAttachmentTest {
     private enum Failure: Error { case check(String) }
 
     static func start(_ app: AppDelegate) {
-        Task {
+        NativeBatch.task(.attachmentTask) {
             let clipboardOnly = NativeBatch.environment["INKFLIT_VIM_CLIPBOARD_TEST"] == "1"
             do {
                 if !clipboardOnly {

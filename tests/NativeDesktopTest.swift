@@ -136,7 +136,7 @@ enum NativeDesktop {
     #if !INKFLIT_SETTINGS_PROOF
     @MainActor
     static func probe(_ app: AppDelegate) {
-        Task {
+        NativeBatch.task(.focusTask) {
             do {
                 let result = try await app.web.callAsyncJavaScript("""
                     window.setVimEnabled(false);

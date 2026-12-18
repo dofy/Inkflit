@@ -5,7 +5,7 @@ import ApplicationServices
 // L4 sends page-local DOM events to a real WKWebView. Only the explicitly
 // selected interactive cases compile the AppKit keyboard and pointer drivers.
 final class NativeCodeEditingTest {
-    private let app: AppDelegate
+    private var owner: AppDelegate?
     private let unit: String
     private var completedText = ""
     private var streamStartedAt: TimeInterval = 0
@@ -41,7 +41,7 @@ final class NativeCodeEditingTest {
     #endif
 
     init(_ app: AppDelegate) {
-        self.app = app
+        self.owner = app
         switch app.codeIndentation() { case "spaces4": unit = "    "; case "tabs": unit = "\t"; default: unit = "  " }
     }
     static func start(_ app: AppDelegate) {
@@ -812,7 +812,7 @@ final class NativeCodeEditingTest {
     private func testThemePreview() {
         let saved = EditorColorTheme.current
         let papers = Dictionary(uniqueKeysWithValues: EditorColorTheme.all.map { ($0.id, $0.ui["paper"]!) })
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript("""
                     const root = document.documentElement, input = document.getElementById('command-input');
@@ -1220,7 +1220,7 @@ final class NativeCodeEditingTest {
     }
 
     private func testOrderCommands() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript("""
                     const state = () => JSON.parse(window.exportNotesJSON());
@@ -1449,7 +1449,7 @@ final class NativeCodeEditingTest {
         }
     }
     private func testEnvironmentEntries() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             let pasteboard = NSPasteboard.withUniqueName()
             app.testCodePasteboard = pasteboard
             defer { app.testCodePasteboard = nil; pasteboard.releaseGlobally() }
@@ -1655,7 +1655,7 @@ final class NativeCodeEditingTest {
         let trace = "const stage = () => {};"
         let advance = "await new Promise(resolve => requestAnimationFrame(resolve));"
         #endif
-        Task { @MainActor in
+        NativeBatch.task(.protectionTask) { [self] in
             do {
                 #if !INKFLIT_INTERACTIVE
                 ProtectionTrace.install(on: app.web)
@@ -2408,7 +2408,7 @@ final class NativeCodeEditingTest {
         } }
     }
     private func testVimJoinLines() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript(#"""
                     window.inkflitSelectNote('plain', true);
@@ -2454,7 +2454,7 @@ final class NativeCodeEditingTest {
         }
     }
     private func testNoteNavigationAndLinks() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript(#"""
                     const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -3712,9 +3712,9 @@ final class NativeCodeEditingTest {
         }
         #endif
     }
-    private func later(_ block: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: block) }
+    private func later(_ block: @escaping () -> Void) { schedule(.delayedStep, after: 0.15, block) }
     private func waitForJavaScript(_ condition: String, timeout: TimeInterval = 3, _ completion: @escaping () -> Void) {
-        pollJavaScript(condition, until: ProcessInfo.processInfo.systemUptime + timeout, completion)
+        pollJavaScript(condition, until: ProcessInfo.processInfo.systemUptime + timeout, NativeBatch.track(.javaScriptPoll, completion))
     }
     private func pollJavaScript(_ condition: String, until deadline: TimeInterval, _ completion: @escaping () -> Void) {
         app.web.evaluateJavaScript(condition) { [self] value, error in
@@ -3731,7 +3731,7 @@ final class NativeCodeEditingTest {
         #else
         if !app.window.isVisible { app.showWindow() }
         #endif
-        app.web.evaluateJavaScript("window.focusEditor(); true") { [self] result, error in
+        app.web.evaluateJavaScript("window.focusEditor(); true") { [self, completion = NativeBatch.track(.editorFocus, completion)] result, error in
             guard error == nil, result as? Bool == true else { fail("editor focus request: \(String(describing: error))") }
             waitForEditorFocus(until: ProcessInfo.processInfo.systemUptime + 2, completion)
         }
@@ -3763,7 +3763,7 @@ final class NativeCodeEditingTest {
     private func sequence(_ actions: [() -> Void], _ completion: @escaping () -> Void) {
         guard let first = actions.first else { later(completion); return }
         first()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in sequence(Array(actions.dropFirst()), completion) }
+        schedule(.sequenceStep, after: 0.08) { [self] in sequence(Array(actions.dropFirst()), completion) }
     }
     private func content(_ block: @escaping (String) -> Void) {
         app.web.evaluateJavaScript("window.exportNotesJSON?.()") { [self] result, error in
@@ -4196,5 +4196,22 @@ final class NativeCodeEditingTest {
           return { backgroundColor, borderMatches };
         }
         """
-    static func reset() { running = nil }
+    private func schedule(_ role: SceneLifetimes.Role, after delay: TimeInterval, _ block: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: NativeBatch.track(role, block))
+    }
+
+    private var app: AppDelegate {
+        guard let owner else { NativeDesktop.fail("editor callback after retirement") }
+        return owner
+    }
+
+    #if !INKFLIT_INTERACTIVE
+    static func reset(_ lifetimes: SceneLifetimes) {
+        // A pending WebKit completion may still retain the driver after
+        // clearing the static slot. Detach its owner and wait for both.
+        lifetimes.watch(.editingDriver, running)
+        running?.owner = nil
+        running = nil
+    }
+    #endif
 }

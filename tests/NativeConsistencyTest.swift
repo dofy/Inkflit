@@ -5,7 +5,7 @@ import WebKit
 enum NativeConsistencyTest {
     enum Failure: Error { case check(String) }
     static func start(_ app: AppDelegate, mode: String) {
-        Task {
+        NativeBatch.task(.consistencyTask) {
             do {
                 if mode == "rebuild" { try await rebuild(app) }
                 else if mode == "reopen" { try await reopen(app) }

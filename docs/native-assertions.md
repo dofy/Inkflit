@@ -83,6 +83,22 @@ Each scene creates a new delegate, menu, windows and nonpersistent editor page. 
 
 For hidden protection tests, stderr traces startup, allowlisted protection stages, teardown and the next request. Each size retains its own 25-second ceiling. After checking both slides at 40% progress, the fixture finishes only that pair and calls the original completion handler if the hidden page has yet to dispatch it. The handler must cancel both effects and remove the outgoing page. The interactive case still waits for a real frame.
 
+### Diagnosing a scene that does not retire
+
+The delegate owns its save coordinator and web view. One retained delegate can explain all three release flags staying false. The batch now detaches the editor driver from its delegate, clears both static slots, leaves the teardown stack and drains its autorelease pool before polling. An outstanding editor driver also blocks `S`, even if all three objects have gone away. No scene retries in a separate process after a failure.
+
+On timeout, `Native candidate <role> alive=<bool>` reports each observed role once. Multiple objects in a role count as alive if any survive. Unobserved roles are omitted. Callback markers live with their closures. The probes hold only weak references and never print runtime names, object descriptions, messages or paths. A live object may be a child of the retained delegate. Use the following ownership checks before attributing a leak.
+
+| Candidate | What to inspect |
+| --- | --- |
+| Batch and editor | `NativeBatch.current` owns the active delegate. `NativeCodeEditingTest.running` owns the driver. Check `editingDriver`, task markers, focus, scheduled steps and JavaScript polling. Late editor access after detachment fails. The text-script case terminates the process instead of switching delegates. |
+| WebKit | The L4 host binds the three message registrations to separate weak receivers. They forward to the original delegate and preserve the reply handler and content world. Retirement clears navigation, UI, script handlers and user scripts. The optional trace handler points weakly to the page. |
+| Notifications and events | The workspace block captures the delegate weakly. Termination removes its saved token from the workspace center, then teardown drops the token. Selector observers use the default center. Process-wide activation, key, main and termination observers capture no scene owner. No local or global NSEvent monitor is installed by the hidden host. |
+| Windows and menus | Check note content, toolbar, settings, recovery, preview, attached sheet, main menu and targeted items. Non-background windows, their content and delegates are sampled separately. No menu item stores the delegate as its represented object. The titled protection window and real picker belong to interactive tests. |
+| Deferred work | Save completions can retain callers until I/O ends. Save retries, snippet debounce, the settings icon timer and updater KVO capture weakly. The script-runner watchdog belongs to a different process. Automation and script jobs hold unowned delegate references, notifications hold a weak one, and teardown cancels jobs and library watching. |
+
+Run `python3 -B tests/native_batch_test.py` for the Foundation-only ownership and pipe replay. It covers a callback holding the delegate and its two children, a detached driver, and three live receivers whose delegate is gone. AppKit and WebKit ownership still require an authorized hidden run.
+
 ## WebKit cleanup
 
 Before release, reserve only the exact UUID test bundle's previously absent names. Use the account's Library/WebKit and Darwin user temporary directory, independent of environment overrides. Pin directories and the rule with no-follow descriptors, verify the spelling, owner, creation time, file identity and link count, and recheck the allowed contents after the private process group is gone. Only `ContentRuleLists/ContentRuleList-com.apple.WebPrivacy.DefaultContentRuleList` with a recognized [WebKit rule layout](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/API/APIContentRuleListStore.cpp) is eligible. Remove empty dedicated directories from the bottom up. Unexpected or replaced objects remain in place. No recursive deletion or prefix search runs in either shared root.
