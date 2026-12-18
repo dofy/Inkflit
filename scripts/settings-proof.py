@@ -12,7 +12,7 @@ import sys
 import tempfile
 import uuid
 
-from native_guard import Failed, interrupted, supervise
+from native_guard import Failed, interrupted, supervise_native
 
 APP_TIMEOUT = 30
 SCENES = ("01-user", "02-failure-dark", "03-built-in", "04-snippets", "05-japanese")
@@ -96,7 +96,7 @@ def run(root, original):
                "except subprocess.TimeoutExpired: sys.exit('FAIL settings app timeout')",
                str(app), str(APP_TIMEOUT)]
     check_layout(root, original)
-    result = supervise(command, [str(root / "FocusGuard"), bundle], env)
+    result = supervise_native(command, [str(root / "FocusGuard"), bundle], env)
     if result != 0:
         raise Failed("settings proof process failed")
     # The app has exited and the supervisor has verified the final sample.

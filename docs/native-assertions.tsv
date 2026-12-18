@@ -1,4 +1,4 @@
-source_id	target_in_same_file	scenario	check	layer	decision
+source_id	target	scenario	check	layer	decision
 Sources/MCPSettings.swift:67:102	71:102	testMCPSettings	helper	L4	keep-isolated
 Sources/MCPSettings.swift:70:83	74:83	testMCPSettings	helper	L4	keep-isolated
 Sources/MCPSettings.swift:76:87	81:87	testMCPSettings	helper	L4	keep-isolated
@@ -90,68 +90,68 @@ scripts/test-automation.sh:124:2	124:2	test-automation	assert	L4	keep-isolated
 scripts/test-automation.sh:126:2	126:2	test-automation	assert	L4	keep-isolated
 scripts/test-automation.sh:127:2	127:2	test-automation	assert	L4	keep-isolated
 scripts/test-automation.sh:128:2	128:2	test-automation	assert	L4	keep-isolated
-scripts/test-automation.sh:154:36	154:36	test-automation	sys.exit(	L4	keep-isolated
-scripts/test-automation.sh:155:23	155:23	test-automation	sys.exit(	L4	keep-isolated
+scripts/test-automation.sh:154:36	scripts/native_scenarios.py:260:32	test-automation	sys.exit(	L4	keep-isolated
+scripts/test-automation.sh:155:23	scripts/native_scenarios.py:260:44	test-automation	sys.exit(	L4	keep-isolated
 scripts/test-block-calculation.sh:17:35	17:35	BLOCK_CALC	sys.exit(	L4	keep-isolated
 scripts/test-block-calculation.sh:18:23	18:23	BLOCK_CALC	sys.exit(	L4	keep-isolated
-scripts/test-command-palette.sh:12:35	12:35	COMMAND_HISTORY_RESTART	sys.exit(	L4	keep-isolated
-scripts/test-command-palette.sh:13:23	13:23	COMMAND_HISTORY_RESTART	sys.exit(	L4	keep-isolated
-scripts/test-command-palette.sh:23:1	24:1	NOTE_ORDER	sys.exit(	L4	keep-isolated
-scripts/test-command-palette.sh:38:1	39:1	PROTECTION	sys.exit(	L4	keep-isolated
+scripts/test-command-palette.sh:12:35	scripts/native_scenarios.py:220:56	COMMAND_HISTORY_RESTART	sys.exit(	L4	keep-isolated
+scripts/test-command-palette.sh:13:23	scripts/native_scenarios.py:220:68	COMMAND_HISTORY_RESTART	sys.exit(	L4	keep-isolated
+scripts/test-command-palette.sh:23:1	scripts/native_scenarios.py:227:59	NOTE_ORDER	sys.exit(	L4	keep-isolated
+scripts/test-command-palette.sh:38:1	scripts/native_scenarios.py:234:43	PROTECTION	sys.exit(	L4	keep-isolated
 scripts/test-cursor-native.sh:12:5	12:5	CURSOR	sys.exit(	L4	keep-isolated
 scripts/test-cursor-native.sh:14:5	14:5	CURSOR	sys.exit(	L4	keep-isolated
 scripts/test-delete-notices.sh:16:35	16:35	DELETE_NOTICES	sys.exit(	L4	keep-isolated
 scripts/test-delete-notices.sh:17:23	17:23	DELETE_NOTICES	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:15:1	20:1	TEXT_SCRIPTS	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:16:3	21:3	TEXT_SCRIPTS	[[	L4	keep-isolated
-scripts/test-native.sh:41:5	52:5	ATTACHMENT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:42:1	53:1	ATTACHMENT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:56:5	67:5	NATIVE	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:58:5	69:5	NATIVE	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:72:5	83:5	TYPOGRAPHY	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:74:5	85:5	TYPOGRAPHY	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:87:5	98:5	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:89:5	100:5	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:101:5	112:5	FILE_STORAGE	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:103:5	114:5	FILE_STORAGE	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:115:5	126:5	COMMENT_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:117:5	128:5	COMMENT_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:130:5	141:5	COMMENT_LAYOUT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:132:5	143:5	COMMENT_LAYOUT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:139:5	150:5	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:141:5	152:5	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:159:5	170:5	BLOCK_BOUNDARY	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:161:5	172:5	BLOCK_BOUNDARY	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:174:5	185:5	PLAIN_TEXT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:176:5	187:5	PLAIN_TEXT	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:189:5	200:5	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:191:5	202:5	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:195:5	206:5	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:207:5	218:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:209:5	220:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:219:5	230:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:221:5	232:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:232:5	243:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:234:5	245:5	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:239:54	250:54	ONBOARDING	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:250:5	261:5	ONBOARDING_COLLISION	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:252:5	263:5	ONBOARDING_COLLISION	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:265:5	276:5	READING_NAV	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:267:5	278:5	READING_NAV	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:273:1	284:1	CHECKLIST_PREFIX	sys.exit(	L4	keep-isolated
-scripts/test-recovery.sh:25:5	26:5	RECOVERY_CONFLICT	sys.exit(	L4	keep-isolated
-scripts/test-recovery.sh:26:1	27:1	RECOVERY_CONFLICT	sys.exit(	L4	keep-isolated
-scripts/test-recovery.sh:45:15	49:15	CONSISTENCY	sys.exit(	L4	keep-isolated
-scripts/test-recovery.sh:46:158	51:162	CONSISTENCY	exit(1)	L5	move-system-quit
-scripts/test-recovery.sh:46:171	51:175	CONSISTENCY	check=True	L5	move-system-quit
-scripts/test-recovery.sh:47:30	54:30	CONSISTENCY	sys.exit(	L4	keep-isolated
-scripts/test-recovery.sh:54:9	61:9	CONSISTENCY	assert	L4	keep-isolated
-scripts/test-recovery.sh:55:9	62:9	CONSISTENCY	assert	L4	keep-isolated
-scripts/test-recovery.sh:56:9	63:9	CONSISTENCY	assert	L4	keep-isolated
-scripts/test-recovery.sh:57:90	64:90	CONSISTENCY	check=True	L4	keep-isolated
-scripts/test-recovery.sh:59:9	66:9	CONSISTENCY	assert	L4	keep-isolated
-scripts/test-settings-appearance.sh:10:35	10:35	SETTINGS_ACCENT	sys.exit(	L4	keep-isolated
-scripts/test-settings-appearance.sh:11:23	11:23	SETTINGS_ACCENT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:15:1	scripts/native_scenarios.py:37:44	TEXT_SCRIPTS	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:16:3	scripts/native_scenarios.py:40:9	TEXT_SCRIPTS	[[	L4	keep-isolated
+scripts/test-native.sh:41:5	scripts/native_scenarios.py:52:36	ATTACHMENT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:42:1	scripts/native_scenarios.py:52:48	ATTACHMENT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:56:5	scripts/native_scenarios.py:64:33	NATIVE	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:58:5	scripts/native_scenarios.py:64:45	NATIVE	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:72:5	scripts/native_scenarios.py:71:48	TYPOGRAPHY	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:74:5	scripts/native_scenarios.py:71:60	TYPOGRAPHY	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:87:5	scripts/native_scenarios.py:72:57	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:89:5	scripts/native_scenarios.py:72:69	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:101:5	scripts/native_scenarios.py:74:30	FILE_STORAGE	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:103:5	scripts/native_scenarios.py:74:42	FILE_STORAGE	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:115:5	scripts/native_scenarios.py:75:61	COMMENT_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:117:5	scripts/native_scenarios.py:75:73	COMMENT_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:130:5	scripts/native_scenarios.py:78:53	COMMENT_LAYOUT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:132:5	scripts/native_scenarios.py:78:65	COMMENT_LAYOUT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:139:5	scripts/native_scenarios.py:79:51	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:141:5	scripts/native_scenarios.py:79:63	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:159:5	scripts/native_scenarios.py:84:33	BLOCK_BOUNDARY	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:161:5	scripts/native_scenarios.py:84:45	BLOCK_BOUNDARY	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:174:5	scripts/native_scenarios.py:86:30	PLAIN_TEXT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:176:5	scripts/native_scenarios.py:86:42	PLAIN_TEXT	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:189:5	scripts/native_scenarios.py:130:31	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:191:5	scripts/native_scenarios.py:130:43	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:195:5	scripts/native_scenarios.py:140:9	AUTOSAVE+AUTOSAVE_STREAM	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:207:5	scripts/native_scenarios.py:95:47	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:209:5	scripts/native_scenarios.py:95:59	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:219:5	scripts/native_scenarios.py:97:55	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:221:5	scripts/native_scenarios.py:97:67	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:232:5	scripts/native_scenarios.py:119:38	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:234:5	scripts/native_scenarios.py:119:50	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:239:54	scripts/native_scenarios.py:122:9	ONBOARDING	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:250:5	scripts/native_scenarios.py:102:34	ONBOARDING_COLLISION	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:252:5	scripts/native_scenarios.py:102:46	ONBOARDING_COLLISION	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:265:5	scripts/native_scenarios.py:108:32	READING_NAV	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:267:5	scripts/native_scenarios.py:108:44	READING_NAV	sys.exit(	L4	keep-isolated
+scripts/test-native.sh:273:1	scripts/native_scenarios.py:110:46	CHECKLIST_PREFIX	sys.exit(	L4	keep-isolated
+scripts/test-recovery.sh:25:5	scripts/native_scenarios.py:161:68	RECOVERY_CONFLICT	sys.exit(	L4	keep-isolated
+scripts/test-recovery.sh:26:1	scripts/native_scenarios.py:161:80	RECOVERY_CONFLICT	sys.exit(	L4	keep-isolated
+scripts/test-recovery.sh:45:15	scripts/native_batch.py:107:21	CONSISTENCY	sys.exit(	L4	keep-isolated
+scripts/test-recovery.sh:46:158	scripts/native_scenarios.py:206:158	CONSISTENCY	exit(1)	L5	move-system-quit
+scripts/test-recovery.sh:46:171	scripts/native_scenarios.py:206:171	CONSISTENCY	check=True	L5	move-system-quit
+scripts/test-recovery.sh:47:30	scripts/native_scenarios.py:170:47	CONSISTENCY	sys.exit(	L4	keep-isolated
+scripts/test-recovery.sh:54:9	scripts/native_scenarios.py:176:17	CONSISTENCY	assert	L4	keep-isolated
+scripts/test-recovery.sh:55:9	scripts/native_scenarios.py:177:17	CONSISTENCY	assert	L4	keep-isolated
+scripts/test-recovery.sh:56:9	scripts/native_scenarios.py:178:17	CONSISTENCY	assert	L4	keep-isolated
+scripts/test-recovery.sh:57:90	scripts/native_scenarios.py:179:61	CONSISTENCY	check=True	L4	keep-isolated
+scripts/test-recovery.sh:59:9	scripts/native_scenarios.py:182:17	CONSISTENCY	assert	L4	keep-isolated
+scripts/test-settings-appearance.sh:10:35	scripts/native_scenarios.py:240:31	SETTINGS_ACCENT	sys.exit(	L4	keep-isolated
+scripts/test-settings-appearance.sh:11:23	scripts/native_scenarios.py:240:43	SETTINGS_ACCENT	sys.exit(	L4	keep-isolated
 scripts/test-snippets.sh:10:35	10:35	SNIPPETS	sys.exit(	L4	keep-isolated
 scripts/test-snippets.sh:11:23	11:23	SNIPPETS	sys.exit(	L4	keep-isolated
 scripts/test-toolbar-drag.sh:12:35	16:35	TOOLBAR_CURSOR	sys.exit(	L5	move-toolbar
@@ -375,7 +375,7 @@ tests/NativeAttachmentTest.swift:918:13	943:13	testHideAfterSaveFailure	check	L4
 tests/NativeCodeEditingTest.swift:31:131	32:131	installBackdrop	failure	L5	move-backdrop
 tests/NativeCodeEditingTest.swift:34:102	35:102	installBackdrop	throw NSError	L5	move-backdrop
 tests/NativeCodeEditingTest.swift:35:25	36:25	installBackdrop	failure	L5	move-backdrop
-tests/NativeCodeEditingTest.swift:55:98	57:98	testAutomationEdit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:55:98	57:86	testAutomationEdit	fail	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:56:90	58:90	testAutomationEdit	fail	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:61:60	63:60	testAutomationEdit	fail	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:62:109	64:109	testAutomationEdit	fail	L4	keep-isolated
@@ -576,614 +576,614 @@ tests/NativeCodeEditingTest.swift:1090:9	1102:9	waitForSnippet	waitForJavaScript
 tests/NativeCodeEditingTest.swift:1098:13	1110:13	testConstantCategoryCompletion	waitForSnippet	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:1100:17	1112:17	testConstantCategoryCompletion	waitForSnippet	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:1103:25	1115:25	testConstantCategoryCompletion	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1126:13	1138:13	testNoteOrdering	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1137:9	1149:9	testNoteOrdering	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1139:13	1151:13	testNoteOrdering	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1141:17	1153:17	testNoteOrdering	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1154:94	1166:94	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1161:70	1173:70	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1163:89	1175:89	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1165:105	1177:105	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1168:112	1180:112	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1170:62	1182:62	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1173:89	1185:89	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1183:77	1195:77	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1187:59	1199:59	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1188:93	1200:93	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1190:48	1202:48	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1193:102	1205:102	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1195:72	1207:72	testNotePicker	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1199:69	1211:69	testNotePicker	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1210:63	1222:63	testOrderCommands	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1217:23	1229:23	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1226:34	1238:34	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1229:33	1241:33	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1230:34	1242:34	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1231:50	1243:50	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1233:21	1245:21	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1238:21	1250:21	testOrderCommands	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1244:23	1256:23	testOrderCommands	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1250:147	1262:147	testCommandPalette	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1253:90	1265:90	testCommandPalette	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1255:63	1267:63	testCommandPalette	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1259:140	1271:140	testCommandPalette	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1281:143	1293:143	testCommandCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1293:9	1305:9	testEditorFontSizeShortcuts	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1295:13	1307:13	testEditorFontSizeShortcuts	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1315:11	1327:11	testEditorFontSizeCommand	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1321:34	1333:34	testEditorFontSizeCommand	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1323:17	1335:17	testEditorFontSizeCommand	waitFor	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1330:15	1342:15	testEditorFontSizeCommand	waitFor	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1336:52	1348:52	testEditorFontSizeCommand	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1337:70	1349:70	testEditorFontSizeCommand	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1345:9	1357:9	testFormatCommand	verifyFormatCommand	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1348:13	1360:13	testFormatCommand	verifyFormatCommand	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1362:23	1374:23	verifyFormatCommand	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1367:52	1379:52	verifyFormatCommand	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1368:13	1380:13	verifyFormatCommand	waitForCommandToast	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1370:21	1382:21	verifyFormatCommand	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1372:25	1384:25	verifyFormatCommand	waitForCommandToast	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1375:33	1387:33	verifyFormatCommand	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1391:32	1403:32	chooseTestCommand	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1396:52	1408:52	chooseTestCommand	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1402:9	1414:9	waitForCommandToast	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1414:52	1426:52	testCopyCodeToast	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1417:13	1429:13	testCopyCodeToast	waitForCommandToast	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1418:74	1430:74	testCopyCodeToast	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1422:25	1434:25	testCopyCodeToast	waitForCommandToast	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1423:86	1435:86	testCopyCodeToast	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1455:129	1467:129	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1456:128	1468:128	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1459:133	1471:133	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1461:143	1473:143	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1465:34	1477:34	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1469:53	1481:53	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1472:148	1484:148	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1474:108	1486:108	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1480:82	1492:82	testEnvironmentEntries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1483:72	1495:72	testEnvironmentEntries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1486:74	1498:74	testEnvironmentEntries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1491:67	1503:67	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1495:77	1507:77	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1504:74	1516:74	testEnvironmentEntries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1517:121	1529:121	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1524:69	1536:69	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1526:68	1538:68	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1537:60	1549:60	testEnvironmentEntries	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1541:21	1553:21	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1549:23	1561:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1552:21	1564:21	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1554:21	1566:21	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1565:25	1577:25	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1571:25	1583:25	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1572:25	1584:25	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1575:25	1587:25	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1579:23	1591:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1583:23	1595:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1586:23	1598:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1588:23	1600:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1590:23	1602:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1592:23	1604:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1595:23	1607:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1597:23	1609:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1600:23	1612:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1604:23	1616:23	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1609:21	1621:21	testEnvironmentEntries	assert	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1614:17	1626:17	testEnvironmentEntries	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1618:17	1630:17	testEnvironmentEntries	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1623:23	1639:23	testEnvironmentEntries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1632:60	1651:60	testProtectedNote	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1638:23	1657:23	testProtectedNote	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1646:37	1665:37	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1667:21	1686:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1671:23	1690:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1674:32	1693:32	testProtectedNote	expectFieldError	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1675:32	1694:32	testProtectedNote	expectFieldError	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1677:21	1696:21	testProtectedNote	expectFieldError	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1679:21	1698:21	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1680:21	1699:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1681:21	1700:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1682:21	1701:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1683:21	1702:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1684:21	1703:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1691:23	1710:23	testProtectedNote	expectFieldError	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1692:23	1711:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1700:23	1719:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1704:21	1723:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1708:21	1727:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1710:21	1729:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1712:21	1731:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1719:23	1738:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1722:23	1741:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1724:23	1743:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1727:23	1746:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1731:23	1750:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1734:21	1753:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1736:21	1755:21	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1737:21	1756:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1739:21	1758:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1741:21	1760:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1744:21	1763:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1745:21	1764:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1747:21	1766:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1748:32	1767:32	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1750:21	1769:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1751:32	1770:32	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1762:23	1781:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1763:23	1782:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1765:23	1784:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1772:23	1791:23	testProtectedNote	checkLayout	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1776:25	1795:25	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1778:25	1797:25	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1781:27	1800:27	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1782:27	1801:27	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1787:25	1806:25	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1791:23	1810:23	testProtectedNote	checkLayout	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1792:23	1811:23	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1793:23	1812:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1794:23	1813:23	testProtectedNote	checkLayout	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1797:25	1816:25	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1798:25	1817:25	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1802:21	1821:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1806:32	1825:32	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1811:21	1830:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1813:32	1832:32	testProtectedNote	expectFieldError	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1815:21	1834:21	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1816:21	1835:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1817:21	1836:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1819:21	1838:21	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1820:21	1839:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1821:21	1840:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1822:21	1841:21	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1824:21	1843:21	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1826:23	1845:23	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1828:23	1847:23	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1829:48	1848:48	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1830:54	1849:54	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1832:23	1851:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1834:23	1853:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1837:23	1856:23	testProtectedNote	await wait	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1838:23	1857:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1842:23	1861:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1844:23	1863:23	testProtectedNote	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1855:84	1878:84	testProtectedNote	fail	L5	move-protection
-tests/NativeCodeEditingTest.swift:1857:56	1880:56	testProtectedNote	fail	L5	move-protection
-tests/NativeCodeEditingTest.swift:1860:53	1883:53	testProtectedNote	fail	L5	move-protection
-tests/NativeCodeEditingTest.swift:1864:76	1888:76	testProtectedNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1872:23	1901:23	testProtectedNote	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1880:37	1909:37	testProtectedNote	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1888:52	1917:52	testProtectedNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1891:17	1920:17	testProtectedNote	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1895:23	1924:23	testProtectedNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1901:13	1931:13	testGlobalShortcutToasts	waitForCommandToast	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1903:21	1933:21	testGlobalShortcutToasts	fail	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1906:21	1936:21	testGlobalShortcutToasts	waitForJavaScript	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1912:33	1942:33	testGlobalShortcutToasts	fail	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1918:29	1948:29	testGlobalShortcutToasts	waitForCommandToast	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1920:37	1950:37	testGlobalShortcutToasts	fail	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1935:13	1971:13	testCommandHistoryOrder	fail	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1937:56	1973:56	testCommandHistoryOrder	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1939:9	1990:9	testCommandHistoryOrder	waitForJavaScript	L5	move-shortcut
-tests/NativeCodeEditingTest.swift:1950:112	1995:112	testCommandHistoryOrder	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1951:77	1996:77	testCommandHistoryOrder	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1968:68	2013:68	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1976:16	2021:16	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1979:16	2024:16	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1983:16	2028:16	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1986:16	2031:16	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1989:16	2034:16	testMCPClientDetection	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:1998:39	2052:39	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2016:31	2109:31	testDeleteNotices	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2018:31	2111:31	testDeleteNotices	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2020:31	2113:31	testDeleteNotices	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2024:29	2117:29	testDeleteNotices	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2026:79	2121:29	testDeleteNotices	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2034:305	2161:305	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2041:152	2169:152	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2041:196	2169:196	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2043:164	2173:164	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2046:151	2179:151	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2049:184	2183:184	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2049:241	2183:241	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2053:143	2190:143	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2055:79	2194:79	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2057:184	2196:184	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2057:243	2196:243	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2060:111	2202:111	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2061:242	2203:242	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2061:295	2203:295	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2062:205	2205:205	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2066:212	2211:212	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2067:214	2212:214	testDeleteNotices	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2095:150	2240:150	testVimBoundaries	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2097:21	2242:21	testVimBoundaries	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2099:25	2244:25	testVimBoundaries	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2109:13	2254:13	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2111:17	2256:17	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2113:21	2258:21	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2115:25	2260:25	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2117:29	2262:29	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2119:33	2264:33	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2122:67	2267:67	testOpenPlainLines	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2124:45	2269:45	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2126:49	2271:49	testOpenPlainLines	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2128:79	2273:79	testOpenPlainLines	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2145:13	2290:13	testTrailingBlank	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2147:17	2292:17	testTrailingBlank	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2149:21	2294:21	testTrailingBlank	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2168:99	2313:99	testVimJoinLines	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2169:94	2314:94	testVimJoinLines	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2170:72	2315:72	testVimJoinLines	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2173:115	2318:115	testVimJoinLines	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2177:27	2322:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2178:27	2323:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2179:27	2324:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2180:27	2325:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2181:27	2326:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2182:27	2327:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2183:27	2328:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2184:27	2329:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2185:27	2330:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2186:27	2331:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2187:27	2332:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2188:27	2333:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2189:27	2334:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2190:27	2335:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2192:29	2337:29	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2195:27	2340:27	testVimJoinLines	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2199:23	2344:23	testVimJoinLines	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2206:63	2351:63	testNoteNavigationAndLinks	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2229:31	2374:31	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2230:31	2375:31	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2231:31	2376:31	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2232:31	2377:31	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2236:21	2381:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2240:21	2385:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2244:33	2389:33	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2245:33	2390:33	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2251:21	2396:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2253:21	2398:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2255:21	2400:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2257:21	2402:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2259:21	2404:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2261:21	2406:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2266:21	2411:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2273:21	2418:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2276:21	2421:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2283:21	2428:21	testNoteNavigationAndLinks	check	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2287:21	2432:21	testNoteNavigationAndLinks	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2291:23	2436:23	testNoteNavigationAndLinks	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2303:9	2448:9	testInsertHide	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2306:52	2451:52	testInsertHide	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2308:21	2453:21	testInsertHide	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2311:29	2456:29	testInsertHide	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2322:68	2467:68	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2324:17	2469:17	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2333:62	2478:62	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2335:58	2480:58	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2337:52	2482:52	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2338:60	2483:60	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2340:74	2485:74	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2342:9	2492:9	testVimToggle	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2349:24	2488:9	testVimToggle	document.hasFocus()	L5	move-vim-focus
-tests/NativeCodeEditingTest.swift:2354:17	2504:17	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2356:21	2506:21	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2358:25	2508:25	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2361:33	2511:33	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2364:41	2514:41	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2367:75	2517:75	testVimToggle	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2372:53	2522:53	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2374:57	2524:57	testVimToggle	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2394:13	2544:13	testVimEscapeWindow	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2396:17	2546:17	testVimEscapeWindow	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2406:55	2556:55	testVimEscapeWindow	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2409:101	2559:101	testVimEscapeWindow	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2419:9	2569:9	confirmVimEscape	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2420:47	2570:47	confirmVimEscape	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2424:56	2574:56	confirmVimEscape	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2433:60	2583:60	testSingleEscapePreference	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2436:45	2586:45	testSingleEscapePreference	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2441:17	2591:17	testSingleEscapePreference	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2444:60	2594:60	testSingleEscapePreference	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2454:13	2604:13	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2456:17	2606:17	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2458:21	2608:21	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2459:59	2609:59	testSingleEscapeInVim	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2462:64	2612:64	testSingleEscapeInVim	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2477:45	2627:45	testCursorColors	checkCursorColors	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2490:91	2640:91	checkCursorColors	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2491:99	2641:99	checkCursorColors	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2498:17	2648:17	checkCursorColors	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2501:13	2651:13	checkCursorColors	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2502:17	2652:17	checkCursorColors	checkCursorReopen	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2509:9	2659:9	checkCursorReopen	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2510:48	2660:48	checkCursorReopen	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2512:17	2662:17	checkCursorReopen	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2534:119	2684:119	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2535:121	2685:121	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2537:63	2687:63	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2538:81	2688:81	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2540:110	2690:110	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2544:51	2694:51	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2548:98	2698:98	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2554:113	2704:113	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2555:117	2705:117	testTypography	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2563:21	2713:21	testTypography	failure	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2590:124	2740:124	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2594:132	2744:132	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2595:114	2745:114	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2596:125	2746:125	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2600:111	2750:111	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2604:115	2754:115	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2606:183	2756:183	testCommentLayout	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2612:21	2762:21	testCommentLayout	failure	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2633:176	2783:176	testPlainText	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2634:67	2784:67	testPlainText	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2636:21	2786:21	testPlainText	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2638:25	2788:25	testPlainText	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2640:29	2790:29	testPlainText	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2644:127	2794:127	testPlainText	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2657:70	2807:70	activeLine	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2664:106	2814:106	testBlockBoundary	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2666:99	2816:99	testBlockBoundary	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2670:25	2820:25	testBlockBoundary	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2672:29	2822:29	testBlockBoundary	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2674:33	2824:33	testBlockBoundary	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2689:17	2839:17	testEmptyBlockAndLiteralTask	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2697:76	2847:76	testEmptyBlockAndLiteralTask	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2710:17	2860:17	testCommentGroupVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2712:21	2862:21	testCommentGroupVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2714:25	2864:25	testCommentGroupVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2717:98	2867:98	testCommentGroupVim	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2734:21	2884:21	checkCommentCursor	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2735:23	2885:23	checkCommentCursor	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2736:64	2886:64	checkCommentCursor	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2738:56	2888:56	checkCommentCursor	return '	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2744:17	2894:17	checkCommentCursor	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2747:17	2897:17	checkCommentCursor	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2753:9	2903:9	testCommentVim	checkCommentCursor	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2755:17	2905:17	testCommentVim	checkCommentCursor	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2758:29	2908:29	testCommentVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2759:29	2909:29	testCommentVim	checkCommentCursor	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2761:37	2911:37	testCommentVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2763:41	2913:41	testCommentVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2781:18	2931:18	startFileStorage	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2814:97	2964:97	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2818:59	2968:59	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2820:61	2970:61	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2822:48	2972:48	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2824:106	2974:106	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2826:101	2976:101	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2827:65	2977:65	testReadingAndNavigation	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2832:86	2982:86	testReadingAndNavigation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2834:60	2984:60	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2835:64	2985:64	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2836:68	2986:68	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2838:55	2988:55	testReadingAndNavigation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2839:47	2989:47	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2841:63	2991:63	testReadingAndNavigation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2842:55	2992:55	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2843:88	2993:88	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2844:102	2994:102	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2845:106	2995:106	testReadingAndNavigation	checkNavigation	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2871:77	3021:77	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2874:61	3024:61	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2879:36	3029:36	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2880:87	3030:87	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2881:90	3031:90	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2887:61	3037:61	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2889:36	3039:36	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2895:13	3045:13	testPageSlides	errors.push	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2903:17	3053:17	testPageSlides	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2905:13	3055:13	testPageSlides	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2913:9	3063:9	testPageEdgeFeedback	checkPageNudge	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2915:13	3065:13	testPageEdgeFeedback	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2917:82	3067:82	testPageEdgeFeedback	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2920:81	3070:81	testPageEdgeFeedback	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2930:98	3080:98	testPageEdgeFeedback	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2935:71	3085:71	testPageEdgeFeedback	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2936:21	3086:21	testPageEdgeFeedback	checkPageNudge	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2938:79	3088:79	testPageEdgeFeedback	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2948:9	3098:9	checkPageNudge	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2950:129	3100:129	checkPageNudge	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2954:36	3104:36	checkPageNudge	return false	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2975:11	3125:11	testNoteScrollCues	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2977:15	3127:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2981:15	3131:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2983:15	3133:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2987:15	3137:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2989:42	3139:42	testNoteScrollCues	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2991:15	3141:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2993:15	3143:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2995:15	3145:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:2998:15	3148:15	testNoteScrollCues	expectCues	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3002:52	3152:52	testNoteScrollCues	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3010:9	3160:9	testScrollCuesOnWindowResize	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3012:13	3162:13	testScrollCuesOnWindowResize	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3027:52	3177:52	testPageScrollRestoration	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3029:13	3179:13	testPageScrollRestoration	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3030:17	3180:17	testPageScrollRestoration	checkPageScrollRoundTrip	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3045:11	3195:11	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3056:33	3206:33	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3058:15	3208:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3060:11	3210:11	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3063:15	3213:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3067:15	3217:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3070:15	3220:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3074:52	3224:52	checkPageScrollRoundTrip	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3083:129	3233:129	checkNavigation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3093:120	3243:120	testOnboarding	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3094:19	3244:19	testOnboarding	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3102:65	3252:65	testOnboardingConflictAndCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3104:92	3254:92	testOnboardingConflictAndCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3106:111	3256:111	testOnboardingConflictAndCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3108:80	3258:80	testOnboardingConflictAndCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3109:80	3259:80	testOnboardingConflictAndCreate	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3118:39	3268:39	createOnboardingUserNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3122:46	3272:46	createOnboardingUserNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3126:121	3276:121	createOnboardingUserNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3129:35	3279:35	createOnboardingUserNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3143:21	3293:21	testOnboardingCollision	failure	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3152:39	3302:39	waitForNoteCount	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3154:39	3304:39	waitForNoteCount	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3155:80	3305:80	waitForNoteCount	waitForNoteCount	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3162:85	3312:85	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3163:23	3313:23	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3165:43	3315:43	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3169:50	3319:50	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3172:106	3322:106	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3174:39	3324:39	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3182:39	3332:39	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3183:13	3333:13	deleteGuideNotes	waitForNoteCount	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3185:42	3335:42	deleteGuideNotes	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3193:95	3343:95	regenerateGuides	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3194:9	3344:9	regenerateGuides	waitForNoteCount	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3196:42	3346:42	regenerateGuides	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3201:136	3351:136	regenerateGuides	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3202:31	3352:31	regenerateGuides	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3214:95	3364:95	testAutosaveStream	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3216:38	3366:38	testAutosaveStream	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3217:157	3367:157	testAutosaveStream	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3218:25	3368:25	testAutosaveStream	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3230:55	3380:55	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3232:124	3382:124	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3233:25	3383:25	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3235:71	3385:71	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3237:178	3387:178	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3238:33	3388:33	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3242:131	3392:131	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3243:41	3393:41	testAutosave	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3255:85	3405:85	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3258:92	3408:92	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3260:43	3410:43	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3263:21	3413:21	testAutosaveFailureAndExit	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3265:76	3415:76	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3268:63	3418:63	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3269:69	3419:69	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3270:105	3420:105	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3272:54	3422:54	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3275:91	3425:91	testAutosaveFailureAndExit	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3295:142	3445:142	testRecoveryConflict	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3298:90	3448:90	testRecoveryConflict	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3303:195	3453:195	testRecoveryConflict	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3307:19	3457:19	testRecoveryConflict	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3313:17	3463:17	testFileStorage	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3314:59	3464:59	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3316:36	3466:36	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3321:154	3471:154	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3323:48	3473:48	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3325:37	3475:37	testFileStorage	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3326:172	3476:172	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3327:45	3477:45	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3331:35	3481:35	testFileStorage	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3343:19	3493:19	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3346:110	3496:110	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3348:71	3498:71	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3350:75	3500:75	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3352:91	3502:91	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3354:156	3504:156	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3359:136	3509:136	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3360:31	3510:31	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3363:29	3513:29	testStorageLocation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3365:50	3515:50	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3369:111	3519:111	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3370:39	3520:39	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3372:111	3522:111	testStorageLocation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3388:13	3538:13	testReloadedEditorSnapshot	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3398:17	3548:17	testReloadedEditorSnapshot	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3411:17	3561:17	testTypographyVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3414:72	3564:72	testTypographyVim	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3416:25	3566:25	testTypographyVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3418:29	3568:29	testTypographyVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3420:33	3570:33	testTypographyVim	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3430:79	3580:79	fail	failure	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3433:308	3592:308	key	fail	L5	move-appkit-key
-tests/NativeCodeEditingTest.swift:3444:72	3604:72	pollJavaScript	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3452:9	3618:13	focusNoteEditor	waitForEditorFocus	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3455:24	3625:24	waitForEditorFocus	document.hasFocus()	L5	move-vim-focus
-tests/NativeCodeEditingTest.swift:3457:13	3630:13	waitForEditorFocus	if app.window.isKeyWindow, value	L5	move-vim-focus
-tests/NativeCodeEditingTest.swift:3460:17	3637:17	waitForEditorFocus	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3464:21	3640:21	waitForEditorFocus	waitForEditorFocus	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3480:64	3656:64	content	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3485:33	3661:33	expect	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3490:89	3666:89	run	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3491:80	3667:80	run	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3497:117	3673:117	run	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3502:21	3678:21	run	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3505:25	3681:25	run	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3508:29	3684:29	run	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3510:62	3686:62	run	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3514:37	3690:37	run	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3526:13	3702:13	testPairDeletionAndTab	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3529:17	3705:17	testPairDeletionAndTab	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3532:21	3708:21	testPairDeletionAndTab	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3534:25	3710:25	testPairDeletionAndTab	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3536:29	3712:29	testPairDeletionAndTab	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3560:95	3736:95	testCursorAppearance	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3561:17	3737:17	testCursorAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3562:17	3738:17	testCursorAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3566:81	3742:81	testCursorAppearance	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3567:25	3743:25	testCursorAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3591:96	3767:96	testSearchAppearance	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3592:17	3768:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3593:17	3769:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3594:17	3770:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3595:17	3771:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3596:17	3772:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3597:17	3773:17	testSearchAppearance	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3606:17	3782:17	testLanguages	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3617:99	3793:99	testLanguages	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3620:95	3796:95	testLanguages	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3621:17	3797:17	testLanguages	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3622:17	3798:17	testLanguages	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3623:102	3799:102	testLanguages	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3632:17	3808:17	testDeleteBeforeBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3634:21	3810:21	testDeleteBeforeBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3636:25	3812:25	testDeleteBeforeBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3638:29	3814:29	testDeleteBeforeBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3649:13	3825:13	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3651:17	3827:17	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3654:17	3830:17	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3656:21	3832:21	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3658:25	3834:25	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3661:25	3837:25	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3663:29	3839:29	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3665:33	3841:33	testOpenAroundBlock	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3681:13	3857:13	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3683:17	3859:17	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3685:21	3861:21	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3687:25	3863:25	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3689:29	3865:29	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3691:33	3867:33	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3693:154	3869:154	testListIndentation	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3696:41	3872:41	testListIndentation	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3717:84	3893:84	testChecklistToggleShortcut	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3720:21	3896:21	testChecklistToggleShortcut	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3725:25	3901:25	testChecklistToggleShortcut	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3727:29	3903:29	testChecklistToggleShortcut	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3740:74	3916:74	testCompletedChecklistText	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3744:58	3920:58	testCompletedChecklistText	throw Error	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3747:9	3923:9	testCompletedChecklistText	checkText	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3749:9	3925:9	testCompletedChecklistText	checkText	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3752:9	3928:9	testCompletedChecklistText	checkText	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3757:52	3933:52	testCompletedChecklistText	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3773:13	3949:13	testChecklistPrefix	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3778:17	3954:17	testChecklistPrefix	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3792:84	3968:84	testDeleteChecklistDash	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3795:21	3971:21	testDeleteChecklistDash	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3797:25	3973:25	testDeleteChecklistDash	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3799:29	3975:29	testDeleteChecklistDash	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3813:84	3989:84	createVimIndentNote	fail	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3822:17	3998:17	testVimAutoIndentChecklist	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3824:21	4000:21	testVimAutoIndentChecklist	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3837:17	4013:17	testVimAutoIndentCode	waitForJavaScript	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3839:25	4015:25	testVimAutoIndentCode	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3841:29	4017:29	testVimAutoIndentCode	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3861:21	4037:21	testVimChecklistShift	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3863:25	4039:25	testVimChecklistShift	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3865:29	4041:29	testVimChecklistShift	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3867:33	4043:33	testVimChecklistShift	expect	L4	keep-isolated
-tests/NativeCodeEditingTest.swift:3869:37	4045:37	testVimChecklistShift	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1126:13	1143:13	testNoteOrdering	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1137:9	1154:9	testNoteOrdering	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1139:13	1156:13	testNoteOrdering	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1141:17	1158:17	testNoteOrdering	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1154:94	1171:94	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1161:70	1178:70	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1163:89	1180:89	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1165:105	1182:105	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1168:112	1185:112	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1170:62	1187:62	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1173:89	1190:89	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1183:77	1200:77	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1187:59	1204:59	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1188:93	1205:93	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1190:48	1207:48	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1193:102	1210:102	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1195:72	1212:72	testNotePicker	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1199:69	1216:69	testNotePicker	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1210:63	1227:63	testOrderCommands	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1217:23	1234:23	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1226:34	1243:34	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1229:33	1246:33	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1230:34	1247:34	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1231:50	1248:50	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1233:21	1250:21	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1238:21	1255:21	testOrderCommands	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1244:23	1261:23	testOrderCommands	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1250:147	1267:147	testCommandPalette	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1253:90	1270:90	testCommandPalette	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1255:63	1272:63	testCommandPalette	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1259:140	1276:140	testCommandPalette	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1281:143	1298:143	testCommandCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1293:9	1310:9	testEditorFontSizeShortcuts	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1295:13	1312:13	testEditorFontSizeShortcuts	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1315:11	1332:11	testEditorFontSizeCommand	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1321:34	1338:34	testEditorFontSizeCommand	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1323:17	1340:17	testEditorFontSizeCommand	waitFor	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1330:15	1347:15	testEditorFontSizeCommand	waitFor	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1336:52	1353:52	testEditorFontSizeCommand	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1337:70	1354:70	testEditorFontSizeCommand	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1345:9	1362:9	testFormatCommand	verifyFormatCommand	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1348:13	1365:13	testFormatCommand	verifyFormatCommand	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1362:23	1379:23	verifyFormatCommand	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1367:52	1384:52	verifyFormatCommand	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1368:13	1385:13	verifyFormatCommand	waitForCommandToast	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1370:21	1387:21	verifyFormatCommand	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1372:25	1389:25	verifyFormatCommand	waitForCommandToast	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1375:33	1392:33	verifyFormatCommand	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1391:32	1408:32	chooseTestCommand	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1396:52	1413:52	chooseTestCommand	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1402:9	1419:9	waitForCommandToast	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1414:52	1431:52	testCopyCodeToast	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1417:13	1434:13	testCopyCodeToast	waitForCommandToast	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1418:74	1435:74	testCopyCodeToast	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1422:25	1439:25	testCopyCodeToast	waitForCommandToast	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1423:86	1440:86	testCopyCodeToast	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1455:129	1472:129	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1456:128	1473:128	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1459:133	1476:133	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1461:143	1478:143	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1465:34	1482:34	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1469:53	1486:53	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1472:148	1489:148	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1474:108	1491:108	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1480:82	1497:82	testEnvironmentEntries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1483:72	1500:72	testEnvironmentEntries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1486:74	1503:74	testEnvironmentEntries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1491:67	1508:67	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1495:77	1512:77	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1504:74	1521:74	testEnvironmentEntries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1517:121	1534:121	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1524:69	1541:69	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1526:68	1543:68	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1537:60	1554:60	testEnvironmentEntries	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1541:21	1558:21	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1549:23	1566:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1552:21	1569:21	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1554:21	1571:21	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1565:25	1582:25	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1571:25	1588:25	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1572:25	1589:25	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1575:25	1592:25	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1579:23	1596:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1583:23	1600:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1586:23	1603:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1588:23	1605:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1590:23	1607:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1592:23	1609:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1595:23	1612:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1597:23	1614:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1600:23	1617:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1604:23	1621:23	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1609:21	1626:21	testEnvironmentEntries	assert	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1614:17	1631:17	testEnvironmentEntries	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1618:17	1635:17	testEnvironmentEntries	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1623:23	1644:23	testEnvironmentEntries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1632:60	1668:60	testProtectedNote	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1638:23	1674:23	testProtectedNote	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1646:37	1682:37	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1667:21	1706:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1671:23	1711:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1674:32	1715:32	testProtectedNote	expectFieldError	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1675:32	1717:32	testProtectedNote	expectFieldError	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1677:21	1720:21	testProtectedNote	expectFieldError	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1679:21	1724:21	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1680:21	1726:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1681:21	1727:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1682:21	1729:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1683:21	1731:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1684:21	1732:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1691:23	1740:23	testProtectedNote	expectFieldError	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1692:23	1741:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1700:23	1749:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1704:21	1754:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1708:21	1759:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1710:21	1762:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1712:21	1765:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1719:23	1773:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1722:23	1776:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1724:23	1779:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1727:23	1783:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1731:23	1788:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1734:21	1791:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1736:21	1794:21	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1737:21	1796:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1739:21	1800:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1741:21	1803:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1744:21	1807:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1745:21	1809:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1747:21	1812:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1748:32	1814:32	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1750:21	1817:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1751:32	1819:32	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1762:23	1833:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1763:23	1834:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1765:23	1836:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1772:23	1844:23	testProtectedNote	checkLayout	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1776:25	1849:25	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1778:25	1852:25	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1781:27	1856:27	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1782:27	1857:27	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1787:25	1863:25	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1791:23	1868:23	testProtectedNote	checkLayout	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1792:23	1870:23	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1793:23	1872:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1794:23	1873:23	testProtectedNote	checkLayout	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1797:25	1877:25	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1798:25	1878:25	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1802:21	1884:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1806:32	1892:32	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1811:21	1900:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1813:32	1904:32	testProtectedNote	expectFieldError	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1815:21	1907:21	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1816:21	1908:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1817:21	1909:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1819:21	1913:21	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1820:21	1914:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1821:21	1916:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1822:21	1918:21	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1824:21	1922:21	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1826:23	1925:23	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1828:23	1929:23	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1829:48	1931:48	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1830:54	1933:54	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1832:23	1936:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1834:23	1939:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1837:23	1943:23	testProtectedNote	await wait	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1838:23	1945:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1842:23	1950:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1844:23	1953:23	testProtectedNote	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1855:84	1974:84	testProtectedNote	fail	L5	move-protection
+tests/NativeCodeEditingTest.swift:1857:56	1976:56	testProtectedNote	fail	L5	move-protection
+tests/NativeCodeEditingTest.swift:1860:53	1979:53	testProtectedNote	fail	L5	move-protection
+tests/NativeCodeEditingTest.swift:1864:76	1985:76	testProtectedNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1872:23	2001:23	testProtectedNote	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1880:37	2011:37	testProtectedNote	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1888:52	2022:52	testProtectedNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1891:17	2028:17	testProtectedNote	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1895:23	2033:23	testProtectedNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1901:13	2040:13	testGlobalShortcutToasts	waitForCommandToast	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1903:21	2042:21	testGlobalShortcutToasts	fail	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1906:21	2045:21	testGlobalShortcutToasts	waitForJavaScript	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1912:33	2051:33	testGlobalShortcutToasts	fail	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1918:29	2057:29	testGlobalShortcutToasts	waitForCommandToast	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1920:37	2059:37	testGlobalShortcutToasts	fail	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1935:13	2080:13	testCommandHistoryOrder	fail	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1937:56	2082:56	testCommandHistoryOrder	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1939:9	2099:9	testCommandHistoryOrder	waitForJavaScript	L5	move-shortcut
+tests/NativeCodeEditingTest.swift:1950:112	2104:112	testCommandHistoryOrder	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1951:77	2105:77	testCommandHistoryOrder	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1968:68	2122:68	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1976:16	2130:16	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1979:16	2133:16	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1983:16	2137:16	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1986:16	2140:16	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1989:16	2143:16	testMCPClientDetection	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:1998:39	2161:39	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2016:31	2218:31	testDeleteNotices	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2018:31	2220:31	testDeleteNotices	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2020:31	2222:31	testDeleteNotices	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2024:29	2226:29	testDeleteNotices	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2026:79	2230:29	testDeleteNotices	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2034:305	2270:305	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2041:152	2278:152	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2041:196	2278:196	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2043:164	2282:164	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2046:151	2288:151	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2049:184	2292:184	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2049:241	2292:241	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2053:143	2299:143	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2055:79	2303:79	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2057:184	2305:184	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2057:243	2305:243	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2060:111	2311:111	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2061:242	2312:242	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2061:295	2312:295	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2062:205	2314:205	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2066:212	2320:212	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2067:214	2321:214	testDeleteNotices	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2095:150	2349:150	testVimBoundaries	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2097:21	2351:21	testVimBoundaries	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2099:25	2353:25	testVimBoundaries	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2109:13	2363:13	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2111:17	2365:17	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2113:21	2367:21	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2115:25	2369:25	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2117:29	2371:29	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2119:33	2373:33	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2122:67	2376:67	testOpenPlainLines	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2124:45	2378:45	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2126:49	2380:49	testOpenPlainLines	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2128:79	2382:79	testOpenPlainLines	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2145:13	2399:13	testTrailingBlank	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2147:17	2401:17	testTrailingBlank	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2149:21	2403:21	testTrailingBlank	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2168:99	2422:99	testVimJoinLines	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2169:94	2423:94	testVimJoinLines	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2170:72	2424:72	testVimJoinLines	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2173:115	2427:115	testVimJoinLines	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2177:27	2431:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2178:27	2432:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2179:27	2433:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2180:27	2434:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2181:27	2435:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2182:27	2436:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2183:27	2437:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2184:27	2438:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2185:27	2439:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2186:27	2440:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2187:27	2441:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2188:27	2442:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2189:27	2443:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2190:27	2444:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2192:29	2446:29	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2195:27	2449:27	testVimJoinLines	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2199:23	2453:23	testVimJoinLines	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2206:63	2460:63	testNoteNavigationAndLinks	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2229:31	2483:31	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2230:31	2484:31	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2231:31	2485:31	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2232:31	2486:31	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2236:21	2490:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2240:21	2494:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2244:33	2498:33	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2245:33	2499:33	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2251:21	2505:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2253:21	2507:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2255:21	2509:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2257:21	2511:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2259:21	2513:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2261:21	2515:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2266:21	2520:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2273:21	2527:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2276:21	2530:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2283:21	2537:21	testNoteNavigationAndLinks	check	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2287:21	2541:21	testNoteNavigationAndLinks	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2291:23	2545:23	testNoteNavigationAndLinks	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2303:9	2557:9	testInsertHide	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2306:52	2560:52	testInsertHide	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2308:21	2562:21	testInsertHide	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2311:29	2565:29	testInsertHide	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2322:68	2576:68	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2324:17	2578:17	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2333:62	2587:62	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2335:58	2589:58	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2337:52	2591:52	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2338:60	2592:60	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2340:74	2594:74	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2342:9	2601:9	testVimToggle	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2349:24	2597:9	testVimToggle	document.hasFocus()	L5	move-vim-focus
+tests/NativeCodeEditingTest.swift:2354:17	2613:17	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2356:21	2615:21	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2358:25	2617:25	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2361:33	2620:33	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2364:41	2623:41	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2367:75	2626:75	testVimToggle	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2372:53	2631:53	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2374:57	2633:57	testVimToggle	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2394:13	2653:13	testVimEscapeWindow	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2396:17	2655:17	testVimEscapeWindow	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2406:55	2665:55	testVimEscapeWindow	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2409:101	2668:101	testVimEscapeWindow	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2419:9	2678:9	confirmVimEscape	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2420:47	2679:47	confirmVimEscape	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2424:56	2683:56	confirmVimEscape	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2433:60	2692:60	testSingleEscapePreference	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2436:45	2695:45	testSingleEscapePreference	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2441:17	2700:17	testSingleEscapePreference	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2444:60	2703:60	testSingleEscapePreference	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2454:13	2713:13	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2456:17	2715:17	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2458:21	2717:21	testSingleEscapeInVim	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2459:59	2718:59	testSingleEscapeInVim	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2462:64	2721:64	testSingleEscapeInVim	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2477:45	2736:45	testCursorColors	checkCursorColors	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2490:91	2749:91	checkCursorColors	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2491:99	2750:99	checkCursorColors	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2498:17	2757:17	checkCursorColors	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2501:13	2760:13	checkCursorColors	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2502:17	2761:17	checkCursorColors	checkCursorReopen	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2509:9	2768:9	checkCursorReopen	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2510:48	2769:48	checkCursorReopen	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2512:17	2771:17	checkCursorReopen	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2534:119	2793:119	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2535:121	2794:121	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2537:63	2796:63	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2538:81	2797:81	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2540:110	2799:110	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2544:51	2803:51	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2548:98	2807:98	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2554:113	2813:113	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2555:117	2814:117	testTypography	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2563:21	2822:21	testTypography	failure	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2590:124	2849:124	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2594:132	2853:132	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2595:114	2854:114	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2596:125	2855:125	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2600:111	2859:111	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2604:115	2863:115	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2606:183	2865:183	testCommentLayout	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2612:21	2871:21	testCommentLayout	failure	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2633:176	2892:176	testPlainText	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2634:67	2893:67	testPlainText	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2636:21	2895:21	testPlainText	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2638:25	2897:25	testPlainText	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2640:29	2899:29	testPlainText	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2644:127	2903:127	testPlainText	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2657:70	2916:70	activeLine	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2664:106	2923:106	testBlockBoundary	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2666:99	2925:99	testBlockBoundary	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2670:25	2929:25	testBlockBoundary	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2672:29	2931:29	testBlockBoundary	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2674:33	2933:33	testBlockBoundary	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2689:17	2948:17	testEmptyBlockAndLiteralTask	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2697:76	2956:76	testEmptyBlockAndLiteralTask	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2710:17	2969:17	testCommentGroupVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2712:21	2971:21	testCommentGroupVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2714:25	2973:25	testCommentGroupVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2717:98	2976:98	testCommentGroupVim	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2734:21	2993:21	checkCommentCursor	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2735:23	2994:23	checkCommentCursor	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2736:64	2995:64	checkCommentCursor	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2738:56	2997:56	checkCommentCursor	return '	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2744:17	3003:17	checkCommentCursor	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2747:17	3006:17	checkCommentCursor	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2753:9	3012:9	testCommentVim	checkCommentCursor	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2755:17	3014:17	testCommentVim	checkCommentCursor	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2758:29	3017:29	testCommentVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2759:29	3018:29	testCommentVim	checkCommentCursor	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2761:37	3020:37	testCommentVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2763:41	3022:41	testCommentVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2781:18	3040:18	startFileStorage	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2814:97	3073:97	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2818:59	3077:59	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2820:61	3079:61	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2822:48	3081:48	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2824:106	3083:106	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2826:101	3085:101	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2827:65	3086:65	testReadingAndNavigation	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2832:86	3091:86	testReadingAndNavigation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2834:60	3093:60	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2835:64	3094:64	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2836:68	3095:68	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2838:55	3097:55	testReadingAndNavigation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2839:47	3098:47	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2841:63	3100:63	testReadingAndNavigation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2842:55	3101:55	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2843:88	3102:88	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2844:102	3103:102	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2845:106	3104:106	testReadingAndNavigation	checkNavigation	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2871:77	3130:77	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2874:61	3133:61	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2879:36	3138:36	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2880:87	3139:87	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2881:90	3140:90	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2887:61	3146:61	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2889:36	3148:36	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2895:13	3154:13	testPageSlides	errors.push	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2903:17	3162:17	testPageSlides	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2905:13	3164:13	testPageSlides	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2913:9	3172:9	testPageEdgeFeedback	checkPageNudge	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2915:13	3174:13	testPageEdgeFeedback	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2917:82	3176:82	testPageEdgeFeedback	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2920:81	3179:81	testPageEdgeFeedback	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2930:98	3189:98	testPageEdgeFeedback	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2935:71	3194:71	testPageEdgeFeedback	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2936:21	3195:21	testPageEdgeFeedback	checkPageNudge	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2938:79	3197:79	testPageEdgeFeedback	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2948:9	3207:9	checkPageNudge	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2950:129	3209:129	checkPageNudge	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2954:36	3213:36	checkPageNudge	return false	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2975:11	3234:11	testNoteScrollCues	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2977:15	3236:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2981:15	3240:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2983:15	3242:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2987:15	3246:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2989:42	3248:42	testNoteScrollCues	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2991:15	3250:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2993:15	3252:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2995:15	3254:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:2998:15	3257:15	testNoteScrollCues	expectCues	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3002:52	3261:52	testNoteScrollCues	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3010:9	3269:9	testScrollCuesOnWindowResize	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3012:13	3271:13	testScrollCuesOnWindowResize	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3027:52	3286:52	testPageScrollRestoration	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3029:13	3288:13	testPageScrollRestoration	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3030:17	3289:17	testPageScrollRestoration	checkPageScrollRoundTrip	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3045:11	3304:11	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3056:33	3315:33	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3058:15	3317:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3060:11	3319:11	checkPageScrollRoundTrip	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3063:15	3322:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3067:15	3326:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3070:15	3329:15	checkPageScrollRoundTrip	expectScroll	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3074:52	3333:52	checkPageScrollRoundTrip	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3083:129	3342:129	checkNavigation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3093:120	3352:120	testOnboarding	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3094:19	3353:19	testOnboarding	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3102:65	3361:65	testOnboardingConflictAndCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3104:92	3363:92	testOnboardingConflictAndCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3106:111	3365:111	testOnboardingConflictAndCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3108:80	3367:80	testOnboardingConflictAndCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3109:80	3368:80	testOnboardingConflictAndCreate	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3118:39	3377:39	createOnboardingUserNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3122:46	3381:46	createOnboardingUserNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3126:121	3385:121	createOnboardingUserNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3129:35	3388:35	createOnboardingUserNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3143:21	3402:21	testOnboardingCollision	failure	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3152:39	3411:39	waitForNoteCount	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3154:39	3413:39	waitForNoteCount	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3155:80	3414:80	waitForNoteCount	waitForNoteCount	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3162:85	3421:85	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3163:23	3422:23	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3165:43	3424:43	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3169:50	3428:50	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3172:106	3431:106	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3174:39	3433:39	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3182:39	3441:39	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3183:13	3442:13	deleteGuideNotes	waitForNoteCount	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3185:42	3444:42	deleteGuideNotes	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3193:95	3452:95	regenerateGuides	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3194:9	3453:9	regenerateGuides	waitForNoteCount	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3196:42	3455:42	regenerateGuides	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3201:136	3460:136	regenerateGuides	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3202:31	3461:31	regenerateGuides	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3214:95	3473:95	testAutosaveStream	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3216:38	3475:38	testAutosaveStream	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3217:157	3476:157	testAutosaveStream	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3218:25	3477:25	testAutosaveStream	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3230:55	3489:55	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3232:124	3491:124	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3233:25	3492:25	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3235:71	3494:71	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3237:178	3496:178	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3238:33	3497:33	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3242:131	3501:131	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3243:41	3502:41	testAutosave	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3255:85	3514:85	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3258:92	3517:92	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3260:43	3519:43	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3263:21	3522:21	testAutosaveFailureAndExit	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3265:76	3524:76	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3268:63	3527:63	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3269:69	3528:69	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3270:105	3529:105	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3272:54	3531:54	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3275:91	3534:91	testAutosaveFailureAndExit	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3295:142	3554:142	testRecoveryConflict	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3298:90	3557:90	testRecoveryConflict	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3303:195	3562:195	testRecoveryConflict	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3307:19	3566:19	testRecoveryConflict	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3313:17	3572:17	testFileStorage	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3314:59	3573:59	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3316:36	3575:36	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3321:154	3580:154	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3323:48	3582:48	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3325:37	3584:37	testFileStorage	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3326:172	3585:172	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3327:45	3586:45	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3331:35	3590:35	testFileStorage	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3343:19	3602:19	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3346:110	3605:110	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3348:71	3607:71	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3350:75	3609:75	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3352:91	3611:91	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3354:156	3613:156	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3359:136	3618:136	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3360:31	3619:31	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3363:29	3622:29	testStorageLocation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3365:50	3624:50	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3369:111	3628:111	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3370:39	3629:39	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3372:111	3631:111	testStorageLocation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3388:13	3647:13	testReloadedEditorSnapshot	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3398:17	3657:17	testReloadedEditorSnapshot	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3411:17	3670:17	testTypographyVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3414:72	3673:72	testTypographyVim	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3416:25	3675:25	testTypographyVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3418:29	3677:29	testTypographyVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3420:33	3679:33	testTypographyVim	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3430:79	3695:9	fail	failure	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3433:308	3710:308	key	fail	L5	move-appkit-key
+tests/NativeCodeEditingTest.swift:3444:72	3722:72	pollJavaScript	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3452:9	3736:13	focusNoteEditor	waitForEditorFocus	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3455:24	3743:24	waitForEditorFocus	document.hasFocus()	L5	move-vim-focus
+tests/NativeCodeEditingTest.swift:3457:13	3748:13	waitForEditorFocus	if app.window.isKeyWindow, value	L5	move-vim-focus
+tests/NativeCodeEditingTest.swift:3460:17	3755:17	waitForEditorFocus	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3464:21	3758:21	waitForEditorFocus	waitForEditorFocus	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3480:64	3774:64	content	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3485:33	3779:33	expect	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3490:89	3784:89	run	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3491:80	3785:80	run	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3497:117	3791:117	run	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3502:21	3796:21	run	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3505:25	3799:25	run	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3508:29	3802:29	run	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3510:62	3804:62	run	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3514:37	3808:37	run	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3526:13	3820:13	testPairDeletionAndTab	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3529:17	3823:17	testPairDeletionAndTab	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3532:21	3826:21	testPairDeletionAndTab	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3534:25	3828:25	testPairDeletionAndTab	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3536:29	3830:29	testPairDeletionAndTab	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3560:95	3854:95	testCursorAppearance	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3561:17	3855:17	testCursorAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3562:17	3856:17	testCursorAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3566:81	3860:81	testCursorAppearance	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3567:25	3861:25	testCursorAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3591:96	3885:96	testSearchAppearance	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3592:17	3886:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3593:17	3887:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3594:17	3888:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3595:17	3889:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3596:17	3890:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3597:17	3891:17	testSearchAppearance	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3606:17	3900:17	testLanguages	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3617:99	3911:99	testLanguages	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3620:95	3914:95	testLanguages	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3621:17	3915:17	testLanguages	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3622:17	3916:17	testLanguages	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3623:102	3917:102	testLanguages	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3632:17	3926:17	testDeleteBeforeBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3634:21	3928:21	testDeleteBeforeBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3636:25	3930:25	testDeleteBeforeBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3638:29	3932:29	testDeleteBeforeBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3649:13	3943:13	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3651:17	3945:17	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3654:17	3948:17	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3656:21	3950:21	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3658:25	3952:25	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3661:25	3955:25	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3663:29	3957:29	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3665:33	3959:33	testOpenAroundBlock	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3681:13	3975:13	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3683:17	3977:17	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3685:21	3979:21	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3687:25	3981:25	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3689:29	3983:29	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3691:33	3985:33	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3693:154	3987:154	testListIndentation	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3696:41	3990:41	testListIndentation	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3717:84	4011:84	testChecklistToggleShortcut	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3720:21	4014:21	testChecklistToggleShortcut	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3725:25	4019:25	testChecklistToggleShortcut	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3727:29	4021:29	testChecklistToggleShortcut	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3740:74	4034:74	testCompletedChecklistText	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3744:58	4038:58	testCompletedChecklistText	throw Error	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3747:9	4041:9	testCompletedChecklistText	checkText	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3749:9	4043:9	testCompletedChecklistText	checkText	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3752:9	4046:9	testCompletedChecklistText	checkText	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3757:52	4051:52	testCompletedChecklistText	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3773:13	4067:13	testChecklistPrefix	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3778:17	4072:17	testChecklistPrefix	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3792:84	4086:84	testDeleteChecklistDash	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3795:21	4089:21	testDeleteChecklistDash	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3797:25	4091:25	testDeleteChecklistDash	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3799:29	4093:29	testDeleteChecklistDash	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3813:84	4107:84	createVimIndentNote	fail	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3822:17	4116:17	testVimAutoIndentChecklist	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3824:21	4118:21	testVimAutoIndentChecklist	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3837:17	4131:17	testVimAutoIndentCode	waitForJavaScript	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3839:25	4133:25	testVimAutoIndentCode	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3841:29	4135:29	testVimAutoIndentCode	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3861:21	4155:21	testVimChecklistShift	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3863:25	4157:25	testVimChecklistShift	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3865:29	4159:29	testVimChecklistShift	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3867:33	4161:33	testVimChecklistShift	expect	L4	keep-isolated
+tests/NativeCodeEditingTest.swift:3869:37	4163:37	testVimChecklistShift	expect	L4	keep-isolated
 tests/NativeConsistencyTest.swift:6:32	6:32	NativeConsistencyTest	check	L4	keep-isolated
 tests/NativeConsistencyTest.swift:18:17	18:17	start	failure	L4	keep-isolated
 tests/NativeConsistencyTest.swift:36:62	36:62	reopen	check	L4	keep-isolated
@@ -1196,31 +1196,31 @@ tests/NativeConsistencyTest.swift:67:19	67:19	reopen	checkEditor	L4	keep-isolate
 tests/NativeConsistencyTest.swift:70:39	70:39	reopen	check	L4	keep-isolated
 tests/NativeConsistencyTest.swift:71:19	71:19	reopen	checkEditor	L4	keep-isolated
 tests/NativeConsistencyTest.swift:81:90	81:90	quit	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:88:94	96:94	quit	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:99:23	107:23	restart	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:108:68	116:68	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:110:87	118:87	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:112:49	120:49	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:113:64	121:64	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:117:27	125:27	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:120:67	128:67	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:126:27	134:27	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:130:27	138:27	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:138:27	146:27	rebuild	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:144:53	152:53	palettes	throw Error	L4	keep-isolated
-tests/NativeConsistencyTest.swift:150:13	158:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:152:13	160:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:155:13	163:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:157:13	165:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:159:13	167:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:161:13	169:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:163:13	171:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:168:13	176:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:170:13	178:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:173:13	181:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:175:13	183:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:177:13	185:13	palettes	check	L4	keep-isolated
-tests/NativeConsistencyTest.swift:179:13	187:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:88:94	98:94	quit	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:99:23	109:23	restart	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:108:68	118:68	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:110:87	120:87	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:112:49	122:49	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:113:64	123:64	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:117:27	127:27	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:120:67	130:67	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:126:27	136:27	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:130:27	140:27	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:138:27	148:27	rebuild	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:144:53	154:53	palettes	throw Error	L4	keep-isolated
+tests/NativeConsistencyTest.swift:150:13	160:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:152:13	162:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:155:13	165:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:157:13	167:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:159:13	169:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:161:13	171:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:163:13	173:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:168:13	178:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:170:13	180:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:173:13	183:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:175:13	185:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:177:13	187:13	palettes	check	L4	keep-isolated
+tests/NativeConsistencyTest.swift:179:13	189:13	palettes	check	L4	keep-isolated
 tests/NativeTextScriptTest.swift:35:17	35:17	start	failure	L4	keep-isolated
 tests/NativeTextScriptTest.swift:44:52	44:52	check	throw Failure	L4	keep-isolated
 tests/NativeTextScriptTest.swift:53:9	53:9	expect	throw Failure	L4	keep-isolated

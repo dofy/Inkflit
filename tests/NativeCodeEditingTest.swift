@@ -5,7 +5,7 @@ import ApplicationServices
 // L4 sends page-local DOM events to a real WKWebView. Only the explicitly
 // selected interactive cases compile the AppKit keyboard and pointer drivers.
 final class NativeCodeEditingTest {
-    private let app: AppDelegate
+    private var owner: AppDelegate?
     private let unit: String
     private var completedText = ""
     private var streamStartedAt: TimeInterval = 0
@@ -41,7 +41,7 @@ final class NativeCodeEditingTest {
     #endif
 
     init(_ app: AppDelegate) {
-        self.app = app
+        self.owner = app
         switch app.codeIndentation() { case "spaces4": unit = "    "; case "tabs": unit = "\t"; default: unit = "  " }
     }
     static func start(_ app: AppDelegate) {
@@ -54,9 +54,9 @@ final class NativeCodeEditingTest {
     }
     private func testAutomationEdit() {
         sequence([{ self.key(34,"i") }, { self.key(7,"x") }, { self.key(53,"\u{1b}") }]) { [self] in
-            guard let path=ProcessInfo.processInfo.environment["INKFLIT_EDIT_READY_PATH"] else { fail("missing test ready path") }
+            guard let path=NativeBatch.environment["INKFLIT_EDIT_READY_PATH"] else { fail("missing test ready path") }
             do { try "ready".write(toFile:path,atomically:true,encoding:.utf8) } catch { fail("could not signal editing") }
-            if let hiddenPath=ProcessInfo.processInfo.environment["INKFLIT_HIDDEN_READY_PATH"] {
+            if let hiddenPath=NativeBatch.environment["INKFLIT_HIDDEN_READY_PATH"] {
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) { [self] in
                     app.hideWindow()
                     DispatchQueue.main.asyncAfter(deadline:.now()+0.5) { [self] in
@@ -98,7 +98,7 @@ final class NativeCodeEditingTest {
         }
     }
     private func captureSearchIfRequested(_ completion: @escaping () -> Void) {
-        guard let path=ProcessInfo.processInfo.environment["INKFLIT_SEARCH_CAPTURE"] else { completion();return }
+        guard let path=NativeBatch.environment["INKFLIT_SEARCH_CAPTURE"] else { completion();return }
         app.web.takeSnapshot(with:nil) { [self] image,error in
             guard error == nil, let tiff=image?.tiffRepresentation, let rep=NSBitmapImageRep(data:tiff),
                   let png=rep.representation(using:.png,properties:[:]) else { fail("could not capture search") }
@@ -149,7 +149,7 @@ final class NativeCodeEditingTest {
                                         do { let snapshot=try NoteFiles.read(app.storageURL.deletingLastPathComponent());guard snapshot.notes.map(\.content) == ["Head","","Tail"] else { fail("scheme create position was not persisted") } }
                                         catch { fail("could not read scheme position test") }
                                         print("PASS scheme create, position, append, replace, search, callbacks, cached editor and deletion with trash")
-                                        app.restoreInputSource();exit(0)
+                                        app.restoreInputSource(); return NativeBatch.finish(app)
                                     }
                                 }
                             }
@@ -594,7 +594,7 @@ final class NativeCodeEditingTest {
         guard let settings = app.settingsController else { fail("line number settings unavailable") }
         settings.select(.edit)
         guard settings.testEditingControlsVisible() else { fail("line number switches are clipped") }
-        let restarted = ProcessInfo.processInfo.environment["INKFLIT_TEST_NUMBER_PREFS_RESTART"] == "1"
+        let restarted = NativeBatch.environment["INKFLIT_TEST_NUMBER_PREFS_RESTART"] == "1"
         let absolute = [1, 2, 3, 4, 1, 2]
         guard settings.testCodeLineNumberControls(enabled: restarted, relative: restarted) else {
             fail("line number preferences on open")
@@ -602,7 +602,7 @@ final class NativeCodeEditingTest {
         if restarted {
             waitForNumbers(absolute) { [self] in
                 print("PASS code line number preferences survive restart")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
             return
         }
@@ -686,7 +686,7 @@ final class NativeCodeEditingTest {
                     // The whole-note mode header is editable and starts with the cursor on it.
                     waitForNumbers([1, 2, 3]) { [self] in
                         print("PASS code line number gutter, settings and palette dependency, relative numbers and note switching")
-                        app.restoreInputSource(); exit(0)
+                        app.restoreInputSource(); return NativeBatch.finish(app)
                     }
                 }
             }
@@ -757,7 +757,7 @@ final class NativeCodeEditingTest {
         print("PASS Reset restores default window size and preserves position")
         guard app.window.contentView?.subviews.contains(where: { $0 is NSVisualEffectView }) == false,
               EditorColorTheme.all.count == 12 else { fail("expected twelve themes on an opaque note") }
-        let restarting = ProcessInfo.processInfo.environment["INKFLIT_TEST_THEME_RESTART"] == "1"
+        let restarting = NativeBatch.environment["INKFLIT_TEST_THEME_RESTART"] == "1"
         let options = app.editorTypography()
         guard [options.systemBody, options.focusWriting, options.attachmentNames].allSatisfy({ $0 == restarting }) else {
             fail("wrong reading options on launch")
@@ -768,7 +768,7 @@ final class NativeCodeEditingTest {
         waitForJavaScript("['systemBody','focusWriting','attachmentNames'].every(key => document.documentElement.dataset[key] === 'true')") { [self] in
             print("PASS reading options apply to editor" + (restarting ? " after restart" : " after toggling"))
             checkAppliedTheme(EditorColorTheme.current) { [self] in
-                if restarting { print("PASS selected theme survives restart"); app.restoreInputSource(); exit(0) }
+                if restarting { print("PASS selected theme survives restart"); app.restoreInputSource(); return NativeBatch.finish(app) }
                 testThemePicker(0, settings)
             }
         }
@@ -812,7 +812,7 @@ final class NativeCodeEditingTest {
     private func testThemePreview() {
         let saved = EditorColorTheme.current
         let papers = Dictionary(uniqueKeysWithValues: EditorColorTheme.all.map { ($0.id, $0.ui["paper"]!) })
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript("""
                     const root = document.documentElement, input = document.getElementById('command-input');
@@ -856,7 +856,7 @@ final class NativeCodeEditingTest {
                 guard EditorColorTheme.current.id == "dracula" else { fail("command did not save theme") }
                 checkAppliedTheme(EditorColorTheme.current) { [self] in
                     print("PASS Cmd-Shift-P switches to a theme by name")
-                    app.restoreInputSource(); exit(0)
+                    app.restoreInputSource(); return NativeBatch.finish(app)
                 }
             } catch { fail("theme preview: \(error)") }
         }
@@ -895,7 +895,7 @@ final class NativeCodeEditingTest {
                 guard error == nil, let results=value as? [String] else { fail("cannot read calculation results") }
                 if mode == "math" {
                     guard results.count == 2, results[0] == "160", results[1].contains("6.213711922 mi") else { fail("math results: \(results)") }
-                    if ProcessInfo.processInfo.environment["INKFLIT_CALC_RETURNED"] == "1" { app.restoreInputSource(); exit(0) }
+                    if NativeBatch.environment["INKFLIT_CALC_RETURNED"] == "1" { app.restoreInputSource(); return NativeBatch.finish(app) }
                     switchCalculation(to:"sum")
                 } else if mode == "sum" {
                     guard results.count == 1, results[0].contains("92"), results[0].contains("3") else { fail("sum results: \(results)") }
@@ -957,7 +957,7 @@ final class NativeCodeEditingTest {
                 app.web.evaluateJavaScript(script) { [self] value, error in
                     guard error == nil, value as? String == "ok" else { fail("math and code token styles differ: \(String(describing: value)) \(String(describing: error))") }
                     print("PASS native math variables, currency, units and equals match code colors and weights")
-                    app.restoreInputSource(); exit(0)
+                    app.restoreInputSource(); return NativeBatch.finish(app)
                 }
             }
         }
@@ -989,7 +989,7 @@ final class NativeCodeEditingTest {
         guard let settings = app.settingsController else { fail("settings missing") }
         guard settings.testTabCount() == SettingsController.Tab.allCases.count else { fail("settings tabs are missing") }
         #if INKFLIT_INTERACTIVE
-        if let directory = ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_CAPTURE_DIR"], !directory.isEmpty {
+        if let directory = NativeBatch.environment["INKFLIT_SETTINGS_CAPTURE_DIR"], !directory.isEmpty {
             for tab in [SettingsController.Tab.general, .appearance, .edit, .snippets, .data, .mcp] {
                 settings.select(tab); settings.window?.contentView?.layoutSubtreeIfNeeded(); settings.window?.displayIfNeeded()
                 RunLoop.current.run(until: Date().addingTimeInterval(0.3))
@@ -1113,20 +1113,25 @@ final class NativeCodeEditingTest {
                     key(48, "\t")
                     later { [self] in content { [self] text in
                         expect(text, "math\ndeg\npi", "native constant category completion inserts pi")
-                        app.restoreInputSource(); exit(0)
+                        app.restoreInputSource(); return NativeBatch.finish(app)
                     } }
                 }
             }
         }
     }
     static func startCommandPalette(_ app: AppDelegate) {
+        #if !INKFLIT_INTERACTIVE
+        if NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" {
+            SceneTrace.log("protection focus editor")
+        }
+        #endif
         running=NativeCodeEditingTest(app);app.showWindow()
         running?.focusNoteEditor {
-            if ProcessInfo.processInfo.environment["INKFLIT_PROTECTION_TEST"] == "1" {
+            if NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" {
                 running?.testProtectedNote()
-            } else if let stage = ProcessInfo.processInfo.environment["INKFLIT_NOTE_ORDER_TEST"] {
+            } else if let stage = NativeBatch.environment["INKFLIT_NOTE_ORDER_TEST"] {
                 running?.testNoteOrdering(restart: stage == "restart")
-            } else if ProcessInfo.processInfo.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
+            } else if NativeBatch.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
                 running?.testCommandHistoryOrder()
             } else {
                 running?.testCommandPalette()
@@ -1141,7 +1146,7 @@ final class NativeCodeEditingTest {
                   return state.selected === 'first' && state.notes.map(note => note.content).join('|') === 'Back|initial|Front'
                     && document.getElementById('position').textContent === '2 / 3';
                 })()
-                """) { print("PASS note order and selection survive restart"); exit(0) }
+                """) { print("PASS note order and selection survive restart"); return NativeBatch.finish(self.app) }
             return
         }
         key(45, "N", "n", [.command, .shift])
@@ -1215,7 +1220,7 @@ final class NativeCodeEditingTest {
     }
 
     private func testOrderCommands() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript("""
                     const state = () => JSON.parse(window.exportNotesJSON());
@@ -1252,7 +1257,7 @@ final class NativeCodeEditingTest {
                 print("PASS first/last creation, order shortcuts and commands, boundaries and undo after reordering")
                 // Quit immediately through the production flush path. The next
                 // launch verifies the final restore reached disk before exit.
-                NSApp.terminate(nil)
+                NativeBatch.expectQuit(app); NSApp.terminate(nil)
             } catch { fail("note ordering: \(error)") }
         }
     }
@@ -1269,7 +1274,7 @@ final class NativeCodeEditingTest {
                                 sequence([{ self.key(9,"v") }, { self.key(34,"i") }, { self.key(46,"m") }, { self.key(36,"\r") }]) { [self] in
                                     DispatchQueue.main.asyncAfter(deadline:.now()+0.4) { [self] in
                                         guard !app.vimEnabled(),UserDefaults.standard.object(forKey:"vimEnabled") as? Bool == false else { fail("palette did not persist Vim setting") }
-                                        if let path=ProcessInfo.processInfo.environment["INKFLIT_COMMAND_CAPTURE"] {
+                                        if let path=NativeBatch.environment["INKFLIT_COMMAND_CAPTURE"] {
                                             key(35,"P","p",[.command,.shift]);later { [self] in
                                                 app.web.takeSnapshot(with:nil) { [self] image,_ in
                                                     if let tiff=image?.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let png=rep.representation(using:.png,properties:[:]) { try? png.write(to:URL(fileURLWithPath:path)) }
@@ -1444,7 +1449,7 @@ final class NativeCodeEditingTest {
         }
     }
     private func testEnvironmentEntries() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             let pasteboard = NSPasteboard.withUniqueName()
             app.testCodePasteboard = pasteboard
             defer { app.testCodePasteboard = nil; pasteboard.releaseGlobally() }
@@ -1642,11 +1647,23 @@ final class NativeCodeEditingTest {
 
     private func testProtectedNote() {
         #if !INKFLIT_INTERACTIVE
+        SceneTrace.log("protection editor ready")
+        let trace = "const stage = name => window.webkit.messageHandlers.nativeProtectionTrace.postMessage(name);"
+        let advance = "checkLayout(); if (incoming) window.nativeFinishProtectionTurn(page, outgoing, incoming, departing);"
         app.testProtectionFocus = true
+        #else
+        let trace = "const stage = () => {};"
+        let advance = "await new Promise(resolve => requestAnimationFrame(resolve));"
         #endif
-        Task { @MainActor in
+        NativeBatch.task(.protectionTask) { [self] in
             do {
+                #if !INKFLIT_INTERACTIVE
+                ProtectionTrace.install(on: app.web)
+                #endif
+                SceneTrace.log("protection start script")
                 _ = try await app.web.callAsyncJavaScript(#"""
+                    \#(trace)
+                    stage('begin');
                     const el = id => document.getElementById(id);
                     const check = (ok, what) => { if (!ok) throw Error(what); };
                     const wait = async fn => {
@@ -1679,32 +1696,45 @@ final class NativeCodeEditingTest {
                     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 2;
                     const image = canvas.toDataURL().split(',')[1];
                     const addImage = () => attachment({action:'import-image',noteID:id,data:image,name:'fixture.png'});
+                    stage('importImage');
                     const firstImage = await addImage();
                     const preview = item => attachment({action:'thumbnail',path:item.path});
                     const blocked = async promise => { try { await promise; return false; } catch { return true; } };
+                    stage('replaceNote');
                     await window.inkflitNotesOperation({action:'replace',id,content:secret});
+                    stage('plainCommands');
                     check(!palette('decrypt remove password'), 'ordinary note has remove encryption command');
+                    stage('openEncryption');
                     palette('set note password', true);
                     const password = el('note-password'), confirm = el('confirm-password');
                     const expectFieldError = (field, message) => {
                       check(field.getAttribute('aria-invalid') === 'true' && document.activeElement === field &&
                             el('protection-error').textContent === message, 'expected password feedback: ' + message);
                     };
+                    stage('emptyField');
                     enter(''); expectFieldError(password, 'Enter a password.');
+                    stage('emptyConfirmation');
                     enter(pw); expectFieldError(confirm, 'Re-enter the password.');
+                    stage('mismatch');
                     confirm.value = 'does not match'; enter(pw);
                     expectFieldError(confirm, 'Enter the same password twice.');
+                    stage('encrypt');
                     enter(pw, true);
+                    stage('awaitLock');
                     await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-lock').hidden);
+                    stage('lockedPrivacy');
                     check(!el('note-password-form').hidden && !el('editor').textContent.includes(secret), 'locked page exposed editor');
                     check(!window.exportNotesJSON().includes(secret) && !window.exportNotesJSON().includes(pw), 'snapshot exposed plaintext');
+                    stage('lockedAttachments');
                     check(await blocked(preview(firstImage)) && await blocked(addImage()), 'locked attachment accessible');
+                    stage('lockedCommands');
                     check(!palette('set note password'), 'locked note has encrypt command');
                     check(palette('unlock protected note') && !palette('manual relock note'), 'locked commands');
                     for (const [language, message] of [
                       ['en', 'Enter a password.'], ['zh-Hans', '请输入密码。'],
                       ['zh-Hant', '請輸入密碼。'], ['ja', 'パスワードを入力してください。'],
                     ]) {
+                      stage('localizedFeedback');
                       window.setLanguage(language);
                       el('protection-submit').click();
                       expectFieldError(password, message);
@@ -1718,58 +1748,80 @@ final class NativeCodeEditingTest {
                       input.dispatchEvent(new KeyboardEvent('keydown', {key:'Enter',bubbles:true,cancelable:true}));
                       check(el('command-panel').hidden, 'command was not selected: ' + query);
                     };
+                    stage('caret');
                     password.value = 'partly typed'; password.setSelectionRange(3, 3);
                     chooseWithEnter('first note top start');
                     check(document.activeElement === password && password.value === 'partly typed' && password.selectionStart === 3,
                           'command did not return focus and caret to the password field');
+                    stage('shortcut');
                     el('pin-window').focus();
                     el('pin-window').dispatchEvent(new KeyboardEvent('keydown', {key:'1',code:'Digit1',metaKey:true,bubbles:true,cancelable:true}));
                     check(document.activeElement === password, 'direct note shortcut left focus on the toolbar');
+                    stage('search');
                     chooseWithEnter('search find note');
                     check(document.activeElement === el('search-input'), 'password field took focus from note search');
+                    stage('restoreFocus');
                     el('search-input').dispatchEvent(new KeyboardEvent('keydown', {key:'Escape',bubbles:true,cancelable:true}));
                     check(document.activeElement === password, 'closing note search did not restore password focus');
                     const media = window.matchMedia;
                     let reduce = false;
                     window.matchMedia = query => query === '(prefers-reduced-motion: reduce)' ? { matches: reduce } : media.call(window, query);
                     try {
+                      stage('shake');
                       enter('incorrect');
                       const first = password.getAnimations()[0];
                       check(first && document.activeElement === password && password.selectionEnd === password.value.length &&
                             password.selectionStart === 0, 'wrong password did not shake and select the field');
                       const swings = first.effect.getKeyframes().map(frame => new DOMMatrix(frame.transform).m41);
                       check(Math.min(...swings) <= -12 && Math.max(...swings) >= 12, 'password shake is too small');
+                      stage('restartShake');
                       enter('incorrect');
                       check(first.playState === 'idle' && password.getAnimations().length === 1 &&
                             password.getAnimations()[0] !== first, 'repeat failure did not restart the shake');
+                      stage('clearFeedback');
                       password.dispatchEvent(new Event('input', {bubbles:true}));
                       check(!password.hasAttribute('aria-invalid') && !password.getAnimations().length &&
                             !el('protection-error').textContent, 'editing retained the password error');
                       reduce = true;
+                      stage('reducedMotion');
                       enter('incorrect');
                       check(password.getAttribute('aria-invalid') === 'true' && el('protection-error').textContent &&
                             !password.getAnimations().length, 'reduced motion should show a static password error');
                     } finally { window.matchMedia = media; }
                     check(el('note-lock').dataset.locked === 'true', 'wrong password unlocked note');
+                    stage('unlock');
                     enter(pw);
                     await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('unlockedCommands');
                     check(palette('manual relock note') && !palette('unlock protected note'), 'unlocked commands');
+                    stage('addImage');
                     const secondImage = await addImage();
+                    stage('previewImages');
                     check(await preview(firstImage) && await preview(secondImage), 'unlocked attachment preview');
+                    stage('edit');
                     const view = el('editor').querySelector('.cm-content').cmTile.root.view;
                     check(view.state.doc.toString() === secret, 'incorrect unlocked text');
                     view.dispatch({changes:{from:view.state.doc.length,insert:' edited'}});
+                    stage('listNotes');
                     const list = await window.inkflitNotesOperation({action:'list'});
                     check(list.notes.find(n => n.id === id).encrypted && !JSON.stringify(list).includes(secret), 'automation exposed note');
+                    stage('autosave');
                     check(!window.snapshotForFlush().json.includes(secret), 'edit leaked to autosave');
+                    stage('relock');
                     el('note-lock').click();
                     check(el('note-lock').dataset.locked === 'true' && await blocked(preview(secondImage)), 'manual lock and protected import');
+                    stage('reopen');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('prepareHide');
                     window.prepareToHide();
                     check(!el('editor').textContent.includes(secret) && el('note-password').value === '', 'hide retained plaintext or password');
+                    stage('resume');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('newNote');
                     el('new').click();
+                    stage('createPrevious');
                     await window.inkflitNotesOperation({action:'create',content:'Previous page',position:'first'});
+                    stage('measureChrome');
                     const chrome = ['header', 'footer', 'main'].map(selector => document.querySelector(selector));
                     const frames = () => chrome.map(node => {
                       const {x,y,width,height} = node.getBoundingClientRect();
@@ -1787,89 +1839,133 @@ final class NativeCodeEditingTest {
                     const turn = async (button, locked) => {
                       const fromProtected = !el('note-lock').hidden;
                       if (fromProtected && !el('note-password-form').hidden) password.value = 'unfinished password';
+                      stage('turn');
                       el(button).click();
                       checkLayout();
                       const outgoing = main.querySelector('.note-page-outgoing');
                       const incoming = page.getAnimations()[0], departing = outgoing?.getAnimations()[0];
                       if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        stage('staticTurn');
                         check(!incoming && !outgoing, 'page turn played with reduced motion');
                       } else {
+                        stage('animatedTurn');
                         check(incoming && departing, button + ' did not animate both pages');
                         if (fromProtected) {
+                          stage('outgoingPrivacy');
                           const form = outgoing.querySelector('.note-password-form');
                           check(form && getComputedStyle(form).display === 'grid' && outgoing.inert, 'missing departing lock screen');
                           check(!outgoing.querySelector('.editor,.insights,img') && !outgoing.textContent.includes(secret) &&
                                 [...form.querySelectorAll('input')].every(input => !input.value), 'departing page retained private content');
                         }
+                        stage('sampleDirection');
                         incoming.currentTime = departing.currentTime = incoming.effect.getTiming().duration * .4;
                         const origin = main.getBoundingClientRect().left, sign = button === 'next' ? 1 : -1;
                         check(sign * (page.getBoundingClientRect().left - origin) > 5 &&
                               sign * (outgoing.getBoundingClientRect().left - origin) < -5, 'incorrect page slide direction');
                       }
-                      await new Promise(resolve => requestAnimationFrame(resolve));
+                      stage('advanceTurn');
+                      \#(advance)
                       checkLayout();
+                      stage('checkAnimations');
                       await wait(() => !page.getAnimations().length);
+                      stage('checkRemoval');
                       check(!main.querySelector('.note-page-outgoing'), 'departing page remained after the turn');
                       checkLayout();
                       if (locked) {
                         const form = el('note-password-form').getBoundingClientRect(), area = main.getBoundingClientRect();
+                        stage('lockedFocus');
                         check(document.activeElement === el('note-password'), 'locked page lost password focus');
                         check(Math.abs(form.x + form.width/2 - area.x - area.width/2) < 2, 'locked form shifted off center');
                       }
                     };
+                    stage('returnToNote');
                     await turn('previous', false);
+                    stage('returnPreview');
                     check(el('editor').textContent.includes(secret + ' edited') && await preview(secondImage), 'returning lost note or attachment access');
+                    stage('lockBeforeTurn');
                     el('note-lock').click();
+                    stage('leaveLocked');
                     await turn('previous', false);
+                    stage('enterLocked');
                     await turn('next', true);
+                    stage('unlockAfterTurn');
                     enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                    stage('leaveUnlocked');
                     await turn('next', false);
+                    stage('rapidNavigation');
                     el('previous').click();
                     el('next').click();
+                    stage('returnAfterRapid');
                     await turn('previous', false);
                     check(el('note-lock').dataset.locked === 'false' && el('editor').textContent.includes(secret), 'rapid navigation lost the unlock');
+                    stage('removeEncryption');
                     palette('decrypt remove password', true);
+                    stage('emptyRemoval');
                     enter(''); expectFieldError(password, 'Enter a password.');
+                    stage('rejectRemoval');
                     enter('incorrect');
                     await wait(() => el('protection-error').textContent.startsWith('Check the password'));
                     check(password.getAttribute('aria-invalid') === 'true', 'remove encryption did not mark the rejected password');
                     check(!window.exportNotesJSON().includes(secret), 'wrong password removed encryption');
+                    stage('decrypt');
                     enter(pw);
+                    stage('awaitDecryption');
                     await wait(() => el('note-lock').hidden);
                     check(el('note-password-form').hidden && el('editor').textContent.includes(secret + ' edited'), 'permanent decryption lost edit');
+                    stage('plainAccess');
                     check((await window.inkflitNotesOperation({action:'get',id})).note.content === secret + ' edited', 'ordinary note access');
+                    stage('plainPreviews');
                     check(await preview(firstImage) && await preview(secondImage), 'attachment access after removing password');
+                    stage('reencrypt');
                     palette('set note password', true); enter(pw, true);
+                    stage('awaitLockedFocus');
                     await wait(() => document.activeElement === password && el('note-lock').dataset.locked === 'true');
                     window.testTwoUnlockedNotes = async () => {
+                      stage('waitFirstNote');
                       await wait(() => el('position').textContent === '1 / 3' && el('editor').textContent.includes('Previous page'));
+                      stage('encryptOther');
                       palette('set note password', true); enter('other password', true);
+                      stage('awaitOtherLock');
                       await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-lock').hidden);
+                      stage('unlockOther');
                       enter('other password'); await wait(() => el('note-lock').dataset.locked === 'false');
+                      stage('unlockSecond');
                       el('next').click(); enter(pw); await wait(() => el('note-lock').dataset.locked === 'false');
+                      stage('checkFirst');
                       el('previous').click();
                       check(el('editor').textContent.includes('Previous page'), 'unlocking a second note locked the first');
+                      stage('checkSecond');
                       el('next').click();
                       check(el('editor').textContent.includes(secret + ' edited') && await preview(secondImage), 'second note did not resume');
                     };
                     window.testLockedAfterBlur = async () => {
+                      stage('awaitBlur');
                       await wait(() => el('note-lock').dataset.locked === 'true' && !el('note-password-form').hidden);
+                      stage('blurPrivacy');
                       check(!el('editor').textContent.includes(secret) && await blocked(preview(secondImage)), 'blur retained private content');
                     };
                     window.testOtherNoteAfterBlur = () => {
+                      stage('inactiveLock');
                       el('previous').click();
                       check(el('note-lock').dataset.locked === 'true' && !el('editor').textContent.includes('Previous page'), 'blur retained inactive unlock');
+                      stage('unlockAgain');
                       enter('other password');
                       check(el('editor').textContent.includes('Previous page'), 'could not unlock again');
+                      stage('navigateAway');
                       el('next').click(); el('next').click();
                     };
+                    stage('ready');
                     return true;
                     """#, contentWorld: .page)
+                SceneTrace.log("protection select first")
                 key(18, "1", "1", .command)
+                SceneTrace.log("protection two unlocked notes")
                 _ = try await app.web.callAsyncJavaScript("await window.testTwoUnlockedNotes()", contentWorld: .page)
+                SceneTrace.log("protection pin window")
                 UserDefaults.standard.set(WindowPinMode.keepOpen.rawValue, forKey: "windowPinMode")
                 WindowPinMode.keepOpen.apply(to: app.window)
                 #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                SceneTrace.log("protection resign focus")
                 app.testProtectionFocus = false
                 app.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: app.window))
                 #else
@@ -1884,23 +1980,29 @@ final class NativeCodeEditingTest {
                 let other = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 100, height: 80), styleMask: .titled, backing: .buffered, defer: false)
                 other.makeKeyAndOrderFront(nil)
                 #endif
+                SceneTrace.log("protection check locked after blur")
                 _ = try await app.web.callAsyncJavaScript("await window.testLockedAfterBlur()", contentWorld: .page)
                 guard app.window.isVisible, !app.window.isKeyWindow else { fail("pinned note did not stay visible in the background") }
                 #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                SceneTrace.log("protection restore focus")
                 app.testProtectionFocus = true
                 app.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification, object: app.window))
                 #else
                 app.window.makeKeyAndOrderFront(nil)
                 other.orderOut(nil)
                 #endif
+                SceneTrace.log("protection submit empty")
                 key(36, "\r")
+                SceneTrace.log("protection check validation")
                 _ = try await app.web.callAsyncJavaScript("""
                     const error = document.getElementById('protection-error');
                     for (let i = 0; i < 50 && !error.textContent; i++) await new Promise(resolve => setTimeout(resolve, 15));
                     if (error.textContent !== 'Enter a password.' || document.activeElement.id !== 'note-password')
                       throw Error('Return on an empty password did not show inline validation');
                     """, contentWorld: .page)
+                SceneTrace.log("protection edit field")
                 key(7, "x")
+                SceneTrace.log("protection check feedback cleared")
                 _ = try await app.web.callAsyncJavaScript("""
                     const field = document.getElementById('note-password');
                     const error = document.getElementById('protection-error');
@@ -1909,17 +2011,24 @@ final class NativeCodeEditingTest {
                     if (!cleared()) throw Error('typing after Return: focus=' + document.activeElement.id +
                       ', length=' + field.value.length + ', hasError=' + !!error.textContent);
                     """, contentWorld: .page)
+                SceneTrace.log("protection check inactive note")
                 _ = try await app.web.callAsyncJavaScript("window.testOtherNoteAfterBlur()", contentWorld: .page)
+                SceneTrace.log("protection unpin window")
                 UserDefaults.standard.set(WindowPinMode.off.rawValue, forKey: "windowPinMode")
                 WindowPinMode.off.apply(to: app.window)
+                SceneTrace.log("protection hide window")
                 app.hideWindow()
                 for _ in 0..<100 where app.window.isVisible { try await Task.sleep(nanoseconds: 20_000_000) }
                 guard !app.window.isVisible else { fail("ordinary note window did not hide") }
+                SceneTrace.log("protection show window")
                 app.showWindow()
+                SceneTrace.log("protection select first again")
                 key(18, "1", "1", .command)
+                SceneTrace.log("protection wait for final lock")
                 waitForJavaScript("document.getElementById('position').textContent === '1 / 3' && document.getElementById('note-lock').dataset.locked === 'true'") {
+                    SceneTrace.log("protection complete")
                     print("PASS multiple note unlocks survive navigation, pinned focus loss and ordinary close lock all notes")
-                    exit(0)
+                    return NativeBatch.finish(self.app)
                 }
             } catch { fail("note protection: \(error)") }
         }
@@ -1938,7 +2047,7 @@ final class NativeCodeEditingTest {
                           document.getElementById('save').classList.contains('error')
                         """) { [self] in
                         if app.hotKeyDisabled {
-                            if ProcessInfo.processInfo.environment["INKFLIT_REQUIRE_SHORTCUT_RESTORE_TEST"] == "1" {
+                            if NativeBatch.environment["INKFLIT_REQUIRE_SHORTCUT_RESTORE_TEST"] == "1" {
                                 fail("default global shortcut could not be registered")
                             }
                             print("PASS clearing the global shortcut shows a toast, and a registration conflict reports an error")
@@ -1989,17 +2098,17 @@ final class NativeCodeEditingTest {
         #endif
         waitForJavaScript(condition) { [self] in
             print("PASS command history and typography")
-            if ProcessInfo.processInfo.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
+            if NativeBatch.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
                 chooseTestCommand("mcp") { [self] in
                     later { [self] in
                         guard let settings = app.settingsController, settings.window?.isVisible == true else { fail("MCP settings did not open") }
                         do { try testMCPClientDetection(settings) } catch { fail("MCP client fixtures: \(error)") }
                         print("PASS MCP menu tracks installed clients, preserves selection and copies working configurations")
-                        app.restoreInputSource(); exit(0)
+                        app.restoreInputSource(); return NativeBatch.finish(app)
                     }
                 }
             } else {
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
         }
     }
@@ -2159,7 +2268,7 @@ final class NativeCodeEditingTest {
                             value = nil; error = failure
                         }
                         guard error == nil,let v=value as? [Any],v[0] as? Bool == false,let notes=v[1] as? [String],notes == ["alpha"],let titles=v[2] as? [String],Set(titles)==Set(["xbeta","gamma"]),let times=v[3] as? [Int],times.count==2,times.allSatisfy({$0>0 && $0<=12}),v[4] as? Bool == true else { fail("rapid delete notices: \(String(describing:value)), \(String(describing:error))") }
-                        if let path=ProcessInfo.processInfo.environment["INKFLIT_DELETE_CAPTURE"] {
+                        if let path=NativeBatch.environment["INKFLIT_DELETE_CAPTURE"] {
                             app.web.takeSnapshot(with:nil) { image,_ in
                                 guard let tiff=image?.tiffRepresentation,let rep=NSBitmapImageRep(data:tiff),let png=rep.representation(using:.png,properties:[:]) else { return }
                                 try? png.write(to:URL(fileURLWithPath:path))
@@ -2211,7 +2320,7 @@ final class NativeCodeEditingTest {
                                                                         guard error == nil,let result=value as? [Any],result[0] as? [String] == ["alpha"],result[1] as? Int == 0,result[2] as? Bool == true else { fail("failed save did not prevent deletion: \(String(describing:value))") }
                                                                         guard (try? String(contentsOf:NoteFiles.noteURL(app.storageURL.deletingLastPathComponent(),"a"),encoding:.utf8)) == "external change" else { fail("delete overwrote externally modified note") }
                                                                         print("PASS rapid delete, sequential shortcut undo, individual restore, original order, last note, 12 second expiry and save conflict")
-                                                                        app.restoreInputSource();exit(0)
+                                                                        app.restoreInputSource();return NativeBatch.finish(app)
                                                                     }
                                                                 }
                                                             }
@@ -2299,7 +2408,7 @@ final class NativeCodeEditingTest {
         } }
     }
     private func testVimJoinLines() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript(#"""
                     window.inkflitSelectNote('plain', true);
@@ -2345,7 +2454,7 @@ final class NativeCodeEditingTest {
         }
     }
     private func testNoteNavigationAndLinks() {
-        Task { @MainActor in
+        NativeBatch.task(.editorTask) { [self] in
             do {
                 _ = try await app.web.callAsyncJavaScript(#"""
                     const check = (ok, message) => { if (!ok) throw Error(message); };
@@ -2432,14 +2541,14 @@ final class NativeCodeEditingTest {
                     fail("note links did not send exactly the two Command-click targets to AppKit")
                 }
                 print("PASS Vim visual column with short lines, code gutters and attachments, and Command-click note links")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             } catch { fail("Vim columns and note links: \(error)") }
         }
     }
     static func startVimToggle(_ app: AppDelegate) {
         running = NativeCodeEditingTest(app); app.showWindow()
         running?.focusNoteEditor {
-            if ProcessInfo.processInfo.environment["INKFLIT_VIM_RESTART_TEST"] == "1" { running?.testVimToggle() }
+            if NativeBatch.environment["INKFLIT_VIM_RESTART_TEST"] == "1" { running?.testVimToggle() }
             else { running?.testInsertHide() }
         }
     }
@@ -2463,14 +2572,14 @@ final class NativeCodeEditingTest {
         }
     }
     private func testVimToggle() {
-        if ProcessInfo.processInfo.environment["INKFLIT_VIM_RESTART_TEST"] == "1" {
+        if NativeBatch.environment["INKFLIT_VIM_RESTART_TEST"] == "1" {
             guard !app.vimEnabled(), !app.vimDoubleEscape() else { fail("Vim preferences were not restored") }
             key(0,"a"); later { [self] in content { [self] text in
                 expect(text,"a","direct input after restarting with Vim disabled")
                 app.updateVimEnabled(true)
                 testSingleEscapeInVim {
                     print("PASS single Escape preference applies after restart")
-                    self.app.restoreInputSource(); exit(0)
+                    self.app.restoreInputSource(); return NativeBatch.finish(self.app)
                 }
             } }
             return
@@ -2593,7 +2702,7 @@ final class NativeCodeEditingTest {
                     later { [self] in
                         guard !app.window.isVisible else { fail("Escape did not hide the window with Vim disabled") }
                         print("PASS native single Escape hides the window with Vim off")
-                        app.restoreInputSource(); exit(0)
+                        app.restoreInputSource(); return NativeBatch.finish(app)
                     }
                 }
             }
@@ -2668,7 +2777,7 @@ final class NativeCodeEditingTest {
                     })()
                     """) { [self] in
                     print("PASS reopening restores the blinking Vim cursor without an outline or movement")
-                    app.restoreInputSource(); exit(0)
+                    app.restoreInputSource(); return NativeBatch.finish(app)
                 }
             }
         }
@@ -2713,7 +2822,7 @@ final class NativeCodeEditingTest {
                     fputs("FAIL native typography: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
                 }
                 print("PASS native headings and body comments on the default palette")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
         }
     }
@@ -2762,7 +2871,7 @@ final class NativeCodeEditingTest {
                     fputs("FAIL native comment layout: \(String(describing: error)) \(String(describing: result))\n", stderr); exit(1)
                 }
                 print("PASS grouped comments, isolated comments and adjacent feature blocks on the default palette")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
         }
     }
@@ -2793,7 +2902,7 @@ final class NativeCodeEditingTest {
                                     guard error == nil, let info = value as? [String:Any], let hidden=info["hidden"] as? Bool, !hidden,
                                           let ids=info["ids"] as? [String], ids.contains("sum"), !ids.contains("text") else { fail("slash menu contents: \(String(describing: value))") }
                                     print("PASS slash menu and undoable block-to-text conversion")
-                                    app.restoreInputSource(); exit(0)
+                                    app.restoreInputSource(); return NativeBatch.finish(app)
                                 }
                             }
                         } }
@@ -2846,7 +2955,7 @@ final class NativeCodeEditingTest {
                     app.web.evaluateJavaScript(script) { [self] result, error in
                         guard error == nil, result as? Bool == true else { fail("a code note rendered literal [x] as a task") }
                         print("PASS task syntax remains literal in a code note")
-                        app.restoreInputSource(); exit(0)
+                        app.restoreInputSource(); return NativeBatch.finish(app)
                     }
                 }
             }
@@ -2866,7 +2975,7 @@ final class NativeCodeEditingTest {
                             app.web.evaluateJavaScript("document.querySelector('.cm-activeLine')?.textContent.trim()") { [self] value, error in
                                 guard error == nil, value as? String == "// code comment" else { fail("Vim movement from comments into feature block: \(String(describing: value))") }
                                 print("PASS Vim movement from grouped comments into adjacent code block")
-                                app.restoreInputSource(); exit(0)
+                                app.restoreInputSource(); return NativeBatch.finish(app)
                             }
                         }
                     } }
@@ -2912,7 +3021,7 @@ final class NativeCodeEditingTest {
                                     key(15, "\u{12}", "r", .control); later { [self] in content { [self] text in
                                         expect(text, "// body notex", "comment redo")
                                         print("PASS comment Vim cursors, edit, undo and redo")
-                                        app.restoreInputSource(); exit(0)
+                                        app.restoreInputSource(); return NativeBatch.finish(app)
                                     } }
                                 } }
                             }
@@ -2925,8 +3034,8 @@ final class NativeCodeEditingTest {
     static func startFileStorage(_ app: AppDelegate) {
         let test = NativeCodeEditingTest(app)
         running = test
-        if ProcessInfo.processInfo.environment["INKFLIT_RECOVERY_CONFLICT_TEST"] == "1" {
-            let first = ProcessInfo.processInfo.environment["INKFLIT_RECOVERY_FIRST_LAUNCH"] == "1"
+        if NativeBatch.environment["INKFLIT_RECOVERY_CONFLICT_TEST"] == "1" {
+            let first = NativeBatch.environment["INKFLIT_RECOVERY_FIRST_LAUNCH"] == "1"
             let ready = "Boolean(window.exportNotesJSON?.())" + (first ? " && document.getElementById('save').classList.contains('error')" : "")
             test.waitForJavaScript(ready) { test.testRecoveryConflict() }
         } else {
@@ -3223,7 +3332,7 @@ final class NativeCodeEditingTest {
         app.web.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { [self] result in
             if case .failure(let error) = result { fail("page scroll restoration: \(error)") }
             print("PASS cursor and independent scroll positions restore after regular and rapid page turns")
-            app.restoreInputSource(); exit(0)
+            app.restoreInputSource(); return NativeBatch.finish(app)
         }
     }
     private func checkNavigation(_ selected: String, _ position: String, _ previousDisabled: Bool, _ nextDisabled: Bool, completion: @escaping () -> Void) {
@@ -3235,15 +3344,15 @@ final class NativeCodeEditingTest {
         }
     }
     private func testOnboarding() {
-        let systemLanguage = ProcessInfo.processInfo.environment["INKFLIT_TEST_SYSTEM_LANGUAGE"] ?? "en"
-        let expected = ProcessInfo.processInfo.environment["INKFLIT_TEST_EXPECT_LANGUAGE"] ?? Localization.resolve([systemLanguage])
+        let systemLanguage = NativeBatch.environment["INKFLIT_TEST_SYSTEM_LANGUAGE"] ?? "en"
+        let expected = NativeBatch.environment["INKFLIT_TEST_EXPECT_LANGUAGE"] ?? Localization.resolve([systemLanguage])
         do {
             let snapshot = try NoteFiles.read(app.storageURL.deletingLastPathComponent())
             let contents = try Onboarding.contents(language: expected)
             guard snapshot.notes.map(\.content) == [contents[0]], snapshot.selected == snapshot.notes.first?.id else { fail("first run did not create the system-language guides") }
         } catch { fail("could not read first-run guides: \(error)") }
         print("PASS first-run guide language \(expected)")
-        if ProcessInfo.processInfo.environment["INKFLIT_ONBOARDING_LOCALE_ONLY"] == "1" { app.restoreInputSource(); exit(0) }
+        if NativeBatch.environment["INKFLIT_ONBOARDING_LOCALE_ONLY"] == "1" { app.restoreInputSource(); return NativeBatch.finish(app) }
         testOnboardingConflictAndCreate()
     }
     private func testOnboardingConflictAndCreate() {
@@ -3293,7 +3402,7 @@ final class NativeCodeEditingTest {
                     fputs("FAIL onboarding initialization overwrote or hid an existing-data conflict\n", stderr); exit(1)
                 }
                 print("PASS onboarding refuses to overwrite existing data")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
         }
     }
@@ -3351,7 +3460,7 @@ final class NativeCodeEditingTest {
                               Array(snapshot.notes.suffix(users.count)) == users, snapshot.selected == snapshot.notes.first?.id else { fail("regenerated guides were not placed before existing user notes") }
                     } catch { fail("could not inspect regenerated guides: \(error)") }
                     print("PASS guide deletion and regeneration before existing notes")
-                    app.restoreInputSource(); exit(0)
+                    app.restoreInputSource(); return NativeBatch.finish(app)
             }
         }
     }
@@ -3367,7 +3476,7 @@ final class NativeCodeEditingTest {
                 do { guard try NoteFiles.read(app.storageURL.deletingLastPathComponent()).notes[0].content == String(repeating:"x",count:15) + "one" else { fail("continuous typing content lost") } }
                 catch { fail("could not read continuous typing save: \(error)") }
                 print("PASS continuous typing is saved within the maximum delay")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
             return
         }
@@ -3425,7 +3534,7 @@ final class NativeCodeEditingTest {
                                         guard error == nil, value as? String == "" else { fail("error did not clear after successful retry") }
                                         print("PASS debounce, switch, hide, missing file and failed-quit recovery")
                                         key(6, "z")
-                                        NSApp.terminate(nil)
+                                        NativeBatch.expectQuit(app); NSApp.terminate(nil)
                                     }
                                 }
                             }
@@ -3447,12 +3556,12 @@ final class NativeCodeEditingTest {
             let attributes = try FileManager.default.attributesOfItem(atPath: backup.path)
             guard (attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600 else { fail("recovery backup lost private permissions") }
             app.web.evaluateJavaScript("[JSON.parse(window.exportNotesJSON()).notes[0].content, document.getElementById('save').title, document.getElementById('save').classList.contains('error')]") { [self] value, error in
-                let firstLaunch = ProcessInfo.processInfo.environment["INKFLIT_RECOVERY_FIRST_LAUNCH"] == "1"
+                let firstLaunch = NativeBatch.environment["INKFLIT_RECOVERY_FIRST_LAUNCH"] == "1"
                 guard error == nil, let result = value as? [Any], result[0] as? String == "current external body",
                       let message = result[1] as? String, result[2] as? Bool == firstLaunch,
                       firstLaunch ? URL(fileURLWithPath: message.components(separatedBy: "\n").last ?? "").resolvingSymlinksInPath() == backup.resolvingSymlinksInPath() : message.isEmpty else { fail("recovery notes or visible backup path (expected \(backup.path), first launch \(firstLaunch)): \(String(describing: value))") }
                 print("PASS native recovery opens notes, preserves private backup and reports its path only once")
-                app.restoreInputSource(); exit(0)
+                app.restoreInputSource(); return NativeBatch.finish(app)
             }
         } catch { fail("recovery readback: \(error)") }
     }
@@ -3548,12 +3657,12 @@ final class NativeCodeEditingTest {
                 fail("reloaded snapshot did not replace the editor content: \(result)")
             }
             print("PASS native snapshot reload replaces cached editor content")
-            app.restoreInputSource(); exit(0)
+            app.restoreInputSource(); return NativeBatch.finish(app)
         }
     }
     private func testTypographyVim(_ index: Int) {
         let lines = ["// body note", "# One", "## Two", "### Three", "#### Four", "##### Five", "###### Six"]
-        if index == lines.count { print("PASS native Vim edits and undo/redo on comments and all heading levels"); app.restoreInputSource(); exit(0) }
+        if index == lines.count { print("PASS native Vim edits and undo/redo on comments and all heading levels"); app.restoreInputSource(); return NativeBatch.finish(app) }
         let original = lines.joined(separator: "\n")
         let changed = lines.enumerated().map { $0.offset == index ? $0.element + "x" : $0.element }.joined(separator: "\n")
         sequence([{ self.key(0, "A", "a", .shift) }, { self.key(7, "x") }, { self.key(53, "\u{1b}") }]) { [self] in
@@ -3577,7 +3686,16 @@ final class NativeCodeEditingTest {
             }
         }
     }
-    private func fail(_ message: String) -> Never { app.restoreInputSource(); fputs("FAIL: \(message)\n", stderr); exit(1) }
+    private func fail(_ message: String) -> Never {
+        app.restoreInputSource()
+        #if !INKFLIT_INTERACTIVE
+        // WebKit errors and DOM input failures can include the source or page values.
+        let message = NativeBatch.environment["INKFLIT_PROTECTION_TEST"] == "1" ? "note protection" : message
+        #endif
+        fputs("FAIL: \(message)\n", stderr)
+        fflush(stderr)
+        exit(1)
+    }
     private func key(_ code: UInt16, _ text: String, _ unmodified: String? = nil, _ flags: NSEvent.ModifierFlags = []) {
         #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
         let input = NativeDesktop.keyInput(code, text, unmodified ?? text, flags)
@@ -3594,9 +3712,9 @@ final class NativeCodeEditingTest {
         }
         #endif
     }
-    private func later(_ block: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: block) }
+    private func later(_ block: @escaping () -> Void) { schedule(.delayedStep, after: 0.15, block) }
     private func waitForJavaScript(_ condition: String, timeout: TimeInterval = 3, _ completion: @escaping () -> Void) {
-        pollJavaScript(condition, until: ProcessInfo.processInfo.systemUptime + timeout, completion)
+        pollJavaScript(condition, until: ProcessInfo.processInfo.systemUptime + timeout, NativeBatch.track(.javaScriptPoll, completion))
     }
     private func pollJavaScript(_ condition: String, until deadline: TimeInterval, _ completion: @escaping () -> Void) {
         app.web.evaluateJavaScript(condition) { [self] value, error in
@@ -3613,7 +3731,7 @@ final class NativeCodeEditingTest {
         #else
         if !app.window.isVisible { app.showWindow() }
         #endif
-        app.web.evaluateJavaScript("window.focusEditor(); true") { [self] result, error in
+        app.web.evaluateJavaScript("window.focusEditor(); true") { [self, completion = NativeBatch.track(.editorFocus, completion)] result, error in
             guard error == nil, result as? Bool == true else { fail("editor focus request: \(String(describing: error))") }
             waitForEditorFocus(until: ProcessInfo.processInfo.systemUptime + 2, completion)
         }
@@ -3645,7 +3763,7 @@ final class NativeCodeEditingTest {
     private func sequence(_ actions: [() -> Void], _ completion: @escaping () -> Void) {
         guard let first = actions.first else { later(completion); return }
         first()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [self] in sequence(Array(actions.dropFirst()), completion) }
+        schedule(.sequenceStep, after: 0.08) { [self] in sequence(Array(actions.dropFirst()), completion) }
     }
     private func content(_ block: @escaping (String) -> Void) {
         app.web.evaluateJavaScript("window.exportNotesJSON?.()") { [self] result, error in
@@ -3932,7 +4050,7 @@ final class NativeCodeEditingTest {
         app.web.callAsyncJavaScript(script, arguments: ["fixture": fixture], in: nil, in: .page) { [self] result in
             if case .failure(let error) = result { fail("completed checklist text: \(error)") }
             print("PASS completed checklist text, click to reopen, nested and literal items")
-            app.restoreInputSource(); exit(0)
+            app.restoreInputSource(); return NativeBatch.finish(app)
         }
     }
     static func startChecklistPrefix(_ app: AppDelegate) {
@@ -4043,7 +4161,7 @@ final class NativeCodeEditingTest {
                                 expect(text, outdented, "Vim 2<< shifts each selected descendant once")
                                 sequence([{ self.key(32, "u") }]) { [self] in content { [self] text in
                                     expect(text, original, "Vim u restores the shifted subtree in one step")
-                                    app.restoreInputSource(); exit(0)
+                                    app.restoreInputSource(); return NativeBatch.finish(app)
                                 } }
                             } }
                         } }
@@ -4078,4 +4196,22 @@ final class NativeCodeEditingTest {
           return { backgroundColor, borderMatches };
         }
         """
+    private func schedule(_ role: SceneLifetimes.Role, after delay: TimeInterval, _ block: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: NativeBatch.track(role, block))
+    }
+
+    private var app: AppDelegate {
+        guard let owner else { NativeDesktop.fail("editor callback after retirement") }
+        return owner
+    }
+
+    #if !INKFLIT_INTERACTIVE
+    static func reset(_ lifetimes: SceneLifetimes) {
+        // A pending WebKit completion may still retain the driver after
+        // clearing the static slot. Detach its owner and wait for both.
+        lifetimes.watch(.editingDriver, running)
+        running?.owner = nil
+        running = nil
+    }
+    #endif
 }

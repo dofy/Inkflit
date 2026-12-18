@@ -2,7 +2,18 @@ import AppKit
 import WebKit
 
 #if !INKFLIT_INTERACTIVE
-final class BackgroundPanel: NSPanel {
+class BackgroundPanel: NSPanel {
+    override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask,
+                  backing: NSWindow.BackingStoreType, defer flag: Bool) {
+        // Retain resizability and the standalone browser's close action.
+        var mask = style.intersection([.closable, .resizable])
+        mask.insert(.nonactivatingPanel)
+        super.init(contentRect: contentRect, styleMask: mask, backing: backing, defer: flag)
+        isReleasedWhenClosed = false
+        isRestorable = false
+        hidesOnDeactivate = false
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
@@ -16,7 +27,22 @@ enum NativeDesktop {
 
     // Called before NSApplication.shared, preferences, storage or MCP access.
     static func preflight() {
-        let env = ProcessInfo.processInfo.environment
+        #if !INKFLIT_INTERACTIVE && !INKFLIT_SETTINGS_PROOF
+        SceneTrace.log("startup")
+        #endif
+        validate(ProcessInfo.processInfo.environment)
+        #if !INKFLIT_INTERACTIVE
+        for event in [NSApplication.willBecomeActiveNotification, NSApplication.didBecomeActiveNotification,
+                      NSWindow.didBecomeMainNotification, NSWindow.didBecomeKeyNotification] {
+            _ = NotificationCenter.default.addObserver(forName: event, object: nil, queue: nil) { note in
+                fail(note.name == NSWindow.didBecomeKeyNotification ? "window became key" :
+                     note.name == NSWindow.didBecomeMainNotification ? "window became main" : "test process activated")
+            }
+        }
+        #endif
+    }
+
+    static func validate(_ env: [String: String]) {
         guard env["INKFLIT_ISOLATED_TEST"] == "1",
               let bundle = Bundle.main.bundleIdentifier, bundle.hasPrefix("local.inkflit.tests."),
               bundle == env["INKFLIT_TEST_BUNDLE"],
@@ -27,6 +53,9 @@ enum NativeDesktop {
             URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(base.path + "/")
         }
         guard contained(Bundle.main.bundlePath), contained(path) else { fail("fixture outside test root") }
+        for key in ["INKFLIT_EDIT_READY_PATH", "INKFLIT_HIDDEN_READY_PATH", "INKFLIT_SEARCH_CAPTURE"] {
+            if let output = env[key], !contained(output) { fail("output outside test root") }
+        }
         if CommandLine.arguments.contains("--mcp") || env["INKFLIT_AUTOMATION_TEST"] == "1" {
             guard let socket = env["INKFLIT_SOCKET_PATH"], contained(socket) else { fail("missing fixture socket") }
         }
@@ -42,11 +71,6 @@ enum NativeDesktop {
         guard proc_pidpath(guardPID, &pathBytes, capacity) > 0,
               URL(fileURLWithPath: String(cString: pathBytes)).resolvingSymlinksInPath().path
                 == base.appendingPathComponent("FocusGuard").path else { fail("wrong observer executable") }
-        for event in [NSApplication.didBecomeActiveNotification, NSWindow.didBecomeKeyNotification] {
-            _ = NotificationCenter.default.addObserver(forName: event, object: nil, queue: nil) { _ in
-                fail("application activated or window became key")
-            }
-        }
         #endif
     }
 
@@ -66,25 +90,13 @@ enum NativeDesktop {
         window.collectionBehavior = [.stationary, .ignoresCycle, .transient]
         let left = NSScreen.screens.map(\.frame.minX).min() ?? 0
         window.setFrameOrigin(NSPoint(x: left - window.frame.width - 1024, y: 0))
-        #if INKFLIT_SETTINGS_PROOF
         checkPanel(window, .positioned)
-        window.order(.below, relativeTo: 0)
-        checkPanel(window, .ordered)
-        #else
         if !window.isVisible { window.order(.below, relativeTo: 0) }
-        #endif
+        checkPanel(window, .ordered)
         window.contentView?.layoutSubtreeIfNeeded()
-        #if INKFLIT_SETTINGS_PROOF
         checkPanel(window, .laidOut)
-        #else
-        guard !window.isKeyWindow, !NSApp.isActive, window.isVisible, window.alphaValue == 0,
-              !NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else {
-            fail("offscreen presentation failed")
-        }
-        #endif
     }
 
-    #if INKFLIT_SETTINGS_PROOF
     private enum PanelPhase: String { case positioned, ordered, laidOut }
 
     private static func checkPanel(_ window: NSWindow, _ phase: PanelPhase) {
@@ -94,12 +106,16 @@ enum NativeDesktop {
         let alphaZero = window.alphaValue == 0
         let screens = NSScreen.screens
         let intersectsScreen = screens.contains { $0.frame.intersects(window.frame) }
+        #if INKFLIT_SETTINGS_PROOF
         fputs("Settings panel \(phase.rawValue) key=\(key) active=\(active) visible=\(visible) " +
               "alphaZero=\(alphaZero) intersectsScreen=\(intersectsScreen)\n", stderr)
+        #endif
         guard !key else { fail("offscreen presentation failed (key window)") }
         guard !active else { fail("offscreen presentation failed (active app)") }
         if phase == .positioned {
+            #if INKFLIT_SETTINGS_PROOF
             guard !visible else { fail("panel visible before ordering") }
+            #endif
         } else {
             guard visible else { fail("offscreen presentation failed (window not visible)") }
         }
@@ -108,14 +124,19 @@ enum NativeDesktop {
         guard !screens.isEmpty, window is BackgroundPanel, window.styleMask.contains(.nonactivatingPanel),
               !window.styleMask.contains(.titled), !window.canBecomeKey, !window.canBecomeMain,
               window.ignoresMouseEvents, window.attachedSheet == nil, NSApp.keyWindow == nil, NSApp.mainWindow == nil,
-              NSApp.windows.filter(\.isVisible) == (visible ? [window] : []) else { fail("unsafe settings panel") }
+              NSApp.windows.filter(\.isVisible).allSatisfy({ panel in
+                  panel is BackgroundPanel && panel.ignoresMouseEvents && panel.alphaValue == 0 &&
+                  !screens.contains { $0.frame.intersects(panel.frame) }
+              }) else { fail("unsafe background panel") }
+        #if INKFLIT_SETTINGS_PROOF
+        guard NSApp.windows.filter(\.isVisible) == (visible ? [window] : []) else { fail("unsafe settings panel") }
+        #endif
     }
-    #endif
 
     #if !INKFLIT_SETTINGS_PROOF
     @MainActor
     static func probe(_ app: AppDelegate) {
-        Task {
+        NativeBatch.task(.focusTask) {
             do {
                 let result = try await app.web.callAsyncJavaScript("""
                     window.setVimEnabled(false);
@@ -137,7 +158,7 @@ enum NativeDesktop {
                     fail("unexpected system focus")
                 }
                 print("PASS non-key WKWebView DOM focus and CodeMirror input (3 cycles)")
-                exit(0)
+                NativeBatch.finish(app)
             } catch { fail("WKWebView probe: \(error)") }
         }
     }

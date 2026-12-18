@@ -1,6 +1,9 @@
 // Bundled in the background test copy only. Use WebKit's editing command for
 // the default action of untrusted events. Never set the expected note state.
 import '../web/editor.js';
+import { finishProtectionTurn } from './native-protection.js';
+
+window.nativeFinishProtectionTurn = finishProtectionTurn;
 
 const special = new Map([
   [36, ['Enter', 13]], [48, ['Tab', 9]], [49, [' ', 32, 'Space']],

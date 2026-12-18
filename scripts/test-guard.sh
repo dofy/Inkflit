@@ -8,3 +8,5 @@ swiftc -D GUARD_POLICY scripts/FocusGuard.swift -o "$root/policy"
 swiftc scripts/FocusGuard.swift -o "$root/observer"
 swiftc -D GUARD_FIXTURE scripts/FocusGuard.swift -o "$root/fixture"
 python3 -B tests/native_guard_test.py "$root/fixture"
+python3 -B tests/native_batch_test.py
+python3 -B tests/native_webkit_test.py

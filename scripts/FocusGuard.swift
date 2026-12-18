@@ -45,9 +45,9 @@ struct PointerSamples {
 let policy = FocusGuard(bundleID: "test.unique", group: 42)
 precondition(policy.activation(pid: 10, bundle: "another", processGroup: 2) == nil)
 precondition(policy.activation(pid: 11, bundle: "xyz.phpz.app.inkflit", processGroup: 3) == nil)
-precondition(policy.activation(pid: 12, bundle: "test.unique", processGroup: -1) != nil)
-precondition(policy.activation(pid: 13, bundle: nil, processGroup: 42) != nil)
-precondition(policy.activation(pid: nil, bundle: nil, processGroup: nil) != nil)
+precondition(policy.activation(pid: 12, bundle: "test.unique", processGroup: -1) == "test process activated")
+precondition(policy.activation(pid: 13, bundle: nil, processGroup: 42) == "test process activated")
+precondition(policy.activation(pid: nil, bundle: nil, processGroup: nil) == "application identity unavailable")
 var samples = PointerSamples()
 let origin = CGPoint(x: 1, y: 2)
 let moved = CGPoint(x: 1, y: 2.01)
@@ -78,7 +78,7 @@ guard args.count == 3, let group = pid_t(args[2]), group > 1, group != getpgrp()
       leader.pbi_ppid == parent else { exit(2) }
 
 // The supervisor owns a separate nonblocking pipe for these diagnostics.
-// Four bounded details and one summary fit in POSIX's minimum 512-byte pipe.
+// Four bounded details, a failure and one summary fit in POSIX's minimum 512-byte pipe.
 guard let reportFD = Int32(ProcessInfo.processInfo.environment["INKFLIT_GUARD_REPORT_FD"] ?? ""),
       reportFD > STDERR_FILENO else { exit(2) }
 signal(SIGPIPE, SIG_IGN)
@@ -95,13 +95,9 @@ var samples = PointerSamples()
 @Sendable func abortRun(_ reason: String) -> Never {
     // Killing the leader also wakes the supervisor, which can reap us.
     // Save the partial count with one nonblocking write before that race.
+    report("Abort " + reason)
     report("Pointer changes interrupted " + samples.summary(at: elapsedMS()))
     kill(-group, SIGKILL)
-    #if GUARD_FIXTURE
-    fputs("Synthetic guard stop: \(reason)\n", stderr)
-    #else
-    fputs("FAIL native guard: \(reason)\n", stderr)
-    #endif
     exit(2)
 }
 
@@ -118,12 +114,14 @@ func position(final: Bool) -> CGPoint? {
     if scenario == "baseline" { return nil }
     if scenario == "final" { return final ? CGPoint(x: 1, y: 0) : origin }
     if scenario == "invalid-final" { return final ? nil : origin }
-    guard FileManager.default.fileExists(atPath: root.appendingPathComponent("pid").path) else { return origin }
+    guard FileManager.default.fileExists(atPath: root.appendingPathComponent("armed").path) else { return origin }
     tick += 1
     if tick == 1 { return CGPoint(x: 1, y: 0) }
     switch scenario {
     case "alarm":
         if let reason = policy.activation(pid: 42, bundle: "test.unique", processGroup: group) { abortRun(reason) }
+    case "identity":
+        if let reason = policy.activation(pid: nil, bundle: nil, processGroup: nil) { abortRun(reason) }
     case "invalid": return CGPoint(x: CGFloat.nan, y: 0)
     case "missing": return nil
     case "lost": exit(3)

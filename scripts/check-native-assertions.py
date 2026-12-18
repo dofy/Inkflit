@@ -31,6 +31,8 @@ SPLIT = {
     1939: "waitForJavaScript(condition) { [self] in",
     2026: "throw Error(`toast touches or covers undo: gap=",
     2349: "let focusCondition = \"document.hasFocus()\"",
+    # The same shared failure branch, split across lines to redact protection output.
+    3430: r'fputs("FAIL: \(message)\n", stderr)',
     3457: "let validWindow = app.window.isKeyWindow",
 }
 
@@ -113,8 +115,56 @@ def sites(path, lines):
             yield n, match.start(), scene, kind
 
 
+# Explicit cross-file moves. Each run site supplies a binding deadline and
+# a required success check. Batch rejects unchecked requests and missing
+# completions, including a zero process exit before the requested scene.
+MOVED = {}
+
+
+def move(script, lines, anchor, *tokens, path="scripts/native_scenarios.py"):
+    if len(lines) != len(tokens):
+        raise ValueError("incomplete scenario mapping")
+    for n, token in zip(lines, tokens):
+        MOVED.setdefault((f"scripts/test-{script}.sh", n), []).append((path, anchor, token))
+
+
+for timeout_line, status_line, scene, seconds in [
+    (41, 42, '"attachments"', 25), (56, 58, 'indent', 30),
+    (72, 74, '"type"', 15), (87, 89, '"type-vim"', 35), (101, 103, '"files"', 20),
+    (115, 117, '"comment"', 15), (130, 132, '"layout"', 15), (139, 141, '"group"', 15),
+    (159, 161, '"boundary"', 20), (174, 176, '"plain"', 20), (189, 191, 'scenario', 25),
+    (207, 209, 'locale', 15), (219, 221, '"regenerate"', 30), (232, 234, '"guide-restart"', 15),
+    (250, 252, '"collision"', 15), (265, 267, '"reading"', 20),
+]:
+    move("native", (timeout_line, status_line), f"batch.run({scene},", f"timeout={seconds}", "check=True")
+move("native", [15], 'batch.run("scripts",', "check=True")
+move("native", [16], "quit wrote a pending script", "sys.exit(")
+move("native", [195], "final saved content differs after quit", "sys.exit(")
+move("native", [239], "restart changed existing guide notes", "sys.exit(")
+move("native", [273], 'batch.run("checklist",', "check=True")
+move("automation", [154, 155], "batch.run(theme,", "timeout=20", "check=True")
+move("command-palette", [12, 13], 'batch.run("history-"', "timeout=25", "check=True")
+move("command-palette", [23], 'batch.run("order-"', "check=True")
+move("command-palette", [38], "batch.run(size,", "check=True")
+move("settings-appearance", [10, 11], "batch.run(name,", "timeout=20", "check=True")
+move("recovery", [25, 26], 'batch.run("journal-"', "timeout=15", "check=True")
+move("recovery", [45], "window not ready for system quit", "sys.exit(", path="scripts/native_batch.py")
+move("recovery", [46, 46], "NSRunningApplication", "exit(1)", "check=True")
+move("recovery", [47], "batch.run(mode,", "check=True")
+move("recovery", [54], "assert bodies == ['external','bravo']", "assert")
+move("recovery", [55], "assert records[0].stat()", "assert")
+move("recovery", [56], "assert json.loads(records[0]", "assert")
+move("recovery", [57], 'batch.run("quit-restart"', "check=True")
+move("recovery", [59], "assert bodies == ['local-alpha','external']", "assert")
+
+
+def next_unique(lines, anchor):
+    match, = [(i, line) for i, line in enumerate(lines, 1) if anchor in line and not line.lstrip().startswith("#")]
+    return match
+
+
 def generate():
-    rows = ["source_id\ttarget_in_same_file\tscenario\tcheck\tlayer\tdecision"]
+    rows = ["source_id\ttarget\tscenario\tcheck\tlayer\tdecision"]
     old_ids, new_ids = set(), set()
     counts = Counter()
     scenes = Counter()
@@ -128,21 +178,38 @@ def generate():
             for offset in range(count):
                 mapped[i + offset + 1] = j + offset + 1
         for n, col, scene, kind in sites(path, before):
+            target_path = path
             dest, dest_col = mapped.get(n), col
-            if path == "tests/NativeCodeEditingTest.swift" and n in SPLIT:
+            if (path, n) in MOVED:
+                choices = MOVED[path, n]
+                index = 1 if len(choices) == 2 and kind == "check=True" else 0
+                target_path, anchor, token = choices[index]
+                dest, line = next_unique(Path(target_path).read_text().splitlines(), anchor)
+                dest_col = line.index(token)
+                if token.startswith(("timeout=", "check=")) and line[dest_col + len(token)] not in ",)":
+                    raise ValueError(f"changed launcher check: {anchor}")
+            elif path == "tests/NativeCodeEditingTest.swift" and n in SPLIT:
                 marker = SPLIT[n]
                 dest, = [i for i, line in enumerate(after, 1) if marker in line]
                 dest_col = after[dest-1].index(marker)
             elif not dest:
                 # Whitespace-only change or a test fixture dispatch moved under a gate.
-                dest, = [i for i, line in enumerate(after, 1) if line.strip() == before[n-1].strip()]
-                dest_col += len(after[dest-1]) - len(before[n-1])
+                original = before[n-1].strip()
+                if path.startswith("tests/Native"):
+                    original = original.replace("ProcessInfo.processInfo.environment", "NativeBatch.environment")
+                dest, = [i for i, line in enumerate(after, 1) if line.strip() == original]
+                prefix = before[n-1][:col]
+                if path.startswith("tests/Native"):
+                    prefix = prefix.replace("ProcessInfo.processInfo.environment", "NativeBatch.environment")
+                dest_col = len(after[dest-1]) - len(original) + len(prefix.lstrip())
             orig = f"{path}:{n}:{col+1}"
             target = f"{dest}:{dest_col+1}"
-            if orig in old_ids or (path, target) in new_ids:
+            if orig in old_ids or (target_path, target) in new_ids:
                 raise ValueError(f"duplicate migration at {orig}")
             old_ids.add(orig)
-            new_ids.add((path, target))
+            new_ids.add((target_path, target))
+            if target_path != path:
+                target = f"{target_path}:{target}"
             layer, decision = route(path, n)
             counts[layer] += 1
             scenes[path, scene, layer] += 1
@@ -150,6 +217,8 @@ def generate():
     for (path, scene, layer), count in sorted(scenes.items()):
         print(path, scene, layer, count)
     print(f"{len(old_ids)} source sites, {len(new_ids)} unique targets", dict(sorted(counts.items())))
+    if dict(counts) != {"L1": 855, "L2": 195, "L4": 1220, "L5": 93} or len(old_ids) != 2363:
+        raise ValueError("unexpected baseline count or layer")
     return "\n".join(rows) + "\n"
 
 

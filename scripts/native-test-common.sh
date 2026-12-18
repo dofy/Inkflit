@@ -15,13 +15,13 @@ cleanup_native_test() {
 
 setup_native_test() {
   local template=$1 id_prefix=$2 bundle_name=$3 temp_base=${4:-${TMPDIR:-/tmp}}
-  # Only the private session started after the guard handshake enters here.
+  # L4 needs a live guard. L5 re-enters only through the named case.
   if [[ -n "${INKFLIT_QUEUE_GROUP:-}" ]]; then
-    [[ -z "$interactive" && "${INKFLIT_QUEUE_ENTRY:?}" == "${0##*/}" ]]
+    [[ "$interactive" == "${INKFLIT_INTERACTIVE_CASE:-}" && "${INKFLIT_QUEUE_ENTRY:?}" == "${0##*/}" ]]
     python3 -c 'import os,sys
 g = int(os.environ["INKFLIT_QUEUE_GROUP"])
 if os.getpgrp() != g or os.getsid(0) != g or g <= 1: sys.exit("invalid native queue")
-os.kill(int(os.environ["INKFLIT_OBSERVER_PID"]), 0)'
+if not os.environ.get("INKFLIT_INTERACTIVE_CASE"): os.kill(int(os.environ["INKFLIT_OBSERVER_PID"]), 0)'
     test_dir=${INKFLIT_TEST_ROOT:?}
     test_bundle_id=${INKFLIT_TEST_BUNDLE:?}
     test_app="$test_dir/$bundle_name"
@@ -39,6 +39,11 @@ os.kill(int(os.environ["INKFLIT_OBSERVER_PID"]), 0)'
   trap cleanup_native_test EXIT
   INKFLIT_CODESIGN_IDENTITY=- npm run build
   test_dir=$(mktemp -d "${temp_base%/}/$template.XXXXXX")
+  # Match Foundation's spelling for absent leaves as well as existing files.
+  if [[ "$test_dir" == /private/var/* || "$test_dir" == /private/tmp/* ]]; then
+    [[ "$test_dir" -ef "${test_dir#/private}" ]]
+    test_dir="${test_dir#/private}"
+  fi
   test_app="$test_dir/$bundle_name"
   test_bundle_id="local.inkflit.tests.$id_prefix.$(uuidgen)"
   ditto build/Inkflit.app "$test_app"
@@ -60,16 +65,30 @@ os.kill(int(os.environ["INKFLIT_OBSERVER_PID"]), 0)'
     node_modules/.bin/esbuild tests/native-input.js --bundle --minify --format=iife --target=safari16 \
       --define:INKFLIT_BACKGROUND=true --outfile="$test_app/Contents/Resources/web/editor.js"
   fi
-  swiftc "${flags[@]}" Sources/*.swift tests/Native*Test.swift \
+  local sources=() source host="$test_dir/background-sources"
+  if [[ -z "$interactive" ]]; then
+    python3 -B scripts/native-test-sources.py "$host"
+  fi
+  for source in Sources/*.swift; do
+    if [[ -z "$interactive" && -f "$host/${source##*/}" ]]; then
+      sources+=("$host/${source##*/}")
+    else
+      sources+=("$source")
+    fi
+  done
+  swiftc "${flags[@]}" "${sources[@]}" tests/Native*Test.swift \
     -o "$test_app/Contents/MacOS/Inkflit" \
     -framework Cocoa -framework WebKit -framework JavaScriptCore -framework Carbon -framework ServiceManagement \
     -F "$test_app/Contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker '@loader_path/../Frameworks'
   codesign --force --sign - --timestamp=none "$test_app"
   export INKFLIT_TEST_ROOT="$test_dir" INKFLIT_TEST_BUNDLE="$test_bundle_id"
+  export INKFLIT_QUEUE_ENTRY="${0##*/}"
   if [[ -z "$interactive" ]]; then
-    export INKFLIT_QUEUE_ENTRY="${0##*/}"
-    python3 scripts/native_guard.py "$test_dir/FocusGuard" "$test_bundle_id" \
+    python3 -B scripts/native_guard.py "$test_dir/FocusGuard" "$test_bundle_id" \
       /bin/bash "scripts/$INKFLIT_QUEUE_ENTRY" ${native_args[@]+"${native_args[@]}"}
-    exit 0
+  else
+    python3 -B scripts/native_guard.py --interactive "$test_bundle_id" \
+      /bin/bash scripts/test-native-interactive.sh "$interactive"
   fi
+  exit 0
 }

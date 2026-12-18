@@ -5,7 +5,7 @@ import WebKit
 enum NativeConsistencyTest {
     enum Failure: Error { case check(String) }
     static func start(_ app: AppDelegate, mode: String) {
-        Task {
+        NativeBatch.task(.consistencyTask) {
             do {
                 if mode == "rebuild" { try await rebuild(app) }
                 else if mode == "reopen" { try await reopen(app) }
@@ -13,7 +13,7 @@ enum NativeConsistencyTest {
                 else if mode == "restart" { try await restart(app) }
                 else { try await palettes(app) }
                 print("PASS \(mode) consistency")
-                exit(0)
+                return NativeBatch.finish(app)
             } catch {
                 fputs("FAIL \(mode): \(error)\n", stderr)
                 exit(1)
@@ -86,10 +86,12 @@ enum NativeConsistencyTest {
                 try await Task.sleep(for: .milliseconds(20))
             }
             guard FileManager.default.fileExists(atPath: request.path) else { throw Failure.check("missing quit request") }
+            NativeBatch.expectQuit(app)
             NSApp.terminate(nil)
             #endif
             return
         }
+        NativeBatch.expectQuit(app)
         guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,
                                            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: app.window.windowNumber,
                                            context: nil, characters: "q", charactersIgnoringModifiers: "q", isARepeat: false, keyCode: 12),
