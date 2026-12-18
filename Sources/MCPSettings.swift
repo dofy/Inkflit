@@ -5,7 +5,11 @@ final class MCPSettings: NSObject {
     private var mcpClients: [InkflitMCP.Client] = []
     let configuration = NSTextField(wrappingLabelWithString: "")
     private let mcpCopy = NSButton()
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    private var mcpPasteboard = NSPasteboard.withUniqueName()
+    #else
     private var mcpPasteboard = NSPasteboard.general
+    #endif
     lazy var controls = NSStackView(views: [mcpClient, mcpCopy])
 
     override init() {
@@ -69,8 +73,9 @@ final class MCPSettings: NSObject {
         guard mcpClients == expected, mcpClient.itemTitles == expected.map(\.title),
               selected == nil || mcpClient.titleOfSelectedItem == selected else { return false }
         let pasteboard = NSPasteboard.withUniqueName()
+        let previous = mcpPasteboard
         mcpPasteboard = pasteboard
-        defer { mcpPasteboard = .general; pasteboard.releaseGlobally() }
+        defer { mcpPasteboard = previous; pasteboard.releaseGlobally() }
         for client in expected.reversed() {
             mcpClient.selectItem(withTitle: client.title)
             guard mcpClient.sendAction(mcpClient.action, to: mcpClient.target) else { return false }

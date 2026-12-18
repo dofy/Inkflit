@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     lazy var scriptJobs = TextScriptJobs(app: self)
     lazy var scriptNotifications = TextScriptNotifications(app: self)
     func scriptCipher(_ id: String) -> NoteCipher? {
-        guard !lockingNotes, NSApp.isActive, window.isKeyWindow else { return nil }
+        guard !lockingNotes, hasProtectionFocus else { return nil }
         return noteSession?.id == id ? noteSession?.cipher : inactiveNoteKeys[id]
     }
     private var rebuildRequested = false
@@ -63,6 +63,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     private var noteSession: (id: String, cipher: NoteCipher)?
     private var inactiveNoteKeys: [String: NoteCipher] = [:]
     private var lockingNotes = false
+    private var hasProtectionFocus: Bool {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        // Only the encrypted-note fixtures opt into this focus. Hiding or
+        // blurring the note must still revoke access during the handoff.
+        let env = ProcessInfo.processInfo.environment
+        return isolatedTest && (env["INKFLIT_PROTECTION_TEST"] == "1" || env["INKFLIT_TEXT_SCRIPTS_TEST"] == "1")
+            && window.isVisible && !hidePending && testProtectionFocus
+        #else
+        return NSApp.isActive && window.isKeyWindow
+        #endif
+    }
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    var testProtectionFocus = false
+    #endif
     var loadedSnapshot: NoteSnapshot? {
         get { saves.loaded }
         set { saves.loaded = newValue }
@@ -79,6 +93,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     var testSaveTimes: [TimeInterval] { saves.saveTimes }
     var testAutomationCallbacks: [URL] = []
     var testOpenedNoteURLs: [URL] = []
+    let privatePasteboard = NSPasteboard.withUniqueName()
+    var testPickerCancellations = 0
     var testCodePasteboard: NSPasteboard?
     var testVimPasteboard: NSPasteboard?
     var testRecoveryBrowser: RecoveryBrowser? { recoveryBrowser }
@@ -93,6 +109,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             DispatchQueue.main.async { self?.showError(L("error.saveRecoveryConflict") + "\n" + backup.path) }
         }
         NSApp.setActivationPolicy(.accessory)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        guard NSApp.activationPolicy() == .accessory, !NSApp.isActive else {
+            NativeDesktop.fail("unexpected activation policy")
+        }
+        #endif
         #if INKFLIT_NATIVE_TEST
         if isolatedTest, let value = ProcessInfo.processInfo.environment["INKFLIT_NATIVE_INDENT"] {
             UserDefaults.standard.set(value, forKey: "codeIndentation")
@@ -126,6 +147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         closeItem.target = self
         windowRoot.submenu = windowMenu; mainMenu.addItem(windowRoot); NSApp.mainMenu = mainMenu
         let config = WKWebViewConfiguration()
+        #if INKFLIT_NATIVE_TEST
+        config.websiteDataStore = .nonPersistent()
+        #if !INKFLIT_INTERACTIVE
+        if #available(macOS 14, *) { config.preferences.inactiveSchedulingPolicy = .none }
+        #endif
+        #endif
         if let theme = javaScriptJSON([EditorColorTheme.current.id]) {
             config.userContentController.addUserScript(WKUserScript(source: "document.documentElement.dataset.editorTheme = \(theme)[0]",
                                                                     injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -139,7 +166,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         web.wantsLayer = true
         let visible = NSScreen.main?.visibleFrame.size ?? NSSize(width: 800, height: 832)
         let defaultSize = WindowPlacement.defaultSize(in: visible)
-        window = NotePanel(contentRect: NSRect(origin: .zero, size: defaultSize), styleMask: [.borderless, .resizable], backing: .buffered, defer: false)
+        var style: NSWindow.StyleMask = [.borderless, .resizable]
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        style.insert(.nonactivatingPanel)
+        #endif
+        window = NotePanel(contentRect: NSRect(origin: .zero, size: defaultSize), styleMask: style, backing: .buffered, defer: false)
         window.title = "Inkflit"; window.minSize = NSSize(width: min(300, defaultSize.width), height: min(280, defaultSize.height))
         // Keep the note below system overlays such as macOS screenshot selection.
         window.isFloatingPanel = false; window.hidesOnDeactivate = false
@@ -170,6 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let defaults = UserDefaults.standard
         if defaults.object(forKey: "hotKeyCode") != nil { hotKeyCode = UInt32(defaults.integer(forKey: "hotKeyCode")); hotKeyModifiers = UInt32(defaults.integer(forKey: "hotKeyModifiers")) }
         hotKeyDisabled = defaults.bool(forKey: "hotKeyDisabled")
+        #if !INKFLIT_NATIVE_TEST
         if !isolatedTest {
             status = NSStatusBar.system.statusItem(withLength: 24)
             if let button = status.button {
@@ -192,10 +224,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             if hotKeyDisabled { updateHotKeyLabel() }
             else if handlerStatus != noErr || !registerHotKey(code: hotKeyCode, modifiers: hotKeyModifiers) { reportHotKeyFailure() }
         }
+        #endif
         showWindow()
+        #if !INKFLIT_NATIVE_TEST
         if !isolatedTest {
             updateController = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
         }
+        #endif
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_TEST_SETTINGS"] == "1" { showSettings() }
     }
     func configureStorage() {
@@ -297,6 +332,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         return icon
     }
     func registerHotKey(code: UInt32, modifiers: UInt32) -> Bool {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("global hotkey registration requires L5")
+        #else
         var candidate: EventHotKeyRef?
         hotKeyID &+= 1
         let result = RegisterEventHotKey(code, modifiers, EventHotKeyID(signature: 0x514e4f54, id: hotKeyID), GetApplicationEventTarget(), UInt32(kEventHotKeyExclusive), &candidate)
@@ -304,6 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if let hotKey { UnregisterEventHotKey(hotKey) }
         hotKey = candidate; hotKeyCode = code; hotKeyModifiers = modifiers
         updateHotKeyLabel(); return true
+        #endif
     }
     private func shortcutKeys() -> [String] {
         var modifiers: [String] = []
@@ -360,7 +399,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         guard let settingsWindow = settingsController.window else { return }
         if !window.isVisible { refreshNotesOnOpen() }
         prepareNoteWindow(followPointer: followPointer)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.present(window)
+        // Background panels never generate windowDidBecomeKey. Deliver the
+        // same pending, sanitized notices when the script fixture reopens.
+        if ProcessInfo.processInfo.environment["INKFLIT_TEXT_SCRIPTS_TEST"] == "1" {
+            scriptNotifications.opened()
+        }
+        #else
         window.orderFrontRegardless()
+        #endif
         if let screen = window.screen {
             let visible = screen.visibleFrame
             if !settingsWindow.isVisible || !settingsWindow.isOnActiveSpace
@@ -394,9 +442,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.midY - panel.frame.height / 2))
         } else { panel.center() }
         panel.level = window.level
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.present(panel)
+        #else
         NSApp.activate(ignoringOtherApps: true)
         browser.showWindow(nil)
         panel.makeKeyAndOrderFront(nil)
+        #endif
     }
 
     private var currentRecoveryNoteID: String? {
@@ -416,6 +468,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let body = String(decoding: data, as: UTF8.self)
             let content: String
             if body.hasPrefix(NoteCipher.prefix) {
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                NativeDesktop.fail("unexpected unlock prompt")
+                #else
                 let alert = NSAlert()
                 alert.messageText = L("protection.unlock")
                 let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 245, height: 24))
@@ -426,6 +481,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 let (cipher, plain) = try NoteCipher.unlock(body, password: field.stringValue)
                 field.stringValue = ""
                 content = try cipher.sealNote(NoteAttachments.restore(plain, from: archive, noteID: id, in: root, protectedOwner: archive.deletingLastPathComponent().lastPathComponent))
+                #endif
             } else {
                 content = try NoteAttachments.restore(body, from: archive, noteID: id, in: root)
             }
@@ -457,12 +513,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         saveShortcut(code: 49, modifiers: UInt32(controlKey | optionKey))
     }
     func loginItemStatus() -> SMAppService.Status {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        return testLoginStatus
+        #else
         isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_TEST_LOGIN_REAL"] != "1" ? testLoginStatus : SMAppService.mainApp.status
+        #endif
     }
     func setLoginItem(_ enabled: Bool) -> String? {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        testLoginStatus = enabled ? .enabled : .notRegistered; return nil
+        #else
         if isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_TEST_LOGIN_REAL"] != "1" { testLoginStatus = enabled ? .enabled : .notRegistered; return nil }
         do { if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; return nil }
         catch { return L("error.loginItem") + error.localizedDescription }
+        #endif
     }
     func makeSettingsController() {
         if settingsController == nil {
@@ -558,10 +622,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     private func showNoteWindow(followPointer: Bool = false) {
         prepareNoteWindow(followPointer: followPointer)
         refreshNotesOnOpen()
-        NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil); web.evaluateJavaScript("window.focusEditor?.()", completionHandler: nil)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.present(window)
+        #else
+        NSApp.activate(ignoringOtherApps: true); window.makeKeyAndOrderFront(nil)
+        #endif
+        web.evaluateJavaScript("window.focusEditor?.()", completionHandler: nil)
     }
     private func prepareNoteWindow(followPointer: Bool = false) {
         hideGeneration += 1; hidePending = false
+        #if !INKFLIT_NATIVE_TEST || INKFLIT_INTERACTIVE
         let pointer = NSEvent.mouseLocation
         if let target = NSScreen.screens.first(where: { $0.frame.contains(pointer) }),
            !window.isVisible || !window.isOnActiveSpace || (followPointer && window.screen?.frame != target.frame) {
@@ -572,6 +642,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             let frame = WindowPlacement.frame(size: size, anchor: anchor, in: target.visibleFrame)
             if frame != window.frame { relocatingWindow = true; window.setFrame(frame, display: false); relocatingWindow = false }
         }
+        #endif
     }
     @objc func showSearch() { showWindow(); web.evaluateJavaScript("window.openNoteSearch?.()", completionHandler: nil) }
     func toggleWindow() {
@@ -585,18 +656,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         return Unmanaged<CFString>.fromOpaque(pointer).takeUnretainedValue() as String
     }
     func updateInputSource() {
+        #if !INKFLIT_NATIVE_TEST
         guard window.isKeyWindow, !insertMode || completionNeedsASCII else { restoreInputSource(); return }
         guard savedInputSource == nil else { return }
         let previous = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
         let ascii = TISCopyCurrentASCIICapableKeyboardInputSource().takeRetainedValue()
         guard let previousID = inputSourceID(previous), let asciiID = inputSourceID(ascii), previousID != asciiID else { return }
         if TISSelectInputSource(ascii) == noErr { savedInputSource = previous; forcedInputSourceID = asciiID }
+        #endif
     }
     func restoreInputSource() {
+        #if !INKFLIT_NATIVE_TEST
         guard let previous = savedInputSource else { return }
         let current = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
         if inputSourceID(current) == forcedInputSourceID { _ = TISSelectInputSource(previous) }
         savedInputSource = nil; forcedInputSourceID = nil
+        #endif
     }
     func applicationDidResignActive(_ notification: Notification) {
         imagePreview?.orderOut(nil); imagePreview = nil
@@ -683,7 +758,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let anchor = savedWindowAnchor(source: visible, size: window.frame.size) ?? WindowPlacement.anchor(window.frame, in: visible)
         let size = WindowPlacement.defaultSize(in: visible.size)
         relocatingWindow = true
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        window.setFrame(NSRect(origin: window.frame.origin, size: size), display: false)
+        NativeDesktop.present(window)
+        #else
         window.setFrame(WindowPlacement.frame(size: size, anchor: anchor, in: visible), display: true)
+        #endif
         relocatingWindow = false
     }
     func windowDidMove(_ notification: Notification) { rememberWindowAnchor() }
@@ -776,7 +856,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         #endif
     }
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        if action.navigationType == .linkActivated { NativeDesktop.fail("external navigation") }
+        decisionHandler(.allow)
+        #else
         if action.navigationType == .linkActivated { if let url = action.request.url, ["https", "http"].contains(url.scheme?.lowercased() ?? "") { NSWorkspace.shared.open(url) }; decisionHandler(.cancel); return }; decisionHandler(.allow)
+        #endif
     }
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme?.lowercased() == "inkflit" {
@@ -784,8 +869,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
     }
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("unexpected confirmation")
+        #else
         let alert = NSAlert(); alert.messageText = message; alert.addButton(withTitle: L("app.delete")); alert.addButton(withTitle: L("app.cancel"))
         completionHandler(alert.runModal() == .alertFirstButtonReturn)
+        #endif
     }
     func setEditorMode(_ mode: String) {
         insertMode = mode == "insert" || mode == "replace"
@@ -846,7 +935,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 completionHandler(nil); return
             }
             #if INKFLIT_NATIVE_TEST
-            let pasteboard = testVimPasteboard ?? .general
+            let pasteboard = testVimPasteboard ?? privatePasteboard
             #else
             let pasteboard = NSPasteboard.general
             #endif
@@ -880,7 +969,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         if action == "lock" || action == "leave" {
             inactiveNoteKeys.removeValue(forKey: id)
             if let session = noteSession, session.id == id {
-                if action == "leave" && !lockingNotes && NSApp.isActive && window.isKeyWindow {
+                if action == "leave" && !lockingNotes && hasProtectionFocus {
                     inactiveNoteKeys[id] = session.cipher
                 }
                 noteSession = nil
@@ -893,7 +982,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             guard let session = noteSession, session.id == id, let text = request["content"] else { throw NoteStorageError.invalidSnapshot }
             return try session.cipher.sealNote(text)
         }
-        guard !lockingNotes, NSApp.isActive, window.isKeyWindow else { throw NoteStorageError.invalidSnapshot }
+        guard !lockingNotes, hasProtectionFocus else { throw NoteStorageError.invalidSnapshot }
         if action == "resume" {
             guard let cipher = inactiveNoteKeys.removeValue(forKey: id), let content = request["content"] else {
                 throw NoteStorageError.invalidSnapshot
@@ -1001,6 +1090,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 }
                 showImagePreview(preview, name: body["name"] as? String ?? url.lastPathComponent, screen: screen)
             } else {
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                NativeDesktop.fail("external file viewer or export")
+                #else
                 if decrypted != nil {
                     guard attachmentPicker == nil else { replyHandler(nil, L("attachment.openFailed")); return }
                     let panel = NSSavePanel()
@@ -1019,6 +1111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     return
                 }
                 NSWorkspace.shared.activateFileViewerSelecting([url])
+                #endif
             }
             replyHandler(true, nil)
         default:
@@ -1047,6 +1140,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
     }
     private func chooseAttachments(noteID: String, in root: URL, _ reply: @escaping (Any?, String?) -> Void) {
         guard attachmentPicker == nil else { reply(["items": [], "failed": false], nil); return }
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        guard ProcessInfo.processInfo.environment["INKFLIT_ATTACHMENT_TEST"] == "1" else {
+            NativeDesktop.fail("unexpected picker")
+        }
+        testPickerCancellations += 1
+        reply(["items": [], "failed": false], nil)
+        #else
         let panel = NSOpenPanel()
         panel.title = L("attachment.choose")
         panel.canChooseDirectories = false
@@ -1068,10 +1168,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
             }
             reply(["items": items, "failed": failed], nil)
         }
+        #endif
     }
     private func showImagePreview(_ image: NSImage, name: String, screen: NSScreen) {
         imagePreview?.orderOut(nil)
         let panel = ImagePreviewPanel(image: image, name: name, screen: screen)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        imagePreview = panel
+        panel.didDismiss = { [weak self] in self?.imagePreview = nil }
+        NativeDesktop.present(panel)
+        #else
         panel.didDismiss = { [weak self] in
             guard let self else { return }
             self.imagePreview = nil
@@ -1082,6 +1188,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         }
         imagePreview = panel
         panel.makeKeyAndOrderFront(nil)
+        #endif
     }
     func javaScriptJSON(_ value: Any) -> String? {
         guard let data = try? JSONSerialization.data(withJSONObject: value) else { return nil }

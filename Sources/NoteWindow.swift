@@ -18,8 +18,13 @@ enum WindowPinMode: String {
 }
 
 final class NotePanel: NSPanel {
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    #else
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+    #endif
 
     func installContent(_ content: NSView, paper: NSColor) {
         isOpaque = false

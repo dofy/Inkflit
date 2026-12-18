@@ -313,6 +313,9 @@ enum InkflitMCP {
         print(text);fflush(stdout)
     }
     private static func requestApp(_ operation:[String:Any]) throws -> [String:Any] {
+        #if INKFLIT_NATIVE_TEST
+        let fd=AutomationSocket.connect(AutomationSocket.path)
+        #else
         var fd=AutomationSocket.connect(AutomationSocket.path)
         if fd < 0 && ProcessInfo.processInfo.environment["INKFLIT_SOCKET_PATH"] == nil {
             let process=Process();process.executableURL=URL(fileURLWithPath:"/usr/bin/open");process.arguments=["-a",Bundle.main.bundleURL.path]
@@ -321,6 +324,7 @@ enum InkflitMCP {
             guard process.terminationStatus == 0 else { throw Failure("Could not start Inkflit") }
             for _ in 0..<120 { usleep(100_000);fd=AutomationSocket.connect(AutomationSocket.path);if fd>=0 { break } }
         }
+        #endif
         guard fd >= 0 else { throw Failure("Inkflit is not available") }
         defer { Darwin.close(fd) }
         var timeout=timeval(tv_sec:30,tv_usec:0);setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,socklen_t(MemoryLayout<timeval>.size))

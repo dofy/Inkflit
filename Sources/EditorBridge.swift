@@ -61,7 +61,11 @@ extension AppDelegate {
                 if let error = restoreDefaultShortcut() { showError(error) }
                 else { showCommandToast("toast.globalShortcutRestored", shortcutLabel()) }
                 settingsController?.refresh()
+            #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+            case "login-settings": NativeDesktop.fail("opening System Settings")
+            #else
             case "login-settings": SMAppService.openSystemSettingsLoginItems()
+            #endif
             case "choose-notes-folder": withSettings(.data) { $0.chooseStoragePressed() }
             case "restore-version": showRecovery(.backups, currentID: value.isEmpty ? nil : value)
             case "restore-trash": showRecovery(.trash)
@@ -118,8 +122,12 @@ extension AppDelegate {
                 settingsController?.refresh()
             case "login":
                 guard value == "on" || value == "off" else { return }
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                if let error = setLoginItem(value == "on") { showError(error) }
+                #else
                 if let error = setLoginItem(value == "on") { showError(error) }
                 else if value == "on" && loginItemStatus() == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+                #endif
                 settingsController?.refresh()
             case "state":
                 let defaults = UserDefaults.standard
@@ -162,7 +170,7 @@ extension AppDelegate {
         }
         if type == "copyText", let content = body["content"] as? String {
             #if INKFLIT_NATIVE_TEST
-            let pasteboard = testCodePasteboard ?? .general
+            let pasteboard = testCodePasteboard ?? privatePasteboard
             #else
             let pasteboard = NSPasteboard.general
             #endif

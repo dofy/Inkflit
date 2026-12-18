@@ -53,6 +53,12 @@ final class NativeTextScriptTest {
         throw Failure()
     }
     func key(_ code: UInt16, _ text: String, _ flags: NSEvent.ModifierFlags = [.command, .shift]) async throws {
+        #if !INKFLIT_INTERACTIVE
+        let input = NativeDesktop.keyInput(code, text, text.lowercased(), flags)
+        let delivered = try await app.web.callAsyncJavaScript("return window.nativeTestKey(input)",
+                                                             arguments: ["input": input], contentWorld: .page)
+        try check(delivered as? Bool == true)
+        #else
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
                                         timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: app.window.windowNumber,
@@ -60,6 +66,7 @@ final class NativeTextScriptTest {
                                         isARepeat: false, keyCode: code)!
             app.window.sendEvent(event)
         }
+        #endif
         try await pause()
     }
     func runScript(_ label: String) async throws {
@@ -69,11 +76,13 @@ final class NativeTextScriptTest {
         try await pause()
     }
     func shot(_ name: String) async throws {
+        #if INKFLIT_INTERACTIVE
         guard let path = ProcessInfo.processInfo.environment["INKFLIT_SCRIPT_SHOTS"] else { return }
         try await pause(150)
         let image = try await app.web.takeSnapshot(configuration: nil)
         guard let data = image.tiffRepresentation, let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) else { throw Failure() }
         try png.write(to: URL(fileURLWithPath: path).appendingPathComponent(name + ".png"))
+        #endif
     }
     func disk(_ id: String) throws -> String {
         try String(contentsOf: NoteFiles.noteURL(root, id), encoding: .utf8)
@@ -346,6 +355,10 @@ final class NativeTextScriptTest {
         try await expect("background conflict copy", "fixture.toast.includes('not applied') && document.querySelector('.script-copy')")
         try "newer".write(to: b, atomically: true, encoding: .utf8)
         try await pause(120)
+        #if !INKFLIT_INTERACTIVE
+        app.testProtectionFocus = true
+        defer { app.testProtectionFocus = false }
+        #endif
         try await key(35, "P")
         try await js("fixture.filter('set note password'); document.querySelector('#command-results button').click()")
         try await js(#"""
@@ -355,6 +368,7 @@ final class NativeTextScriptTest {
         try await expect("protected", "document.querySelector('#note-lock').dataset.locked==='true'")
         let sealed = try disk("b")
         try check(sealed.hasPrefix(NoteCipher.prefix))
+        try check(app.scriptCipher("b") == nil)
         try await key(15, "R")
         try await expect("locked refused", "fixture.toast.includes('locked')")
         try await js("document.querySelector('#note-password').value='fixture'; document.querySelector('#note-password-form').requestSubmit()")
@@ -363,11 +377,18 @@ final class NativeTextScriptTest {
         try await js("document.querySelector('#note-lock').click()")
         try await pause(800)
         stage = "relock"
+        try check(app.scriptCipher("b") == nil)
         try check(try disk("b") == sealed && center.testRequests.last?.content.body == L("script.locked"))
         try await expect("no leak", "!fixture.toast.includes('PRIVATE') && !document.querySelector('.script-copy')")
         print("PASS native timeout, external conflict, encrypted note lock, unlock and relock")
         try await js("document.querySelector('#note-password').value='fixture'; document.querySelector('#note-password-form').requestSubmit()")
         try await expect("unlock again", "fixture.doc==='newer'")
+        #if !INKFLIT_INTERACTIVE
+        try check(app.scriptCipher("b") != nil)
+        app.testProtectionFocus = false
+        try check(app.scriptCipher("b") == nil)
+        app.testProtectionFocus = true
+        #endif
         try await runScript("Append")
         try await expect("sealed foreground", "fixture.doc==='newer!' && !exportNotesJSON().includes('newer!')")
         try check(try NoteCipher.unlock(disk("b"), password: "fixture").1 == "newer!")

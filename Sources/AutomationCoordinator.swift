@@ -127,7 +127,7 @@ final class AutomationCoordinator {
         var items=components.queryItems ?? []; items.append(URLQueryItem(name:"result",value:text));components.queryItems=items
         guard let result=components.url else { return false }
         #if INKFLIT_NATIVE_TEST
-        if app.isolatedTest && ProcessInfo.processInfo.environment["INKFLIT_AUTOMATION_UI_TEST"] == "1" { app.testAutomationCallbacks.append(result); return true }
+        if app.isolatedTest { app.testAutomationCallbacks.append(result); return true }
         #endif
         return NSWorkspace.shared.open(result)
     }

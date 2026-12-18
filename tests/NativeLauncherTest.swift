@@ -2,7 +2,13 @@ import Foundation
 
 extension AppDelegate {
     func startNativeTest() {
-        guard isolatedTest else { return }
+        guard isolatedTest else { NativeDesktop.fail("unexpected test host") }
+        #if !INKFLIT_INTERACTIVE
+        if ProcessInfo.processInfo.environment["INKFLIT_FOCUS_PROBE"] == "1" {
+            NativeDesktop.probe(self)
+            return
+        }
+        #endif
         if ProcessInfo.processInfo.environment["INKFLIT_TEXT_SCRIPTS_TEST"] == "1" {
             NativeTextScriptTest.start(self)
             return
@@ -22,9 +28,12 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["INKFLIT_AUTOMATION_UI_TEST"] == "1" {
             NativeCodeEditingTest.startAutomationUI(self)
         }
+        #if INKFLIT_INTERACTIVE
         if ProcessInfo.processInfo.environment["INKFLIT_TEST_BACKDROP"] == "1" {
             NativeCodeEditingTest.installBackdrop(self)
+            return
         }
+        #endif
         if ProcessInfo.processInfo.environment["INKFLIT_NATIVE_TEST"] == "1" {
             NativeCodeEditingTest.start(self)
         }
@@ -72,6 +81,7 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["INKFLIT_ONBOARDING_COLLISION_TEST"] == "1" {
             NativeCodeEditingTest.testOnboardingCollision(self)
         }
+        #if INKFLIT_INTERACTIVE
         if ProcessInfo.processInfo.environment["INKFLIT_PLACEMENT_TEST"] == "1" {
             NativeCodeEditingTest.startPlacement(self)
         }
@@ -84,6 +94,7 @@ extension AppDelegate {
         if ProcessInfo.processInfo.environment["INKFLIT_HEADER_DRAG_TEST"] == "1" {
             NativeCodeEditingTest.startHeaderDrag(self)
         }
+        #endif
         if ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_ACCENT_TEST"] == "1" {
             NativeCodeEditingTest.startSettingsAccent(self)
         }

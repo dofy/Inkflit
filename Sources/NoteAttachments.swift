@@ -319,7 +319,11 @@ final class ImagePreviewCanvas: NSView {
 
 final class ImagePreviewPanel: NSPanel {
     var didDismiss: (() -> Void)?
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    override var canBecomeKey: Bool { false }
+    #else
     override var canBecomeKey: Bool { true }
+    #endif
     let canvas: ImagePreviewCanvas
 
     init(image: NSImage, name: String, screen: NSScreen) {

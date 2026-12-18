@@ -1,7 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if [[ $# == 0 ]]; then bash scripts/test-script-engine.sh; fi
+if [[ $# -gt 1 ]]; then echo "Expected a single scenario" >&2; exit 2; fi
+if [[ $# == 0 && -z "${INKFLIT_QUEUE_GROUP:-}" ]]; then bash scripts/test-script-engine.sh; fi
+case "${1:-}" in
+  ""|--attachments|--vim-clipboard|--focus-probe|--text-scripts) ;;
+  *) echo "Unknown native scenario" >&2; exit 2 ;;
+esac
 source scripts/native-test-common.sh
 setup_native_test inkflit-native-test nativetest InkflitNativeTest.app
 if [[ $# == 0 || "${1:-}" == "--text-scripts" ]]; then
@@ -16,6 +21,12 @@ sys.exit(subprocess.run([sys.argv[1]], timeout=50).returncode)' "$test_app/Conte
   [[ "$(cat "$test_dir/text-tools/moved/notes/YQ.md")" == original ]]
   echo 'PASS quit cancels pending script without writeback'
   if [[ "${1:-}" == "--text-scripts" ]]; then exit 0; fi
+fi
+if [[ "${1:-}" == --focus-probe ]]; then
+  printf '%s' '{"notes":[{"id":"probe","content":"","updated":"1"}],"selected":"probe"}' > "$test_dir/notes.json"
+  INKFLIT_ISOLATED_TEST=1 INKFLIT_DATA_PATH="$test_dir/notes.json" INKFLIT_FOCUS_PROBE=1 \
+    python3 -c 'import subprocess,sys; sys.exit(subprocess.run([sys.argv[1]],timeout=15).returncode)' "$test_app/Contents/MacOS/Inkflit"
+  exit 0
 fi
 python3 - "$test_dir/attachments-store" "$test_app/Contents/MacOS/Inkflit" "${1:-}" <<'PY'
 import base64, json, os, pathlib, subprocess, sys

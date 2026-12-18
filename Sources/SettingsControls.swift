@@ -74,6 +74,10 @@ final class ShortcutField: NSButton {
     }
 }
 final class SettingsWindow: NSWindow {
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+    #endif
     weak var shortcutField: ShortcutField?
     weak var previewWindow: NSWindow?
 

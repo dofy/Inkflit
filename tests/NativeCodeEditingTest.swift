@@ -2,14 +2,15 @@ import AppKit
 import WebKit
 import ApplicationServices
 
-// Compiled only by scripts/test-native.sh. Drives the real app's NSWindow and
-// WKWebView with AppKit keyboard events while using an isolated data file.
+// L4 sends page-local DOM events to a real WKWebView. Only the explicitly
+// selected interactive cases compile the AppKit keyboard and pointer drivers.
 final class NativeCodeEditingTest {
     private let app: AppDelegate
     private let unit: String
     private var completedText = ""
     private var streamStartedAt: TimeInterval = 0
     private static var running: NativeCodeEditingTest?
+    #if INKFLIT_INTERACTIVE
     private static var backdropWindow: NSWindow?
 
     static func installBackdrop(_ app: AppDelegate) {
@@ -37,6 +38,7 @@ final class NativeCodeEditingTest {
             }
         }
     }
+    #endif
 
     init(_ app: AppDelegate) {
         self.app = app
@@ -160,6 +162,7 @@ final class NativeCodeEditingTest {
             }
         }
     }
+    #if INKFLIT_INTERACTIVE
     static func startPlacement(_ app: AppDelegate) {
         running=NativeCodeEditingTest(app)
         running?.focusNoteEditor { running?.testPlacement() }
@@ -577,6 +580,7 @@ final class NativeCodeEditingTest {
             }
         }
     }
+    #endif
     static func startSettingsAccent(_ app: AppDelegate) {
         running=NativeCodeEditingTest(app)
         running?.focusNoteEditor { running?.testSettingsAccent() }
@@ -711,12 +715,16 @@ final class NativeCodeEditingTest {
         """, completion)
     }
     private func testSettingsAccent() {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        guard let screen = NSScreen.main, !app.window.isKeyWindow else { fail("no reference screen for offscreen window") }
+        #else
         guard let screen = app.window.screen else { fail("no screen for note window") }
+        #endif
         let visible = screen.visibleFrame
         let defaultSize = WindowPlacement.defaultSize(in: visible.size)
         let defaults = UserDefaults.standard
         let size = NSSize(width: defaultSize.width - 24, height: defaultSize.height - 32)
-        app.window.setFrame(NSRect(origin: .zero, size: size), display: false)
+        app.window.setFrame(NSRect(origin: app.window.frame.origin, size: size), display: false)
         guard defaults.dictionary(forKey: "windowSize") != nil else { fail("custom size was not saved") }
         app.showSettings()
         guard let settings=app.settingsController else { fail("settings unavailable") }
@@ -980,6 +988,7 @@ final class NativeCodeEditingTest {
         app.showSettings()
         guard let settings = app.settingsController else { fail("settings missing") }
         guard settings.testTabCount() == SettingsController.Tab.allCases.count else { fail("settings tabs are missing") }
+        #if INKFLIT_INTERACTIVE
         if let directory = ProcessInfo.processInfo.environment["INKFLIT_SETTINGS_CAPTURE_DIR"], !directory.isEmpty {
             for tab in [SettingsController.Tab.general, .appearance, .edit, .snippets, .data, .mcp] {
                 settings.select(tab); settings.window?.contentView?.layoutSubtreeIfNeeded(); settings.window?.displayIfNeeded()
@@ -987,9 +996,12 @@ final class NativeCodeEditingTest {
                 // screencapture draws the real window, text and controls included.
                 let capture = Process(); capture.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
                 capture.arguments = ["-x", "-o", "-l\(settings.window?.windowNumber ?? 0)", "\(directory)/settings-\(tab.rawValue).png"]
-                try? capture.run(); capture.waitUntilExit()
+                do { try capture.run() } catch { fail("could not run settings capture: \(error)") }
+                capture.waitUntilExit()
+                guard capture.terminationStatus == 0 else { fail("settings capture failed") }
             }
         }
+        #endif
         settings.select(.snippets)
         let editor = settings.testSnippetsEditor()
         guard editor.testIsEditable(), editor.testRows().isEmpty else { fail("snippets editor should start empty") }
@@ -1619,12 +1631,19 @@ final class NativeCodeEditingTest {
                        "env\nHOST=******\n~~~ts\ncount = 42\n~~~\nPORT=******\n~~~ts\nOTHER=******",
                        "recovery recognizes complete embedded code blocks in env pages")
                 print("PASS environment block and page, clipboard payloads, Vim Insert reveal and protected Normal edits")
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                testCommandHistoryOrder()
+                #else
                 testGlobalShortcutToasts()
+                #endif
             } catch { fail("environment editor: \(error)") }
         }
     }
 
     private func testProtectedNote() {
+        #if !INKFLIT_INTERACTIVE
+        app.testProtectionFocus = true
+        #endif
         Task { @MainActor in
             do {
                 _ = try await app.web.callAsyncJavaScript(#"""
@@ -1850,6 +1869,10 @@ final class NativeCodeEditingTest {
                 _ = try await app.web.callAsyncJavaScript("await window.testTwoUnlockedNotes()", contentWorld: .page)
                 UserDefaults.standard.set(WindowPinMode.keepOpen.rawValue, forKey: "windowPinMode")
                 WindowPinMode.keepOpen.apply(to: app.window)
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                app.testProtectionFocus = false
+                app.windowDidResignKey(Notification(name: NSWindow.didResignKeyNotification, object: app.window))
+                #else
                 _ = try await app.web.evaluateJavaScript("window.webkit.messageHandlers.inkflitAttachment.postMessage({action:'choose',noteID:JSON.parse(window.exportNotesJSON()).selected}); true")
                 for _ in 0..<100 where app.window.attachedSheet == nil { try await Task.sleep(nanoseconds: 20_000_000) }
                 guard let picker = app.window.attachedSheet as? NSOpenPanel else { fail("attachment sheet did not open") }
@@ -1860,10 +1883,16 @@ final class NativeCodeEditingTest {
                 guard app.window.isKeyWindow else { fail("attachment sheet did not give focus back to the note") }
                 let other = NSWindow(contentRect: NSRect(x: 20, y: 20, width: 100, height: 80), styleMask: .titled, backing: .buffered, defer: false)
                 other.makeKeyAndOrderFront(nil)
+                #endif
                 _ = try await app.web.callAsyncJavaScript("await window.testLockedAfterBlur()", contentWorld: .page)
                 guard app.window.isVisible, !app.window.isKeyWindow else { fail("pinned note did not stay visible in the background") }
+                #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+                app.testProtectionFocus = true
+                app.windowDidBecomeKey(Notification(name: NSWindow.didBecomeKeyNotification, object: app.window))
+                #else
                 app.window.makeKeyAndOrderFront(nil)
                 other.orderOut(nil)
+                #endif
                 key(36, "\r")
                 _ = try await app.web.callAsyncJavaScript("""
                     const error = document.getElementById('protection-error');
@@ -1896,6 +1925,7 @@ final class NativeCodeEditingTest {
         }
     }
 
+    #if INKFLIT_INTERACTIVE
     private func testGlobalShortcutToasts() {
         chooseTestCommand("clear shortcut") { [self] in
             waitForCommandToast(L("settings.globalShortcutCleared")) { [self] in
@@ -1928,22 +1958,37 @@ final class NativeCodeEditingTest {
             }
         }
     }
+    #endif
     private func testCommandHistoryOrder() {
+        #if INKFLIT_INTERACTIVE
         let expected = ["reset-shortcut", "clear-shortcut", "copy-code-block", "format-note", "increase-editor-font-size",
                         "decrease-editor-font-size", "new-note", "toggle-vim"]
+        #else
+        let expected = ["copy-code-block", "format-note", "increase-editor-font-size",
+                        "decrease-editor-font-size", "new-note", "toggle-vim"]
+        #endif
         guard UserDefaults.standard.stringArray(forKey: "commandPaletteHistory") == expected else {
             fail("command palette history did not preserve execution order")
         }
         guard app.editorTypography().size == 15 else { fail("editor font size did not survive restart") }
         key(35, "P", "p", [.command, .shift])
-        waitForJavaScript("""
+        #if INKFLIT_INTERACTIVE
+        let condition = """
             document.activeElement.id === 'command-input'
               && document.querySelector('#command-option-0[aria-selected=true] .palette-row-title')?.textContent === '\(L("palette.resetShortcut"))'
               && document.querySelector('#command-option-1 .palette-row-title')?.textContent === '\(L("settings.clearGlobalShortcut"))'
               && getComputedStyle(document.querySelector('.cm-content')).fontSize === '15px'
               && !document.getElementById('command-toast').textContent
-            """) { [self] in
-            print("PASS command history keeps the last two distinct commands at the top")
+            """
+        #else
+        let condition = """
+            document.activeElement.id === 'command-input'
+              && getComputedStyle(document.querySelector('.cm-content')).fontSize === '15px'
+              && !document.getElementById('command-toast').textContent
+            """
+        #endif
+        waitForJavaScript(condition) { [self] in
+            print("PASS command history and typography")
             if ProcessInfo.processInfo.environment["INKFLIT_COMMAND_HISTORY_RESTART_TEST"] == "1" {
                 chooseTestCommand("mcp") { [self] in
                     later { [self] in
@@ -1988,7 +2033,6 @@ final class NativeCodeEditingTest {
         guard settings.testMCPSettings(in: bin, expected: [.json], selected: "JSON")
         else { fail("Removing the selected client should fall back to JSON") }
     }
-
     static func startDeleteNotices(_ app: AppDelegate) {
         running=NativeCodeEditingTest(app);app.showWindow()
         running?.focusNoteEditor { running?.testDeleteNotices() }
@@ -2339,6 +2383,11 @@ final class NativeCodeEditingTest {
         settings.testToggleVim()
         guard !app.vimEnabled() && !settings.testVimSwitchState() else { fail("Vim preference not saved") }
         settings.window?.orderOut(nil); app.showWindow()
+        #if INKFLIT_INTERACTIVE
+        let focusCondition = "document.hasFocus()"
+        #else
+        let focusCondition = "document.activeElement?.matches('.cm-content')"
+        #endif
         waitForJavaScript("""
             (() => {
                 const created = document.getElementById('created');
@@ -2346,7 +2395,7 @@ final class NativeCodeEditingTest {
                 const footer = document.querySelector('footer');
                 const left = footer.getBoundingClientRect().left + parseFloat(getComputedStyle(footer).paddingLeft);
                 const timestamp = created.getBoundingClientRect();
-                return document.hasFocus() && !created.hidden && Math.abs(timestamp.left - left) < 1
+                return \(focusCondition) && !created.hidden && Math.abs(timestamp.left - left) < 1
                     && shortcut.getBoundingClientRect().left > timestamp.right;
             })()
             """) { [self] in
@@ -3429,10 +3478,20 @@ final class NativeCodeEditingTest {
     }
     private func fail(_ message: String) -> Never { app.restoreInputSource(); fputs("FAIL: \(message)\n", stderr); exit(1) }
     private func key(_ code: UInt16, _ text: String, _ unmodified: String? = nil, _ flags: NSEvent.ModifierFlags = []) {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        let input = NativeDesktop.keyInput(code, text, unmodified ?? text, flags)
+        app.web.callAsyncJavaScript("return window.nativeTestKey(input)", arguments: ["input": input],
+                                   in: nil, in: .page) { [self] result in
+            guard case .success(let value) = result, value as? Bool == true else {
+                fail("DOM input rejected for key \(code): \(result)")
+            }
+        }
+        #else
         for type in [NSEvent.EventType.keyDown, .keyUp] {
             guard let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: app.window.windowNumber, context: nil, characters: text, charactersIgnoringModifiers: unmodified ?? text, isARepeat: false, keyCode: code) else { fail("could not create keyboard event") }
             app.window.sendEvent(event)
         }
+        #endif
     }
     private func later(_ block: @escaping () -> Void) { DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: block) }
     private func waitForJavaScript(_ condition: String, timeout: TimeInterval = 3, _ completion: @escaping () -> Void) {
@@ -3448,19 +3507,35 @@ final class NativeCodeEditingTest {
         }
     }
     private func focusNoteEditor(_ completion: @escaping () -> Void) {
+        #if INKFLIT_INTERACTIVE
         app.showWindow()
-        waitForEditorFocus(until: ProcessInfo.processInfo.systemUptime + 2, completion)
+        #else
+        if !app.window.isVisible { app.showWindow() }
+        #endif
+        app.web.evaluateJavaScript("window.focusEditor(); true") { [self] result, error in
+            guard error == nil, result as? Bool == true else { fail("editor focus request: \(String(describing: error))") }
+            waitForEditorFocus(until: ProcessInfo.processInfo.systemUptime + 2, completion)
+        }
     }
     private func waitForEditorFocus(until deadline: TimeInterval, _ completion: @escaping () -> Void) {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        let focused = "document.activeElement?.matches('.cm-content') && document.activeElement.cmTile.root.view.hasFocus"
+        #else
         let focused = "document.hasFocus() && document.activeElement?.matches('.cm-content')"
+        #endif
         app.web.evaluateJavaScript(focused) { [self] value, error in
-            if app.window.isKeyWindow, value as? Bool == true {
+            if let error { fail("editor focus query: \(error)") }
+            #if INKFLIT_INTERACTIVE
+            let validWindow = app.window.isKeyWindow
+            #else
+            let validWindow = !app.window.isKeyWindow && !NSApp.isActive
+            #endif
+            if validWindow, value as? Bool == true {
                 completion()
             } else if ProcessInfo.processInfo.systemUptime >= deadline {
                 fail("note editor did not regain keyboard focus (key window: \(app.window.isKeyWindow), WebKit: \(String(describing: value)), error: \(String(describing: error)))")
             } else {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [self] in
-                    app.showWindow()
                     waitForEditorFocus(until: deadline, completion)
                 }
             }

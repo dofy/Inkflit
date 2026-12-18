@@ -209,11 +209,20 @@ final class RecoveryBrowser: NSWindowController, NSWindowDelegate, NSTableViewDa
         self.root = root.resolvingSymlinksInPath().standardizedFileURL
         self.noteKey = noteID.map(NoteFiles.noteKey)
         self.restore = restore
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 516),
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        typealias BrowserPanel = BackgroundPanel
+        #else
+        typealias BrowserPanel = NSPanel
+        #endif
+        let panel = BrowserPanel(contentRect: NSRect(x: 0, y: 0, width: 680, height: 516),
                             styleMask: standalone ? [.titled, .closable] : [.titled], backing: .buffered, defer: false)
         super.init(window: panel)
         NotificationCenter.default.addObserver(self, selector: #selector(protectionChanged(_:)), name: Self.protectionChanged, object: nil)
         panel.title = L("recovery.title")
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        panel.delegate = self
+        panel.hidesOnDeactivate = false
+        #endif
         if standalone {
             panel.delegate = self
             panel.hidesOnDeactivate = false

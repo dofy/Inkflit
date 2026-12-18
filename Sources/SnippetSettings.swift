@@ -161,6 +161,9 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
     // MARK: Placeholders
     func refreshPlaceholders() { loadPlaceholders? { [weak self] list in self?.placeholders = list } }
     @objc private func showAvailability() {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("unexpected availability sheet")
+        #else
         guard let window, window.attachedSheet == nil else { return }
         loadControls? { [weak self, weak window] controls in
             guard let window, window.isVisible, window.attachedSheet == nil, let self else { return }
@@ -177,6 +180,7 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
             alert.addButton(withTitle: L("settings.snippetDone"))
             alert.beginSheetModal(for: window)
         }
+        #endif
     }
     private func placeholderSubmenu(_ title: String, in menu: NSMenu) -> NSMenu {
         if let submenu = menu.item(withTitle: title)?.submenu { return submenu }
@@ -311,6 +315,9 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         }
     }
     private func chooseSnippet(title: String, confirm: String, _ choose: @escaping (Int) -> Void) {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("unexpected snippet picker")
+        #else
         guard editable, let window, window.attachedSheet == nil else { return }
         let alert = NSAlert()
         alert.messageText = title
@@ -333,6 +340,7 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
         alert.beginSheetModal(for: window) { response in
             if response == .alertFirstButtonReturn { choose(picker.indexOfSelectedItem) }
         }
+        #endif
     }
 
     private func updateControls() {

@@ -16,6 +16,7 @@ record.write_text(json.dumps({'beforeIndex': base64.b64encode(index('1')).decode
     'afterIndex': base64.b64encode(index('2')).decode(),
     'bodies': [{'id': 'test', 'before': 'old', 'after': 'new'}], 'deletions': [], 'date': 0}))
 PY
+if [[ "$interactive" != system-quit ]]; then
 for first_launch in 1 0; do
   INKFLIT_ISOLATED_TEST=1 INKFLIT_FILE_STORAGE_TEST=1 INKFLIT_DATA_PATH="$test_dir/store/index.json" INKFLIT_RECOVERY_CONFLICT_TEST=1 INKFLIT_RECOVERY_FIRST_LAUNCH="$first_launch" python3 - "$test_app/Contents/MacOS/Inkflit" <<'PY'
 import subprocess, sys
@@ -26,7 +27,10 @@ except subprocess.TimeoutExpired:
 sys.exit(result.returncode)
 PY
 done
-for mode in reopen quit-merge quit rebuild palettes; do
+fi
+modes=(reopen quit-merge quit rebuild palettes)
+if [[ "$interactive" == system-quit ]]; then modes=(quit-merge); fi
+for mode in "${modes[@]}"; do
   root="$test_dir/$mode"
   mkdir -p "$root"/{notes,backups,trash}
   printf alpha > "$root/notes/YQ.md"
@@ -43,7 +47,10 @@ try:
             if (root/'ready-to-quit').exists(): break
             time.sleep(.05)
         else: sys.exit('FAIL: window not ready for system quit')
-        subprocess.run(['swift', '-e', 'import AppKit; guard let app = NSRunningApplication(processIdentifier: ' + str(app.pid) + '), app.terminate() else { exit(1) }'], check=True, timeout=30)
+        if os.environ.get('INKFLIT_INTERACTIVE_CASE') == 'system-quit':
+            subprocess.run(['swift', '-e', 'import AppKit; guard let app = NSRunningApplication(processIdentifier: ' + str(app.pid) + '), app.terminate() else { exit(1) }'], check=True, timeout=30)
+        else:
+            (root/'request-quit').touch()
     if app.wait(timeout=20): sys.exit('FAIL: ' + mode)
 finally:
     if app.poll() is None: app.kill(); app.wait()

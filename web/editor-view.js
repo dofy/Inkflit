@@ -171,11 +171,20 @@ function unmountEditor(keepHistory) {
   app.editor = null;
 }
 
+// Only the isolated native harness defines this build flag. WebKit reports
+// document.hasFocus() as false in a non-key window. Keep the active element
+// check on this editor instance, including when a palette steals DOM focus.
+const NoteEditorView = typeof INKFLIT_BACKGROUND !== 'undefined' && INKFLIT_BACKGROUND
+  ? class extends EditorView {
+      get hasFocus() { return this.root.activeElement === this.contentDOM; }
+    }
+  : EditorView;
+
 function mountEditor(id, focus = true) {
   app.state.selected = id;
   const locked = isProtected(current().content) && !draft;
   const cached = app.editorCache.get(id);
-  app.editor = new EditorView({ parent: $('editor'), state: cached?.state ?? makeState(locked ? '' : draft?.text ?? current().content, locked), scrollTo: cached?.scroll });
+  app.editor = new NoteEditorView({ parent: $('editor'), state: cached?.state ?? makeState(locked ? '' : draft?.text ?? current().content, locked), scrollTo: cached?.scroll });
   stopWritingFocus();
   bindVimMode();
   refreshNav(); refreshAttachments(app.editor.state); refreshInsights(); displayProtection(null, locked && focus);
