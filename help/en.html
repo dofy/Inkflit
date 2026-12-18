@@ -121,8 +121,8 @@
     <li>Snippets do not appear inside code or right after a letter, so e-mail addresses are left alone.</li>
   </ul>
   <h4>Your own snippets</h4>
-  <p>Add your own in <b>Settings → Snippets</b> or with <b>Manage snippets</b> in the command palette. They are saved in <code>snippets.json</code> in the notes folder, so they move and back up with your notes.</p>
-  <p>Use <b>Snippet availability</b> in Settings → Snippets to turn groups or individual built-in snippets on and off. Toggle <b>Custom snippets</b> there to hide all your own snippets, or uncheck <b>Enabled</b> beside a single row. Disabled snippets are hidden from suggestions and the placeholder picker. Placeholders already in a template still expand.</p>
+  <p>Add your own in <b>Settings → Snippets &amp; Scripts → Snippets (@)</b> or with <b>Manage snippets</b> in the command palette. They are saved in <code>snippets.json</code> in the notes folder, so they move and back up with your notes.</p>
+  <p>Use <b>Snippet availability</b> in Settings → Snippets &amp; Scripts → Snippets (@) to turn groups or individual built-in snippets on and off. Toggle <b>Custom snippets</b> there to hide all your own snippets, or uncheck <b>Enabled</b> beside a single row. Disabled snippets are hidden from suggestions and the placeholder picker. Placeholders already in a template still expand.</p>
   <ul>
     <li><b>One trigger, several rows:</b> like macOS text replacements. Put a few addresses under <code>addr</code>; <code>@addr</code> lists them all and inserts the first by default.</li>
     <li><b>Same name as a built-in word:</b> your row comes first, so your own <code>date</code> becomes the default.</li>
@@ -164,6 +164,38 @@
     <li>A snippet whose value takes a moment (an IP address): if you move the caret meanwhile, it is not pulled back.</li>
   </ul>
   <p>Command-click an underlined URL in a note to open it.</p>
+</section>
+
+<section id="text-scripts">
+  <h2>Text scripts</h2>
+  <p class="lead">Use a script to change case, format JSON or remove duplicate lines. Select the text to change first. With no text selected, the script processes the whole note.</p>
+  <ol>
+    <li>Select <code>blue</code>, press <kbd>⌘⇧B</kbd> and search for Uppercase.</li>
+    <li>Check the source, choose the built-in script and press <kbd>Enter</kbd>. The selected word becomes <code>BLUE</code>. Recently used scripts appear first.</li>
+    <li>Press <kbd>⌘⇧R</kbd> to run the last script on the current selection or note. If its file changed or was replaced, you may need to choose it again. Press <kbd>⌘⇧P</kbd> to find script commands under Text Tools.</li>
+  </ol>
+  <h3>Multiple cursors and selections</h3>
+  <ul>
+    <li>Hold <kbd>⌘</kbd> and click to add a cursor. Hold <kbd>⌥</kbd> and drag to select a rectangle, with one range per line.</li>
+    <li>Type to edit all positions together. <kbd>Enter</kbd> inserts a plain line break at each position, replacing selected text and skipping list continuation.</li>
+    <li>With only empty cursors, the script runs once on the whole note. If any text is selected, the script runs separately for each range. The script receives an empty string at each cursor with no selection.</li>
+  </ul>
+  <p>In the current editor, press <kbd>⌘Z</kbd> once to undo all the script’s edits together. In Vim Normal mode, use <kbd>u</kbd>.</p>
+  <h3>Results and privacy</h3>
+  <ul>
+    <li><b>Run only scripts you trust.</b> Even if you select one word, a script can read the entire note through <code>state.fullText</code>. Unlock encrypted notes first. Locking a note again cancels pending work on it.</li>
+    <li>Each note can run one script at a time. On an unencrypted note, work can continue after you switch notes or hide the window. System notifications show only the status. Click one to return to the original note in the same library. If notifications are disabled, look for a status message when you reopen the window. Quitting Inkflit or changing storage locations cancels pending work.</li>
+    <li>If the note has changed, the result won’t overwrite your edits. When the message offers Copy full text, copy the result to compare it elsewhere. Inkflit skips the update if the script changes protected block markers, throws an exception or times out after 3 seconds.</li>
+    <li>A script can call <code>state.postError</code> to display a warning and still make edits. Check the result when you see a warning.</li>
+  </ul>
+  <h3>Add and manage scripts</h3>
+  <p>Open Settings → Snippets &amp; Scripts → Text Scripts or choose Manage Text Scripts in the command palette. Filter by source or show scripts that failed to load.</p>
+  <ul>
+    <li>New Script… creates a uniquely named <code>.js</code> file in the <code>scripts/</code> folder in your notes directory and opens it in the default editor. Keep the Boop metadata header and choose a recognizable <code>name</code>. The template uses Boop API v1. Write a synchronous <code>main(state)</code> function that updates <code>state.text</code>. Use <code>require</code> to load bundled modules such as <code>@boop/base64</code>.</li>
+    <li>The script palette and script settings detect saved changes while open. You can also choose Reload Scripts. Failed scripts appear first. Select one to see the reason. Other scripts remain available.</li>
+    <li>An enabled user script takes precedence over a built-in script with the same name. Disable it to reveal the built-in script if it’s still enabled. Inkflit remembers disabled scripts by source and filename, even across libraries.</li>
+    <li>Built-in scripts are read-only. You can open user scripts in an editor or confirm deletion to move them to the Trash. Choose Show Folder in Finder to see the files. Moving your notes to a new location copies <code>scripts/</code> too and leaves the original folder intact.</li>
+  </ul>
 </section>
 
 <section id="blocks">
@@ -464,7 +496,7 @@ ans / 2 =
       <tr><td>General</td><td>Launch at login, language, the global shortcut</td></tr>
       <tr><td>Appearance</td><td>Editor font, font size and window size reset.</td></tr>
       <tr><td>Edit</td><td>Vim mode, Double Esc to hide, Sync Vim clipboard with macOS, code indentation, code line numbers, relative line numbers</td></tr>
-      <tr><td>Snippets</td><td>Custom snippets and <a href="#writing">snippet availability</a></td></tr>
+      <tr><td>Snippets &amp; Scripts</td><td>Custom snippets, <a href="#writing">snippet availability</a>, and <a href="#text-scripts">Text Scripts</a></td></tr>
       <tr><td>Data</td><td>Notes folder, automatic backups, previous versions, Trash, index recovery</td></tr>
       <tr><td>About</td><td>Installed version, Restore Guide Notes, and Open help</td></tr>
     </tbody>
@@ -488,6 +520,7 @@ ans / 2 =
   <p>Everything stays on your Mac. Each note is a UTF-8 Markdown file:</p>
   <pre><code>~/Documents/Inkflit/
   notes/       one .md file per note
+  scripts/     user scripts and libraries
   index.json   order and the selected note
   backups/     previous versions
   trash/       deleted notes</code></pre>

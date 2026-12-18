@@ -47,6 +47,9 @@
     {
       "title": {"en": "Editing", "zh-Hans": "编辑", "zh-Hant": "編輯", "ja": "編集"},
       "rows": [
+        {"keys": ["⌘"], "en": "Hold and click to add a cursor", "zh-Hans": "按住并点击，添加光标", "zh-Hant": "按住並點按，新增游標", "ja": "押しながらクリックしてカーソルを追加"},
+        {"keys": ["⌥"], "en": "Hold and drag for a rectangular selection", "zh-Hans": "按住并拖动，进行矩形选择", "zh-Hant": "按住並拖曳，選取矩形區域", "ja": "押しながらドラッグして矩形選択"},
+        {"keys": ["Enter"], "en": "With multiple cursors or selections, insert a plain line break at each position", "zh-Hans": "多光标或多选区输入时，在每个位置插入普通换行", "zh-Hant": "使用多個游標或選取範圍輸入時，在各處插入一般換行", "ja": "複数のカーソルや選択範囲での入力時に各位置に通常の改行を挿入"},
         {"keys": ["⌘+", "⌘-"], "en": "Increase / decrease the editor font size (⌘= also increases it)", "zh-Hans": "增大 / 减小编辑器字号（⌘= 也可放大）", "zh-Hant": "放大 / 縮小編輯器字型（⌘= 也可放大）", "ja": "エディタの文字を拡大 / 縮小（⌘= でも拡大）"},
         {"keys": ["⌘↩"], "en": "Toggle the current checklist or Markdown task", "zh-Hans": "切换当前清单项或 Markdown 任务的完成状态", "zh-Hant": "切換目前清單項目或 Markdown 待辦的完成狀態", "ja": "現在のチェック項目または Markdown タスクの完了状態を切り替える"},
         {"keys": ["⌘⌥A"], "en": "Choose files to attach", "zh-Hans": "选择要添加的附件", "zh-Hant": "選擇要加入的附件", "ja": "追加する添付ファイルを選択"},
