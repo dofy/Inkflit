@@ -13,6 +13,7 @@ except subprocess.TimeoutExpired: sys.exit('FAIL: command palette test timed out
 if result.returncode: sys.exit(result.returncode)
 PY
 done
+if [[ "$interactive" == shortcut ]]; then exit 0; fi
 store="$test_dir/note-order"
 mkdir -p "$store/notes" "$store/backups" "$store/trash"
 printf '%s' 'initial' > "$store/notes/Zmlyc3Q.md"

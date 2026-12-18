@@ -80,6 +80,14 @@ enum NativeConsistencyTest {
             for _ in 0..<100 where app.window.isVisible { try await Task.sleep(for: .milliseconds(20)) }
             guard !app.window.isVisible, app.testSaveRetryScheduled else { throw Failure.check("save conflict while hidden") }
             try Data().write(to: app.storageURL.deletingLastPathComponent().appendingPathComponent("ready-to-quit"))
+            #if !INKFLIT_INTERACTIVE
+            let request = app.storageURL.deletingLastPathComponent().appendingPathComponent("request-quit")
+            for _ in 0..<100 where !FileManager.default.fileExists(atPath: request.path) {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            guard FileManager.default.fileExists(atPath: request.path) else { throw Failure.check("missing quit request") }
+            NSApp.terminate(nil)
+            #endif
             return
         }
         guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command,

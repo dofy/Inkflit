@@ -3,10 +3,12 @@
   "version": "0.10.2",
   "description": "",
   "scripts": {
-    "build:web": "esbuild web/editor.js --bundle --minify --format=iife --target=safari16 --outfile=web/dist/editor.js",
+    "build:web": "esbuild web/editor.js --bundle --minify --format=iife --target=safari16 --define:INKFLIT_BACKGROUND=false --outfile=web/dist/editor.js",
     "build": "bash scripts/build.sh",
     "test": "node --test tests/*.test.mjs",
     "test:native": "bash scripts/test-native.sh",
+    "test:native:interactive": "bash scripts/test-native-interactive.sh",
+    "test:guard": "bash scripts/test-guard.sh",
     "test:storage": "bash scripts/test-storage.sh",
     "test:recovery": "bash scripts/test-recovery.sh"
   },

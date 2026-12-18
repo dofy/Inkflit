@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/native-test-common.sh
+[[ "$interactive" == placement ]] || { echo 'Use test:native:interactive with placement' >&2; exit 2; }
 setup_native_test inkflit-placement placement Test.app
 printf '%s' '{"notes":[{"id":"first","content":"test","updated":"1"}],"selected":"first"}' > "$test_dir/notes.json"
 for restart in 0 1 legacy v2; do

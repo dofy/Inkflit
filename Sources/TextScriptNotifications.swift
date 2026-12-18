@@ -18,14 +18,18 @@ final class TextScriptNotifications: NSObject, UNUserNotificationCenterDelegate 
     init(app: AppDelegate) {
         self.app = app
         super.init()
+        #if !INKFLIT_NATIVE_TEST
         if !app.isolatedTest { UNUserNotificationCenter.current().delegate = self }
+        #endif
     }
 
     func requestAccess() {
+        #if !INKFLIT_NATIVE_TEST
         guard permission == nil, app?.isolatedTest == false else { return }
         permission = Task {
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
         }
+        #endif
     }
 
     func post(status: String, noteID: String, root: URL) {
@@ -34,13 +38,11 @@ final class TextScriptNotifications: NSObject, UNUserNotificationCenterDelegate 
         content.body = L(status)
         content.userInfo = ["noteId": noteID, "store": ScriptListing.digest(root.path)]
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
-        guard app?.isolatedTest == false else {
-            #if INKFLIT_NATIVE_TEST
-            if testGranted { testRequests.append(request) }
-            else { fallback.append(status) }
-            #endif
-            return
-        }
+        #if INKFLIT_NATIVE_TEST
+        if testGranted { testRequests.append(request) }
+        else { fallback.append(status) }
+        #else
+        guard app?.isolatedTest == false else { return }
         Task {
             await permission?.value
             let center = UNUserNotificationCenter.current()
@@ -52,6 +54,7 @@ final class TextScriptNotifications: NSObject, UNUserNotificationCenterDelegate 
             do { try await center.add(request) }
             catch { fallback.append(status) }
         }
+        #endif
     }
 
     func opened() {

@@ -126,15 +126,24 @@ enum NativeAttachmentTest {
             try await Task.sleep(for: .milliseconds(20))
         }
         guard let preview else { throw Failure.check("image preview did not open") }
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        try check(preview.parent == nil && preview.frame.size == NSScreen.main?.frame.size &&
+                  !preview.isKeyWindow && preview.title == "shot [1].png", "offscreen preview size or title")
+        #else
         try check(preview.parent == nil && preview.frame == app.window.screen?.frame &&
                   preview.title == "shot [1].png", "preview window frame or title")
+        #endif
         try check(preview.isOpaque && preview.backgroundColor == EditorColorTheme.current.paper,
                   "image preview should use the selected theme’s solid background")
         try testPreviewZoom(preview)
         let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
                                       windowNumber: preview.windowNumber, context: nil, characters: "\u{1b}",
                                       charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53)!
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        preview.keyDown(with: escape)
+        #else
         preview.sendEvent(escape)
+        #endif
         try check(!preview.isVisible, "Escape did not close preview")
 
         fputs("Testing the attachment picker and storage\n", stderr)
@@ -151,6 +160,10 @@ enum NativeAttachmentTest {
             }
             throw Error('@attach missing');
             """#, contentWorld: .page)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        for _ in 0..<100 where app.testPickerCancellations == 0 { try await Task.sleep(for: .milliseconds(20)) }
+        try check(app.testPickerCancellations == 1, "@attach did not request a picker")
+        #else
         var picker: NSOpenPanel?
         for _ in 0..<100 {
             picker = app.window.attachedSheet as? NSOpenPanel
@@ -159,18 +172,25 @@ enum NativeAttachmentTest {
         }
         guard let picker else { throw Failure.check("@attach did not open the file picker") }
         try check(picker.canChooseFiles && picker.allowsMultipleSelection && !picker.canChooseDirectories, "file picker options")
+        #endif
         let frameLayer = app.window.contentView?.superview?.layer
         let radius = try await app.web.evaluateJavaScript("parseFloat(getComputedStyle(document.querySelector('.app')).borderTopLeftRadius)") as? NSNumber
         let editorRadius = CGFloat(radius?.doubleValue ?? 0)
         try check(app.window.hasShadow && app.window.backgroundColor.alphaComponent == 0, "transparent window with system shadow")
         try check(frameLayer?.masksToBounds == true && editorRadius > 0 &&
                   frameLayer?.cornerRadius == editorRadius, "sheet dimmer must share the editor corners")
+        #if INKFLIT_INTERACTIVE
         picker.cancel(nil)
+        #endif
         _ = try await app.web.callAsyncJavaScript("""
             document.querySelector('.cm-content').dispatchEvent(new KeyboardEvent('keydown', {
               key: 'Dead', code: 'KeyA', altKey: true, metaKey: true, bubbles: true, cancelable: true
             }));
             """, contentWorld: .page)
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        for _ in 0..<100 where app.testPickerCancellations == 1 { try await Task.sleep(for: .milliseconds(20)) }
+        try check(app.testPickerCancellations == 2, "Command-Option-A did not request a picker")
+        #else
         var shortcutPicker: NSOpenPanel?
         for _ in 0..<100 {
             shortcutPicker = app.window.attachedSheet as? NSOpenPanel
@@ -179,6 +199,7 @@ enum NativeAttachmentTest {
         }
         guard let shortcutPicker else { throw Failure.check("Command-Option-A did not open the file picker") }
         shortcutPicker.cancel(nil)
+        #endif
 
         let root = app.storageURL.deletingLastPathComponent()
         let snapshot = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<NoteSnapshot, Error>) in
@@ -361,7 +382,11 @@ enum NativeAttachmentTest {
             try await Task.sleep(for: .milliseconds(20))
         }
         guard let shortcutPreview else { throw Failure.check("Command-Shift-Return did not open the attachment at the cursor") }
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        shortcutPreview.keyDown(with: escape)
+        #else
         shortcutPreview.sendEvent(escape)
+        #endif
         try await testHideAfterSaveFailure(app, root: root)
         try await testAttachmentRecovery(app, root: root, attachment: attachment, otherFile: ordinary)
         try await testFileIcons(app)

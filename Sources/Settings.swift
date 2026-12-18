@@ -649,7 +649,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         refresh()
         if let error { loginMessage.stringValue = error }
     }
+    #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+    @objc private func openLoginSettings() { NativeDesktop.fail("opening System Settings") }
+    #else
     @objc private func openLoginSettings() { SMAppService.openSystemSettingsLoginItems() }
+    #endif
     @objc private func checkForUpdates() { updater?.checkForUpdates() }
     @objc private func automaticUpdatesChanged() {
         updater?.automaticallyChecksForUpdates = updateSwitch.state == .on
@@ -789,7 +793,9 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         helpButton.performClick(nil)
         let opened = helpWindow?.window?.isVisible == true
         helpWindow?.close()
+        #if INKFLIT_INTERACTIVE
         window?.makeKeyAndOrderFront(nil)
+        #endif
         return opened
     }
     func testGenerateOnboarding() -> Bool {
@@ -820,6 +826,9 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     }
     #endif
     @objc func chooseStoragePressed() {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("unexpected folder picker")
+        #else
         guard let window else { return }
         let panel = NSOpenPanel(); panel.title = L("settings.chooseNotesFolder"); panel.message = L("settings.notesLocationHint")
         panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.allowsMultipleSelection = false; panel.canCreateDirectories = true
@@ -832,6 +841,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                 if let error { self.storageMessage.stringValue = error; self.storageMessage.toolTip = error }
             }
         }
+        #endif
     }
     @objc private func backupChanged() {
         let defaults = UserDefaults.standard, mode = backupMode.selectedItem?.representedObject as? String ?? "limited"
@@ -852,16 +862,23 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         generateOnboarding { [weak self] error in
             guard let self else { return }
             self.onboardingButton.isEnabled = true
+            #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+            if let error { NativeDesktop.fail("guide creation: \(error)") }
+            #else
             if let error, let window = self.window {
                 let alert = NSAlert(); alert.messageText = L("error.createGuideNotes"); alert.informativeText = error
                 alert.beginSheetModal(for: window)
             }
+            #endif
         }
     }
     @objc func restoreBackupPressed() {
         browseRecovery(.backups)
     }
     @objc func rebuildPressed() {
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        NativeDesktop.fail("unexpected rebuild confirmation")
+        #else
         guard let window else { return }
         let alert = NSAlert(); alert.messageText = L("settings.rebuildIndexTitle")
         alert.informativeText = L("settings.rebuildIndexMessage")
@@ -872,6 +889,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                 self?.backupMessage.stringValue = error ?? L("settings.indexRebuilt")
             }
         }
+        #endif
     }
     private func browseRecovery(_ source: RecoverySource) {
         guard let window, window.attachedSheet == nil, let restoreNote else { return }
@@ -880,7 +898,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                                       currentOnly: false, restore: restoreNote)
         guard let sheet = browser.window else { return }
         recoveryBrowser = browser
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        browser.onClose = { [weak self] in self?.recoveryBrowser = nil }
+        NativeDesktop.present(sheet)
+        #else
         window.beginSheet(sheet) { [weak self] _ in self?.recoveryBrowser = nil }
+        #endif
     }
     // Entry points for the command palette.
     func openHelpWindow() { openHelp() }
@@ -892,7 +915,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                                  URLQueryItem(name: "theme", value: EditorColorTheme.current.id)]
         guard let url = components.url else { NSSound.beep(); return }
         if helpWindow == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+            #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+            typealias HelpWindow = BackgroundPanel
+            #else
+            typealias HelpWindow = NSWindow
+            #endif
+            let window = HelpWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.title = L("settings.helpWindowTitle"); window.isReleasedWhenClosed = false; window.center()
             let web = WKWebView(frame: .zero)
             web.navigationDelegate = helpLinks
@@ -901,7 +929,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         }
         // Reload each time so the current language is picked up.
         (helpWindow?.window?.contentView as? WKWebView)?.loadFileURL(url, allowingReadAccessTo: page.deletingLastPathComponent())
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        if let panel = helpWindow?.window { NativeDesktop.present(panel) }
+        #else
         helpWindow?.showWindow(nil); helpWindow?.window?.makeKeyAndOrderFront(nil)
+        #endif
     }
     func show(previewing note: NSWindow) {
         (window as? SettingsWindow)?.previewWindow = note
@@ -910,7 +942,11 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         #if INKFLIT_NATIVE_TEST
         if let value = ProcessInfo.processInfo.environment["INKFLIT_TEST_TAB"], let index = Int(value), let tab = Tab(rawValue: index) { select(tab) }
         #endif
+        #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+        if let window { NativeDesktop.present(window) }
+        #else
         showWindow(nil); NSApp.activate(ignoringOtherApps: true); window?.makeKeyAndOrderFront(nil)
+        #endif
     }
 }
 
@@ -919,7 +955,11 @@ final class HelpLinks: NSObject, WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+            #if INKFLIT_NATIVE_TEST && !INKFLIT_INTERACTIVE
+            NativeDesktop.fail("external help link")
+            #else
             NSWorkspace.shared.open(url); decisionHandler(.cancel); return
+            #endif
         }
         decisionHandler(.allow)
     }
