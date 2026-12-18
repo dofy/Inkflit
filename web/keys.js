@@ -2,7 +2,7 @@ import { getCM } from '@replit/codemirror-vim';
 import { completionStatus, closeCompletion, acceptCompletion, moveCompletionSelection, hasNextSnippetField, hasPrevSnippetField, nextSnippetField, prevSnippetField, clearSnippet } from '@codemirror/autocomplete';
 import { indentMore, indentLess } from '@codemirror/commands';
 import { app, $ } from './app.js';
-import { t } from './i18n.js';
+import { renderEscapeHint } from './toast.js';
 import { isEditing, prepareVimKey } from './editor-view.js';
 import { acceptBestSnippet, backSnippetMenu, snippetMenuIsEmpty } from './snippet-completion.js';
 import { activePalette, restoreLockedNoteFocus } from './palettes.js';
@@ -40,7 +40,7 @@ function vimEscapeToHide() {
   clearEscapeHint();
   if (confirmed) { runCommand('hide-window'); return; }
   const hint = $('escape-hint');
-  hint.textContent = t('editor.escapeToHide');
+  renderEscapeHint(hint);
   hint.hidden = false;
   escapeDeadline = now + escapeInterval;
   escapeTimer = setTimeout(clearEscapeHint, escapeInterval);

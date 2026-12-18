@@ -2038,43 +2038,126 @@ final class NativeCodeEditingTest {
         running?.focusNoteEditor { running?.testDeleteNotices() }
     }
     private func testDeleteNotices() {
+        func trace(_ stage: String) {
+            fputs("[delete] \(stage)\n", stderr)
+            fflush(stderr)
+        }
+        // Retain the assertion labels without printing note snapshots or WebKit paths.
+        func fail(_ message: String) -> Never {
+            self.fail(String(message.prefix { $0 != ":" }))
+        }
+        trace("confirmation probe -> JS")
         app.web.evaluateJavaScript("window.confirm=()=>{window.__deleteAsked=true;return false};true") { [self] _,error in
+            trace("confirmation probe returned")
             guard error == nil else { fail("could not install confirmation probe") }
             key(30,"]","]",.command);later { [self] in
                 sequence([{ self.key(34,"i") }, { self.key(7,"x") }, { self.key(53,"\u{1b}") }]) { [self] in
+                trace("rapid delete")
                 key(2,"d","d",.command);key(2,"d","d",.command)
                 DispatchQueue.main.asyncAfter(deadline:.now()+1) { [self] in
-                    app.web.evaluateJavaScript("""
-                        (() => {
+                    // A blocked page cannot fire its own timeout. Log before crossing into WebKit.
+                    trace("geometry -> JS")
+                    app.web.callAsyncJavaScript("""
+                        const unavailable = 'unavailable';
+                        let stage = 'cards', timer, expired = false, toast, animations;
+                        let rightDelta = unavailable, gap = unavailable, topDelta = unavailable;
+                        const metrics = () => `rightDelta=${rightDelta} gap=${gap} topDelta=${topDelta}`;
+                        function details() {
+                          const list = animations ?? toast?.getAnimations();
+                          const states = list ? `[${list.map(a => a.playState).join(',')}]` : unavailable;
+                          return `stage=${stage} className=${toast?.className ?? unavailable} ` +
+                            `animations=${list?.length ?? unavailable} playStates=${states} ` +
+                            `transform=${toast ? getComputedStyle(toast).transform : unavailable} devicePixelRatio=${window.devicePixelRatio}`;
+                        }
+                        function finishEntrance(element) {
+                          void element.offsetWidth; // Flush pending style and layout before enumerating animations.
+                          const own = element.getAnimations();
+                          for (const animation of own) {
+                            if (animation.animationName === 'inkflit-notice-in') animation.finish();
+                          }
+                          return own;
+                        }
+                        async function inspect() {
                           const stack = document.getElementById('delete-notices');
                           const first = stack.firstElementChild;
+                          for (const card of stack.children) finishEntrance(card);
                           const rect = first.getBoundingClientRect();
+                          stage = 'toast-ready';
                           window.showToast('toast.copied');
-                          const toast = document.getElementById('command-toast');
+                          toast = document.getElementById('command-toast');
+                          const status = toast.firstChild;
+                          await Promise.resolve(); // Let showToast's is-ready microtask run, even offscreen.
+                          if (expired) return;
+                          stage = 'toast-entrance';
+                          if (!status || toast.firstChild !== status || !toast.classList.contains('is-ready'))
+                            throw Error(`copy toast disappeared or changed before measurement: ${details()}`);
+                          animations = finishEntrance(toast);
+                          stage = 'geometry';
                           const feedback = toast.getBoundingClientRect();
+                          rightDelta = feedback.right - rect.right;
+                          gap = rect.top - feedback.bottom;
+                          topDelta = first.getBoundingClientRect().top - rect.top;
+                          if (!toast.textContent || !toast.isConnected ||
+                              !(feedback.width > 0 && feedback.height > 0) || getComputedStyle(toast).visibility !== 'visible' ||
+                              Number(getComputedStyle(toast).opacity) === 0)
+                            throw Error(`copy toast disappeared or changed before measurement: ${details()}`);
                           const surface = getComputedStyle(document.querySelector('.app'));
-                          for (const card of [first, toast]) {
-                            const style = getComputedStyle(card);
+                          for (const card of [toast, ...stack.children]) {
+                            const style = getComputedStyle(card), expected = (\(Self.noticeAppearance))(card, toast);
                             if (style.color !== surface.color || style.backgroundColor === surface.color ||
                                 style.backgroundColor === surface.backgroundColor)
                               throw Error('notice should retain the theme text on a tinted surface');
-                            if (['Top', 'Bottom', 'Left', 'Right'].some(side => style['border'+side+'Width'] !== '0px'))
+                            if (!expected.borderMatches)
                               throw Error('unexpected notice border');
-                            if (style.backgroundColor !== getComputedStyle(toast).backgroundColor)
+                            if (style.backgroundColor !== expected.backgroundColor)
                               throw Error('copy and delete notices use different surfaces');
                           }
                           const shadow = getComputedStyle(stack).filter;
                           if (!shadow.includes('drop-shadow') || shadow !== getComputedStyle(toast).filter)
                             throw Error('apply a shared shadow outside the scrolling list');
-                          if (feedback.right !== rect.right || feedback.bottom >= rect.top ||
-                              first.getBoundingClientRect().top !== rect.top) throw Error('toast displaced or covered undo');
+                          if (!Number.isFinite(rightDelta) || Math.abs(rightDelta) > 0.5)
+                            throw Error(`toast right edge misaligned: rightDelta=${rightDelta} ${details()}`);
+                          if (!Number.isFinite(gap) || gap <= 0)
+                            throw Error(`toast touches or covers undo: gap=${gap} ${details()}`);
+                          if (!Number.isFinite(topDelta) || Math.abs(topDelta) > 0.5)
+                            throw Error(`undo card moved: topDelta=${topDelta} ${details()}`);
+                          stage = 'snapshot';
                           return [window.__deleteAsked === true, JSON.parse(window.exportNotesJSON()).notes.map(n => n.content),
                             [...stack.querySelectorAll('.delete-notice-title')].map(n => n.textContent),
                             [...stack.querySelectorAll('.delete-notice-time')].map(n => parseInt(n.textContent)),
                             rect.top >= stack.getBoundingClientRect().top &&
-                            stack.lastElementChild.getBoundingClientRect().bottom <= stack.getBoundingClientRect().bottom];
-                        })()
-                        """) { [self] value,error in
+                            stack.lastElementChild.getBoundingClientRect().bottom <= stack.getBoundingClientRect().bottom,
+                            metrics()];
+                        }
+                        const timeout = new Promise((_, reject) => {
+                          timer = setTimeout(() => {
+                            expired = true;
+                            reject(Error(`geometry timeout after 5s: ${metrics()} ${details()}`));
+                          }, 5000);
+                        });
+                        try {
+                          return await Promise.race([timeout, inspect()]);
+                        } catch (error) {
+                          // Keep assertion diagnostics, but never forward snapshot or parser output.
+                          const diagnostic = expired || (stage !== 'snapshot' && error?.constructor === Error);
+                          throw `delete-notices: ${diagnostic ? error.message : 'unexpected failure at ' + stage}`;
+                        } finally {
+                          clearTimeout(timer);
+                        }
+                        """, arguments: [:], in: nil, in: .page) { [self] result in
+                        trace("geometry returned")
+                        let value: Any?, error: Error?
+                        switch result {
+                        case .success(let response):
+                            guard let fields = response as? [Any], fields.count == 6, let metrics = fields.last as? String else { fail("missing geometry metrics") }
+                            trace(metrics)
+                            value = response; error = nil
+                        case .failure(let failure):
+                            let info = failure as NSError
+                            let reason = info.userInfo.values.compactMap { $0 as? String }.first { $0.hasPrefix("delete-notices: ") }
+                            trace(reason ?? "geometry JS failed (code \(info.code))")
+                            value = nil; error = failure
+                        }
                         guard error == nil,let v=value as? [Any],v[0] as? Bool == false,let notes=v[1] as? [String],notes == ["alpha"],let titles=v[2] as? [String],Set(titles)==Set(["xbeta","gamma"]),let times=v[3] as? [Int],times.count==2,times.allSatisfy({$0>0 && $0<=12}),v[4] as? Bool == true else { fail("rapid delete notices: \(String(describing:value)), \(String(describing:error))") }
                         if let path=ProcessInfo.processInfo.environment["INKFLIT_DELETE_CAPTURE"] {
                             app.web.takeSnapshot(with:nil) { image,_ in
@@ -2082,31 +2165,49 @@ final class NativeCodeEditingTest {
                                 try? png.write(to:URL(fileURLWithPath:path))
                             }
                         }
+                        trace("verify rapid delete on disk")
                         do { let snap=try NoteFiles.read(app.storageURL.deletingLastPathComponent());guard snap.notes.map(\.content)==["alpha"] else { fail("rapid deletes not saved") } } catch { fail("cannot read after rapid deletion") }
+                        trace("undo target -> JS")
                         app.web.evaluateJavaScript("[document.querySelector('.delete-notice.is-next .delete-notice-title')?.textContent,document.querySelectorAll('.delete-notice.is-next').length,document.querySelector('.delete-notice.is-next button')?.textContent]") { [self] value,error in
+                            trace("undo target returned")
                             guard error == nil,let v=value as? [Any],v[0] as? String == "gamma",v[1] as? Int == 1,(v[2] as? String)?.contains("⌘U") == true else { fail("newest notice not highlighted: \(String(describing:value))") }
+                            trace("first shortcut undo")
                             key(32,"u","u",.command); later { [self] in
+                                trace("first restore -> JS")
                                 app.web.evaluateJavaScript("[JSON.parse(window.exportNotesJSON()).notes.map(n=>n.content),document.querySelector('.delete-notice.is-next .delete-notice-title')?.textContent]") { [self] value,error in
+                                    trace("first restore returned")
                                     guard error == nil,let v=value as? [Any],v[0] as? [String] == ["alpha","gamma"],v[1] as? String == "xbeta" else { fail("first shortcut did not restore newest: \(String(describing:value))") }
+                                    trace("second shortcut undo")
                                     key(32,"u","u",.command)
                                     DispatchQueue.main.asyncAfter(deadline:.now()+0.7) { [self] in
                                         do { let snap=try NoteFiles.read(app.storageURL.deletingLastPathComponent());guard snap.notes.map(\.content)==["alpha","xbeta","gamma"] else { fail("restored notes lost order or content") } } catch { fail("cannot read restored notes") }
+                                        trace("order verified, delete all")
                                         key(2,"d","d",.command);key(2,"d","d",.command);key(2,"d","d",.command)
                                         DispatchQueue.main.asyncAfter(deadline:.now()+1) { [self] in
+                                            trace("placeholder -> JS")
                                             app.web.evaluateJavaScript("[JSON.parse(window.exportNotesJSON()).notes.map(n=>n.content),document.querySelectorAll('.delete-notice').length]") { [self] value,error in
+                                                trace("placeholder returned")
                                                 guard error == nil, let v=value as? [Any],v[0] as? [String] == [""], v[1] as? Int == 3 else { fail("delete last note placeholder: \(String(describing:value))") }
+                                                trace("individual restore -> JS")
                                                 app.web.evaluateJavaScript("[...document.querySelectorAll('.delete-notice')].find(n=>n.querySelector('.delete-notice-title').textContent==='alpha').querySelector('button').click()") { [self] _,error in
+                                                    trace("individual restore returned")
                                                     guard error == nil else { fail("could not restore last note") }
                                                     DispatchQueue.main.asyncAfter(deadline:.now()+0.7) { [self] in
                                                         do { let snap=try NoteFiles.read(app.storageURL.deletingLastPathComponent());guard snap.notes.map(\.content)==["alpha"] else { fail("placeholder was not removed on restore") } } catch { fail("cannot read last note restore") }
+                                                        trace("restore verified, wait for expiry")
                                                         DispatchQueue.main.asyncAfter(deadline:.now()+12.5) { [self] in
+                                                            trace("expiry -> JS")
                                                             app.web.evaluateJavaScript("document.querySelectorAll('.delete-notice').length") { [self] value,error in
+                                                                trace("expiry returned")
                                                                 guard error == nil, value as? Int == 0 else { fail("delete notices did not expire") }
                                                                 do { let trash=app.storageURL.deletingLastPathComponent().appendingPathComponent("trash");guard (try FileManager.default.contentsOfDirectory(atPath:trash.path)).count>=3 else { fail("expired notes missing from trash") } } catch { fail("cannot inspect trash") }
+                                                                trace("expiry and trash verified, create conflict")
                                                                 do { try Data("external change".utf8).write(to:NoteFiles.noteURL(app.storageURL.deletingLastPathComponent(),"a"),options:.atomic) } catch { fail("could not create save conflict") }
                                                                 key(2,"d","d",.command)
                                                                 DispatchQueue.main.asyncAfter(deadline:.now()+0.7) { [self] in
+                                                                    trace("save conflict -> JS")
                                                                     app.web.evaluateJavaScript("[JSON.parse(window.exportNotesJSON()).notes.map(n=>n.content),document.querySelectorAll('.delete-notice').length,document.getElementById('save').classList.contains('error')]") { [self] value,error in
+                                                                        trace("save conflict returned")
                                                                         guard error == nil,let result=value as? [Any],result[0] as? [String] == ["alpha"],result[1] as? Int == 0,result[2] as? Bool == true else { fail("failed save did not prevent deletion: \(String(describing:value))") }
                                                                         guard (try? String(contentsOf:NoteFiles.noteURL(app.storageURL.deletingLastPathComponent(),"a"),encoding:.utf8)) == "external change" else { fail("delete overwrote externally modified note") }
                                                                         print("PASS rapid delete, sequential shortcut undo, individual restore, original order, last note, 12 second expiry and save conflict")
@@ -3951,4 +4052,30 @@ final class NativeCodeEditingTest {
             }
         }
     }
+
+    // Resolve the reference colors from the UI palette, independent of the
+    // notice CSS. Keep the original assertion sites in the isolation ledger.
+    private static let noticeAppearance = """
+        (card, toast) => {
+          const reference = document.createElement('span');
+          reference.style.position = 'absolute';
+          reference.style.backgroundColor = card === toast
+            ? 'color-mix(in srgb, var(--ui-accent) 8%, var(--ui-paper))'
+            : 'color-mix(in srgb, var(--ui-bar) 65%, var(--ui-paper))';
+          reference.style.color = card === toast
+            ? 'color-mix(in srgb, var(--ui-accent) 30%, var(--ui-border))'
+            : card.classList.contains('is-next')
+              ? 'color-mix(in srgb, var(--ui-accent) 34%, var(--ui-border))'
+              : 'var(--ui-border)';
+          document.body.append(reference);
+          const { backgroundColor, color } = getComputedStyle(reference);
+          reference.remove();
+          const style = getComputedStyle(card);
+          const borderMatches = ['Top', 'Bottom', 'Left', 'Right'].every(side => {
+            const edge = 'border' + side;
+            return style[edge+'Width'] === '1px' && style[edge+'Style'] === 'solid' && style[edge+'Color'] === color;
+          });
+          return { backgroundColor, borderMatches };
+        }
+        """
 }

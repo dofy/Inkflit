@@ -15,7 +15,7 @@ const stateFor = (doc, ranges) => EditorState.create({
 
 test('a palette target never reuses ranges after a script edit with identical updated and save revision', async t => {
   const sent = [], note = { id:'a', content:'abcd', updated:'2026-01-01T00:00:00Z' };
-  const toast = {};
+  const toast = { dataset: {}, classList: { add() {} }, matches: () => false };
   app.state = { selected:'a', notes:[note] };
   app.editor = { state:stateFor(note.content, [[0,1], [3]]) };
   globalThis.window = { webkit:{ messageHandlers:{ inkflitTextScripts:{ postMessage: request => { sent.push(request); return 'ok'; } } } } };
