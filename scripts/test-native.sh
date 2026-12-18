@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+if [[ $# == 0 ]]; then bash scripts/test-script-engine.sh; fi
 source scripts/native-test-common.sh
 setup_native_test inkflit-native-test nativetest InkflitNativeTest.app
 python3 - "$test_dir/attachments-store" "$test_app/Contents/MacOS/Inkflit" "${1:-}" <<'PY'
