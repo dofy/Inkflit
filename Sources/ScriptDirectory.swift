@@ -8,6 +8,8 @@ struct ScriptStamp: Equatable {
     let inode: ino_t
     let change: Int
     let nanos: Int
+    let modified: Int
+    let modifiedNanos: Int
     let size: off_t
     let links: nlink_t
     let type: mode_t
@@ -17,6 +19,8 @@ struct ScriptStamp: Equatable {
         inode = s.st_ino
         change = s.st_ctimespec.tv_sec
         nanos = s.st_ctimespec.tv_nsec
+        modified = s.st_mtimespec.tv_sec
+        modifiedNanos = s.st_mtimespec.tv_nsec
         size = s.st_size
         links = s.st_nlink
         type = s.st_mode & S_IFMT
@@ -50,18 +54,23 @@ final class ScriptDirectory {
     }
     deinit { close(fd) }
 
-    // Allow the system's /var and /tmp aliases, never a redirected note root.
+    // Only a user-selected note root or the bundle resource root is trusted.
+    // Resolve that anchor once. All descendants, including the migration
+    // stage, must use child() or openat with O_NOFOLLOW_ANY.
     static func root(_ url: URL) throws -> ScriptDirectory {
-        guard url.isFileURL, url.host?.isEmpty != false, !url.path.utf8.contains(0) else {
+        guard url.isFileURL, url.host?.isEmpty != false, !url.path.utf8.contains(0),
+              let resolved = realpath(url.path, nil) else {
             throw CocoaError(.fileReadInvalidFileName)
         }
-        let path = url.path
-        let prefix = ["/var/", "/tmp/", "/etc/"].contains(where: path.hasPrefix) ? "/private" : ""
-        return try ScriptDirectory(open(prefix + path, flags))
+        defer { free(resolved) }
+        return try ScriptDirectory(open(resolved, flags))
     }
 
     func child(_ name: String, create: Bool = false) throws -> ScriptDirectory {
-        if create && mkdirat(fd, name, 0o700) != 0 && errno != EEXIST { throw CocoaError(.fileWriteUnknown) }
+        guard !name.isEmpty, name != ".", name != "..", !name.utf8.contains(47), !name.utf8.contains(0) else {
+            throw CocoaError(.fileReadInvalidFileName)
+        }
+        if create && mkdirat(fd, name, 0o700) != 0 { throw CocoaError(.fileWriteUnknown) }
         let directory = try ScriptDirectory(openat(fd, name, Self.flags))
         guard directory.stamp.device == stamp.device else { throw CocoaError(.fileReadInvalidFileName) }
         return directory

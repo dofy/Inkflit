@@ -437,7 +437,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
 
     private func dataPage() -> NSView {
         let chooseStorage = NSButton(title: L("settings.chooseFolder"), target: self, action: #selector(chooseStoragePressed)); chooseStorage.bezelStyle = .rounded
-        storageMessage.lineBreakMode = .byTruncatingMiddle; storageMessage.maximumNumberOfLines = 1
         let storageSection = section(L("settings.notesLocation"), icon: "folder", detail: L("settings.notesLocationDetail"), controls: chooseStorage, message: storageMessage)
         for (title, value) in [(L("settings.off"), "off"), (L("settings.backupLimited"), "limited"), (L("settings.backupUnlimited"), "unlimited")] { backupMode.addItem(withTitle: title); backupMode.lastItem?.representedObject = value }
         backupMode.target = self; backupMode.action = #selector(backupChanged)
@@ -626,6 +625,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         editorFontPicker.selectItem(at: editorFontPicker.indexOfItem(withRepresentedObject: typography.family))
         editorSizePicker.selectItem(at: typography.size - EditorTypography.sizes.lowerBound)
         let storagePath = URL(fileURLWithPath: getStorage()).deletingLastPathComponent().path
+        storageMessage.lineBreakMode = .byTruncatingMiddle; storageMessage.maximumNumberOfLines = 1
         storageMessage.stringValue = storagePath; storageMessage.toolTip = storagePath
         let defaults = UserDefaults.standard, limit = NoteFiles.backupVersionLimit(defaults)
         let mode = limit == 0 ? "off" : limit < 0 ? "unlimited" : "limited"
@@ -888,7 +888,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             self.changeStorage(directory) { [weak self] error in
                 guard let self else { return }
                 self.refresh()
-                if let error { self.storageMessage.stringValue = error; self.storageMessage.toolTip = error }
+                if let error {
+                    self.storageMessage.lineBreakMode = .byCharWrapping
+                    self.storageMessage.maximumNumberOfLines = 0
+                    self.storageMessage.stringValue = error
+                    self.storageMessage.toolTip = error
+                }
             }
         }
         #endif

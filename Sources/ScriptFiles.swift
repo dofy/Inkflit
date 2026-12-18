@@ -96,6 +96,12 @@ struct ScriptFiles {
         return (source, try ScriptMetadata.parse(source.code))
     }
 
+    func executableSource(_ id: ScriptID, expectedVersion: String?) throws -> Source {
+        let entry = try self.entry(id).source
+        if let expected = expectedVersion, entry.version != expected { throw ScriptFailure.invalidSource }
+        return entry
+    }
+
     func entrySource(_ id: ScriptID) throws -> Source {
         let name: String
         let location: Location
@@ -147,8 +153,10 @@ struct ScriptFiles {
         }
         let root = location == .library ? "/scripts/lib/" : "/scripts/"
         let fd: Int32
+        let device: dev_t
         do {
             let anchorDirectory = try ScriptDirectory.root(anchor)
+            device = anchorDirectory.stamp.device
             defer { withExtendedLifetime(anchorDirectory) {} }
             fd = openat(anchorDirectory.fd, String(root.dropFirst()) + parts.joined(separator: "/"),
                         O_RDONLY | O_NOFOLLOW_ANY | O_NONBLOCK | O_NOCTTY | O_CLOEXEC)
@@ -157,7 +165,7 @@ struct ScriptFiles {
         let file = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? file.close() }
         var status = stat()
-        guard fstat(fd, &status) == 0, (status.st_mode & S_IFMT) == S_IFREG,
+        guard fstat(fd, &status) == 0, status.st_dev == device, (status.st_mode & S_IFMT) == S_IFREG,
               status.st_nlink == 1 else { throw ScriptFailure.invalidPath }
         guard status.st_size <= ScriptLimits.bytes else { throw ScriptFailure.sourceTooLarge }
         let data = try ScriptLimits.read(file, overflow: .sourceTooLarge)

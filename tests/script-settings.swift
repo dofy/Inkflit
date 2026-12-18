@@ -97,6 +97,7 @@ import Foundation
         try write("json.js", "/**\n{ malformed }\n**/")
         try write("broken.js", fixture + "\nconst }")
         try write("no-header.js", "throw Error('secret sample')")
+        try linkedRoots(root: root, notes: notes, resources: resources, fixture: fixture)
         let load: @Sendable (URL) -> ScriptInventory = { directory in
             ScriptManager(notesDirectory: directory).inventory(resources: resources) { request in
                 request.syntax.file == "broken.js" ? ScriptIssue(.token, 5) : nil
@@ -173,5 +174,53 @@ import Foundation
         rejects { try actions(ScriptFolder(notes)).create(description: "") { _ in } }
         check(try files.contentsOfDirectory(atPath: otherScripts.path).isEmpty)
         print("PASS automatic first creation, atomic save, removal, directory switch and stale Finder target")
+    }
+
+    private static func linkedRoots(root: URL, notes: URL, resources: URL, fixture: String) throws {
+        let notesLink = root.appendingPathComponent("linked-notes")
+        let bundleLink = root.appendingPathComponent("linked-resources")
+        let parentLink = root.appendingPathComponent("linked-parent")
+        try files.createSymbolicLink(at: notesLink, withDestinationURL: notes)
+        try files.createSymbolicLink(at: bundleLink, withDestinationURL: resources)
+        try files.createSymbolicLink(at: parentLink, withDestinationURL: root)
+        let alias = parentLink.appendingPathComponent("linked-notes")
+        let bundle = parentLink.appendingPathComponent("linked-resources")
+        let inventory = ScriptManager(notesDirectory: alias).inventory(resources: bundle) { _ in nil }
+        let reader = ScriptFiles(notesDirectory: alias, resources: bundle)
+        let id = ScriptID.user("override.js")
+        guard let user = inventory.items.first(where: { $0.script == id }),
+              let builtin = inventory.items.first(where: { $0.script == .bundled("override.js") }) else {
+            fatalError("trusted root alias missing")
+        }
+        let entry = try reader.executableSource(id, expectedVersion: user.version)
+        check(entry.code == fixture)
+        check(try reader.executableSource(builtin.script, expectedVersion: builtin.version).code == fixture)
+        rejects { _ = try reader.executableSource(id, expectedVersion: builtin.version) }
+        let scripts = notes.appendingPathComponent("scripts")
+        let link = scripts.appendingPathComponent("lib")
+        try files.createSymbolicLink(at: link, withDestinationURL: resources.appendingPathComponent("scripts"))
+        rejects { _ = try reader.module("lib/override", from: entry) }
+        rejects { _ = try reader.entrySource(.user("New Script 2.js")) }
+        rejects { _ = try reader.entrySource(.user("hard.js")) }
+        try files.removeItem(at: link)
+
+        var edits = 0
+        let actions = ScriptActions(folder: inventory.folder, editor: { _ in edits += 1 },
+                                    trash: { _ in fatalError("stale trash") }, reveal: { _ in fatalError("stale Finder") })
+        try actions.openEditor(id)
+        try files.removeItem(at: notesLink)
+        try files.createSymbolicLink(at: notesLink, withDestinationURL: resources)
+        rejects { _ = try reader.executableSource(id, expectedVersion: user.version) }
+        rejects { try actions.openEditor(id) }
+        rejects { try actions.moveToTrash(id, confirmed: true) }
+        rejects { try actions.showDirectory() }
+        check(edits == 1)
+        let other = root.appendingPathComponent("untrusted")
+        try files.createDirectory(at: other, withIntermediateDirectories: false)
+        try files.createSymbolicLink(at: other.appendingPathComponent("scripts"), withDestinationURL: scripts)
+        let redirected = ScriptFiles(notesDirectory: other, resources: other)
+        rejects { _ = try redirected.executableSource(id, expectedVersion: user.version) }
+        rejects { _ = try redirected.entrySource(builtin.script) }
+        print("PASS linked note and bundle roots, real pre-execution source/version checks and rejected redirects")
     }
 }

@@ -105,8 +105,7 @@ private final class ScriptRuntime {
     }
 
     func execute(_ request: ScriptRequest) throws -> ScriptResult {
-        let entry = try files.entry(request.script).source
-        if let expected = request.expectedVersion, entry.version != expected { throw ScriptFailure.invalidSource }
+        let entry = try files.executableSource(request.script, expectedVersion: request.expectedVersion)
         sourceBytes = entry.code.utf8.count
         let post: @convention(block) (Bool, String) -> Bool = { [weak self] error, message in
             guard let self, self.failure == nil else { return false }

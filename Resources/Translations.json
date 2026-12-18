@@ -191,11 +191,29 @@
     "zh-Hant": "無法安全複製 scripts/。請儲存變更並檢查連結後再試。仍使用原資料夾。",
     "ja": "scripts/ を安全にコピーできません。変更を保存し、リンクを確認してください。元のフォルダを引き続き使用します。"
   },
+  "scripts.unsafeFolder": {
+    "en": "Can’t safely copy scripts/. Move it aside or replace it with a regular folder on the same volume, then try again.",
+    "zh-Hans": "无法安全复制 scripts/。请移走该项或换成同一磁盘卷上的普通目录后重试。",
+    "zh-Hant": "無法安全複製 scripts/。請移走該項目或換成同一磁碟區上的一般資料夾後再試。",
+    "ja": "scripts/ を安全にコピーできません。別の場所に移動するか、同じボリュームの通常のフォルダに置き換えてから再試行してください。"
+  },
+  "scripts.unsafeItem": {
+    "en": "Can’t safely copy “%@”. Move it out of scripts/ or replace it with a regular file, then try again.",
+    "zh-Hans": "无法安全复制“%@”。请将它移出 scripts/ 或换成普通文件后重试。",
+    "zh-Hant": "無法安全複製「%@」。請將它移出 scripts/ 或換成一般檔案後再試。",
+    "ja": "「%@」を安全にコピーできません。scripts/ の外に移動するか、通常のファイルに置き換えてから再試行してください。"
+  },
+  "scripts.rootUnavailable": {
+    "en": "Can’t access the notes folder or destination. Check the location and permissions, then try again.",
+    "zh-Hans": "无法访问笔记目录或目标目录。请检查位置和权限后重试。",
+    "zh-Hant": "無法存取筆記資料夾或目標資料夾。請檢查位置和權限後再試。",
+    "ja": "ノートフォルダまたは保存先にアクセスできません。場所とアクセス権を確認してから再試行してください。"
+  },
   "scripts.rollback": {
-    "en": "The destination changed during the copy. Check for partial copies there. Inkflit still uses the original folder.",
-    "zh-Hans": "复制过程中目标目录发生变化，请检查是否有残留副本。仍使用原目录。",
-    "zh-Hant": "複製期間目標資料夾發生變更，請檢查是否有殘留副本。仍使用原資料夾。",
-    "ja": "コピー中に保存先が変更されました。部分的なコピーがないか確認してください。元のフォルダを引き続き使用します。"
+    "en": "The copy couldn’t be fully rolled back. Check the destination for changed files and hidden .inkflit- folders. The original folder is still in use.",
+    "zh-Hans": "复制未能完全回滚。请检查目标目录中有变动的文件和以 .inkflit- 开头的隐藏目录。仍使用原目录。",
+    "zh-Hant": "無法完全復原複製操作。請檢查目標資料夾中有變動的檔案及以 .inkflit- 開頭的隱藏資料夾。仍使用原資料夾。",
+    "ja": "コピーを完全には取り消せませんでした。保存先の変更されたファイルと .inkflit- で始まる隠しフォルダを確認してください。元のフォルダを引き続き使用します。"
   },
   "scripts.pendingSnippet": {
     "en": "Finish or save pending snippets before changing folders.",

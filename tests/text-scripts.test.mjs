@@ -136,7 +136,8 @@ test('script diagnostics have four translations and syntax checking is parse-onl
   const syntax = await source('ScriptSyntax');
   assert.match(syntax, /JSCheckScriptSyntax/);
   assert.doesNotMatch(syntax, /evaluateScript|JSEvaluateScript|call\(withArguments/);
-  assert.match(await source('ScriptRunner'), /entry\.version != expected/);
+  assert.match(await source('ScriptRunner'), /files\.executableSource\(request\.script, expectedVersion: request\.expectedVersion\)/);
+  assert.match(await source('ScriptFiles'), /entry\.version != expected/);
   assert.doesNotMatch(await source('ScriptActions'), /removeItem|unlink\(/);
   assert.match(await source('TextScriptSettings'), /FileManager\.default\.trashItem/);
 });
