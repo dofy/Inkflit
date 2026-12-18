@@ -27,19 +27,33 @@ import AppKit
                                                     object: nil, queue: nil) { _ in
             NativeDesktop.fail("window became main")
         }
-        NSApplication.shared.setActivationPolicy(.accessory)
-        guard NSApp.activationPolicy() == .accessory, !NSApp.isActive else {
-            NativeDesktop.fail("unexpected activation policy")
+        // AppKit can attempt activation during finishLaunching. Stop at the
+        // earliest notification as well as keeping preflight's didBecome checks.
+        _ = NotificationCenter.default.addObserver(forName: NSApplication.willBecomeActiveNotification,
+                                                    object: nil, queue: nil) { _ in
+            NativeDesktop.fail("application about to activate")
         }
+        NSApplication.shared.setActivationPolicy(.accessory)
+        requireIdle("before finishLaunching")
+        guard UserDefaults.standard.object(forKey: "NSOpen") == nil else {
+            NativeDesktop.fail("unexpected launch file request")
+        }
+        NSApp.finishLaunching()
+        requireIdle("after finishLaunching")
         do {
             try seed(notes)
             let output = root.appendingPathComponent("images")
             try scenes(notes, output: output, japanese: false)
             try scenes(notes, output: output, japanese: true)
-            guard !NSApp.isActive, NSApp.keyWindow == nil, !NSApp.windows.contains(where: \.isVisible) else {
-                NativeDesktop.fail("unexpected window at exit")
-            }
+            requireIdle("at exit")
         } catch { NativeDesktop.fail("settings fixture or output failed") }
+    }
+
+    private static func requireIdle(_ phase: String) {
+        guard NSApp.activationPolicy() == .accessory, !NSApp.isActive,
+              NSApp.keyWindow == nil, NSApp.mainWindow == nil, !NSApp.windows.contains(where: \.isVisible) else {
+            NativeDesktop.fail("unexpected app or window state \(phase)")
+        }
     }
 
     private static func seed(_ notes: URL) throws {

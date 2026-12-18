@@ -68,10 +68,26 @@ enum NativeDesktop {
         window.setFrameOrigin(NSPoint(x: left - window.frame.width - 1024, y: 0))
         if !window.isVisible { window.order(.below, relativeTo: 0) }
         window.contentView?.layoutSubtreeIfNeeded()
+        #if INKFLIT_SETTINGS_PROOF
+        // Diagnose the same five checks from one sample, without logging geometry.
+        let key = window.isKeyWindow
+        let active = NSApp.isActive
+        let visible = window.isVisible
+        let alphaZero = window.alphaValue == 0
+        let intersectsScreen = NSScreen.screens.contains { $0.frame.intersects(window.frame) }
+        fputs("Settings presentation key=\(key) active=\(active) visible=\(visible) " +
+              "alphaZero=\(alphaZero) intersectsScreen=\(intersectsScreen)\n", stderr)
+        guard !key else { fail("offscreen presentation failed (key window)") }
+        guard !active else { fail("offscreen presentation failed (active app)") }
+        guard visible else { fail("offscreen presentation failed (window not visible)") }
+        guard alphaZero else { fail("offscreen presentation failed (nonzero alpha)") }
+        guard !intersectsScreen else { fail("offscreen presentation failed (screen intersection)") }
+        #else
         guard !window.isKeyWindow, !NSApp.isActive, window.isVisible, window.alphaValue == 0,
               !NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) else {
             fail("offscreen presentation failed")
         }
+        #endif
     }
 
     #if !INKFLIT_SETTINGS_PROOF
