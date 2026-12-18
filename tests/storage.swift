@@ -388,6 +388,285 @@ import Darwin
             check(Set(onboarding.notes.map(\.id)).count == onboarding.notes.count)
         }
         do { _ = try Onboarding.snapshot(data: Data("[]".utf8)); fatalError("empty guide file must be rejected") } catch OnboardingError.unavailable {}
+        try scriptsMigration(root: root, snapshot: changed)
+        try migrationRollback(root: root, snapshot: atSameTime("initial"))
+        try migrationRoots(root: root, snapshot: atSameTime("sample"))
         print("Storage creation, copy, per-note writes, backup retention and trash passed")
+    }
+
+    private static func scriptsMigration(root: URL, snapshot: NoteSnapshot) throws {
+        let files = FileManager.default
+        let source = root.appendingPathComponent("with-scripts")
+        let scripts = source.appendingPathComponent("scripts")
+        let lib = scripts.appendingPathComponent("lib")
+        let outside = root.appendingPathComponent("outside")
+        let payload = Data([0, 1, 2, 255])
+        try payload.write(to: outside)
+        try files.createDirectory(at: lib, withIntermediateDirectories: true)
+        for name in ["bad.js", ".draft", "lib/test.js", "lib/asset.bin"] {
+            try payload.write(to: scripts.appendingPathComponent(name))
+        }
+        let target = root.appendingPathComponent("migration")
+        try NoteFiles.create(snapshot, in: target, migratingFrom: source)
+        try NoteFiles.create(snapshot, in: source)
+        let copied = root.appendingPathComponent("copied")
+        try NoteFiles.copy(snapshot, from: source, to: copied)
+        for folder in [target, copied, source] {
+            guard try !files.contentsOfDirectory(atPath: folder.path).contains(where: { $0.hasPrefix(".inkflit-") }) else {
+                fatalError("unexpected staging folder after normal success")
+            }
+            guard try NoteFiles.read(folder) == snapshot else { fatalError("snapshot") }
+            for name in ["bad.js", ".draft", "lib/test.js", "lib/asset.bin"] {
+                guard try Data(contentsOf: folder.appendingPathComponent("scripts/" + name)) == payload else {
+                    fatalError("missing script asset")
+                }
+            }
+        }
+        // The caller switches stores only if the migration returns successfully.
+        let script = Data("/**\n{\"api\":1,\"name\":\"Sample\"}\n**/\nfunction main(state) {}".utf8)
+        try script.write(to: scripts.appendingPathComponent("sample.js"))
+        for copying in [false, true] {
+            var active = source
+            let destination = root.appendingPathComponent("published-\(copying)")
+            let unexpected = Data("foreign content".utf8)
+            var retained: URL?
+            func interfere(_ stage: URL) {
+                guard files.fileExists(atPath: NoteFiles.index(destination).path),
+                      stage.lastPathComponent.hasPrefix(".inkflit-") else { fatalError("not published") }
+                let file = stage.appendingPathComponent("foreign")
+                do { try unexpected.write(to: file, options: .withoutOverwriting) }
+                catch { fatalError("could not inject staging file") }
+                retained = file
+            }
+            if copying { try NoteFiles.copy(snapshot, from: active, to: destination, afterInstall: interfere) }
+            else { try NoteFiles.create(snapshot, in: destination, migratingFrom: active, afterInstall: interfere) }
+            active = destination
+            guard let retained, try Data(contentsOf: retained) == unexpected else { fatalError("foreign data lost") }
+            for folder in [active, source] {
+                guard try NoteFiles.read(folder) == snapshot,
+                      try Data(contentsOf: folder.appendingPathComponent("scripts/sample.js")) == script else {
+                    fatalError("published or original store damaged")
+                }
+            }
+        }
+        print("PASS create and copy switch stores after publication and preserve unexpected staging data")
+        let conflict = root.appendingPathComponent("conflict")
+        try files.createDirectory(at: conflict, withIntermediateDirectories: true)
+        let existing = conflict.appendingPathComponent("scripts")
+        for kind in ["folder", "file", "dangling"] {
+            switch kind {
+            case "folder": try files.createDirectory(at: existing, withIntermediateDirectories: false)
+            case "file": try payload.write(to: existing)
+            default: try files.createSymbolicLink(atPath: existing.path, withDestinationPath: "missing")
+            }
+            do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("overwritten") }
+            catch NoteStorageError.destinationExists {}
+            guard try files.contentsOfDirectory(atPath: conflict.path) == ["scripts"] else { fatalError("partial copy") }
+            try files.removeItem(at: existing)
+        }
+        let link = lib.appendingPathComponent("link")
+        for hard in [true, false] {
+            if hard { try files.linkItem(at: outside, to: link) }
+            else { try files.createSymbolicLink(at: link, withDestinationURL: outside) }
+            do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("link copied") }
+            catch NoteStorageError.unsafeScript("scripts/lib/link") {}
+            guard try files.contentsOfDirectory(atPath: conflict.path).isEmpty else { fatalError("stage leak") }
+            try files.removeItem(at: link)
+        }
+        do { try NoteFiles.copy(snapshot, from: source, to: lib); fatalError("recursive copy") }
+        catch NoteStorageError.destinationExists {}
+        let stage = conflict.appendingPathComponent("stage")
+        try NoteFiles.create(snapshot, in: stage)
+        var migration = try NoteMigration(from: source, stage: stage, destination: conflict)
+        try migration.stageScripts()
+        do {
+            try migration.install {
+                try payload.write(to: lib.appendingPathComponent("unsaved.js"))
+            }
+            fatalError("changed scripts")
+        } catch NoteStorageError.invalidScripts {}
+        guard try files.contentsOfDirectory(atPath: conflict.path) == ["stage"],
+              try NoteFiles.read(stage) == snapshot else { fatalError("failed to roll back partial migration") }
+        try files.removeItem(at: stage)
+        try files.removeItem(at: scripts)
+        try files.createSymbolicLink(at: scripts, withDestinationURL: outside)
+        do { try NoteFiles.copy(snapshot, from: source, to: conflict); fatalError("redirected root") }
+        catch NoteStorageError.unsafeScript("scripts/") {}
+        guard try Data(contentsOf: outside) == payload else { fatalError("outside changed") }
+        print("PASS scripts copy, initial migration, conflicts, links, concurrent save and rollback")
+    }
+
+    private static func migrationRollback(root: URL, snapshot: NoteSnapshot) throws {
+        let files = FileManager.default
+        let source = root.appendingPathComponent("rollback-source")
+        try NoteFiles.create(snapshot, in: source)
+        try files.createDirectory(at: source.appendingPathComponent("scripts"), withIntermediateDirectories: false)
+        let sentinel = root.appendingPathComponent("other-data")
+        let bytes = Data("changed".utf8)
+        try bytes.write(to: sentinel)
+
+        for copying in [false, true] {
+            for kind in ["ordinary", "added", "edited", "replaced", "hard", "symlink", "directory",
+                         "stage-folder", "stage-link", "stage-file", "root"] {
+                let target = root.appendingPathComponent("rollback-\(copying)-\(kind)")
+                let note = NoteFiles.noteURL(target, "n")
+                let notes = target.appendingPathComponent("notes")
+                let extra = notes.appendingPathComponent("external")
+                let displaced = root.appendingPathComponent(UUID().uuidString)
+                var staged: URL?
+                var reached = false
+                func interfere() throws {
+                    reached = true
+                    guard let stage = try files.contentsOfDirectory(at: target, includingPropertiesForKeys: nil)
+                        .first(where: { $0.lastPathComponent.hasPrefix(".inkflit-") }) else { fatalError("stage") }
+                    staged = stage
+                    switch kind {
+                    case "added": try bytes.write(to: extra)
+                    case "edited":
+                        let old = try files.attributesOfItem(atPath: note.path)
+                        let handle = try FileHandle(forWritingTo: note)
+                        try handle.write(contentsOf: bytes)
+                        try handle.close()
+                        try files.setAttributes([.modificationDate: old[.modificationDate]!], ofItemAtPath: note.path)
+                        let now = try files.attributesOfItem(atPath: note.path)
+                        guard old[.systemFileNumber] as? NSNumber == now[.systemFileNumber] as? NSNumber,
+                              old[.size] as? NSNumber == now[.size] as? NSNumber else { fatalError("in-place write") }
+                    case "replaced": try bytes.write(to: note, options: .atomic)
+                    case "hard", "symlink":
+                        try files.removeItem(at: note)
+                        if kind == "hard" { try files.linkItem(at: sentinel, to: note) }
+                        else { try files.createSymbolicLink(at: note, withDestinationURL: sentinel) }
+                    case "directory":
+                        try files.moveItem(at: notes, to: displaced)
+                        try files.createDirectory(at: notes, withIntermediateDirectories: false)
+                        try bytes.write(to: extra)
+                    case "stage-folder", "stage-link":
+                        try files.moveItem(at: stage, to: displaced)
+                        if kind == "stage-folder" { try files.createDirectory(at: stage, withIntermediateDirectories: false) }
+                        else { try files.createSymbolicLink(at: stage, withDestinationURL: displaced) }
+                        try bytes.write(to: stage.appendingPathComponent("external"))
+                    case "stage-file": try bytes.write(to: stage.appendingPathComponent("external"))
+                    case "root":
+                        try files.moveItem(at: target, to: displaced)
+                        try files.createDirectory(at: target, withIntermediateDirectories: false)
+                        try bytes.write(to: target.appendingPathComponent("external"))
+                    default: break
+                    }
+                    if copying {
+                        // Trigger RENAME_EXCL after scripts/ is published.
+                        try bytes.write(to: NoteFiles.index(target), options: .withoutOverwriting)
+                    } else { throw NoteStorageError.outsideChange }
+                }
+
+                do {
+                    if copying { try NoteFiles.copy(snapshot, from: source, to: target, beforeIndex: interfere) }
+                    else { try NoteFiles.create(snapshot, in: target, migratingFrom: source, beforeIndex: interfere) }
+                    fatalError("unexpected migration success")
+                } catch NoteStorageError.rollback where kind != "ordinary" {
+                    guard NoteStorageError.rollback.localizedDescription == L("scripts.rollback") else { fatalError("rollback warning") }
+                } catch NoteStorageError.destinationExists where copying && kind == "ordinary" {
+                } catch NoteStorageError.outsideChange where !copying && kind == "ordinary" {}
+                guard reached, try Data(contentsOf: sentinel) == bytes else { fatalError("outside data") }
+                if copying, try Data(contentsOf: NoteFiles.index(target)) != bytes { fatalError("conflicting index") }
+                if kind.hasPrefix("stage-") {
+                    guard try Data(contentsOf: staged!.appendingPathComponent("external")) == bytes else { fatalError("foreign stage") }
+                } else if kind == "root" {
+                    guard try Data(contentsOf: target.appendingPathComponent("external")) == bytes,
+                          try Data(contentsOf: NoteFiles.noteURL(displaced, "n")) == Data("initial".utf8) else { fatalError("root swap") }
+                } else {
+                    let remaining = try files.contentsOfDirectory(atPath: target.path).filter { $0 != "index.json" }
+                    guard remaining == (kind == "ordinary" ? [] : ["notes"]) else { fatalError("partial rollback \(kind)") }
+                    if kind != "ordinary" {
+                        let preserved = kind == "added" || kind == "directory" ? extra : note
+                        guard try Data(contentsOf: preserved) == bytes else { fatalError("lost \(kind)") }
+                    }
+                }
+            }
+        }
+        guard try NoteFiles.read(source) == snapshot else { fatalError("source changed") }
+        print("PASS create and copy cleanup after conflict, in-place edits, replacements, links and stage/root swaps")
+    }
+
+    private static func migrationRoots(root: URL, snapshot: NoteSnapshot) throws {
+        let files = FileManager.default
+        let source = root.appendingPathComponent("root-source")
+        let target = root.appendingPathComponent("root-target")
+        let parent = root.appendingPathComponent("root-parent-link")
+        let src = parent.appendingPathComponent("source-link")
+        let dst = parent.appendingPathComponent("target-link")
+        try files.createSymbolicLink(at: parent, withDestinationURL: root)
+        try NoteFiles.create(snapshot, in: source)
+        try files.createDirectory(at: target, withIntermediateDirectories: false)
+        try files.createSymbolicLink(at: src, withDestinationURL: source)
+        try files.createSymbolicLink(at: dst, withDestinationURL: target)
+        let scripts = target.appendingPathComponent("scripts")
+        try files.createDirectory(at: scripts, withIntermediateDirectories: false)
+        do { try NoteFiles.copy(snapshot, from: src, to: dst); fatalError("adopted foreign scripts") }
+        catch NoteStorageError.destinationExists {}
+        do { try NoteFiles.create(snapshot, in: dst, migratingFrom: src); fatalError("adopted foreign scripts") }
+        catch NoteStorageError.destinationExists {}
+        try files.removeItem(at: scripts)
+        do {
+            try NoteFiles.copy(snapshot, from: src, to: dst, beforeIndex: {
+                try files.createDirectory(at: scripts, withIntermediateDirectories: false)
+            })
+            fatalError("late scripts conflict")
+        } catch NoteStorageError.destinationExists {}
+        guard try files.contentsOfDirectory(atPath: target.path) == ["scripts"] else { fatalError("late conflict rollback") }
+        try files.removeItem(at: scripts)
+        let fresh = parent.appendingPathComponent("new/subdirectory")
+        try NoteFiles.copy(snapshot, from: src, to: fresh)
+        guard try NoteFiles.read(fresh) == snapshot, !files.fileExists(atPath: fresh.appendingPathComponent("scripts").path) else {
+            fatalError("absent scripts")
+        }
+        let library = source.appendingPathComponent("scripts/lib")
+        try files.createDirectory(at: library, withIntermediateDirectories: true)
+        let sample = Data("private-body".utf8)
+        try sample.write(to: library.appendingPathComponent("fixture.js"))
+        try NoteFiles.copy(snapshot, from: src, to: dst)
+        guard try Data(contentsOf: scripts.appendingPathComponent("lib/fixture.js")) == sample,
+              try NoteFiles.read(target) == snapshot else { fatalError("linked roots") }
+
+        let broken = root.appendingPathComponent("missing-link")
+        try files.createSymbolicLink(atPath: broken.path, withDestinationPath: "missing")
+        do { try NoteFiles.copy(snapshot, from: src, to: broken); fatalError("unavailable root") }
+        catch NoteStorageError.rootUnavailable {}
+        let attempted = root.appendingPathComponent("unsafe-target")
+        let unsafe = library.appendingPathComponent("bad\n\u{202e}%@.js")
+        let sentinel = root.appendingPathComponent("private-target")
+        try sample.write(to: sentinel)
+        let escaped = "scripts/lib/bad\\u{a}\\u{202e}%@.js"
+        for kind in ["symlink", "hardlink", "fifo", "device"] {
+            switch kind {
+            case "symlink": try files.createSymbolicLink(at: unsafe, withDestinationURL: sentinel)
+            case "hardlink": try files.linkItem(at: sentinel, to: unsafe)
+            case "fifo": guard mkfifo(unsafe.path, 0o600) == 0 else { fatalError("fifo") }
+            default: break
+            }
+            do {
+                if kind == "device" {
+                    var info = stat()
+                    guard lstat(sentinel.path, &info) == 0 else { fatalError("fixture") }
+                    try NoteMigration.validateScriptItem(ScriptStamp(info), on: info.st_dev ^ 1,
+                                                         relative: "scripts/lib/" + unsafe.lastPathComponent)
+                } else { try NoteFiles.copy(snapshot, from: src, to: attempted) }
+                fatalError("unsafe \(kind)")
+            } catch NoteStorageError.unsafeScript(let relative) {
+                guard relative == escaped else { fatalError("unescaped path") }
+                let error = NoteStorageError.unsafeScript(relative)
+                guard error.localizedDescription.contains(relative) else { fatalError("path missing") }
+                for language in Localization.supported {
+                    let format = Localization.catalog["scripts.unsafeItem"]![language]!
+                    let message = String(format: format, relative)
+                    guard message.contains(relative), !message.contains(root.path), !message.contains("private-target"),
+                          !message.contains("private-body"), !message.contains("\n"), !message.contains("\u{202e}") else {
+                        fatalError("unsafe diagnostic")
+                    }
+                }
+            }
+            if kind != "device" { try files.removeItem(at: unsafe) }
+            guard try files.contentsOfDirectory(atPath: attempted.path).isEmpty else { fatalError("failed cleanup") }
+        }
+        print("PASS trusted aliases, no-script migration, root errors, four-language relative path and privacy checks")
     }
 }

@@ -38,6 +38,10 @@ const markdownAction = (plan, format) => editor => {
 const editorCommands = [
   { id: 'text-scripts', label: 'script.palette', group: 'script.group', aliases: ['text script palette', '脚本', '腳本'],
     key: 'b', shift: true, phase: 'palette', run: () => paletteActions?.toggleScripts() },
+  { id: 'manage-scripts', label: 'scripts.manage', group: 'script.group', aliases: ['script settings', '脚本设置', '腳本設定'],
+    run: () => nativeCommand('manage-scripts') },
+  { id: 'reload-scripts', label: 'scripts.reloadCommand', group: 'script.group', aliases: ['reload scripts', '刷新脚本', '重新載入腳本'],
+    run: () => nativeCommand('reload-scripts') },
   { id: 'repeat-text-script', label: 'script.repeat', group: 'script.group', aliases: ['repeat last script', '重跑'],
     key: 'r', shift: true, phase: 'palette', run: () => paletteActions?.repeatScript() },
   { id: 'toggle-window-pin', label: () => `windowPin.${nextWindowPinMode()}`, group: windowGroup,

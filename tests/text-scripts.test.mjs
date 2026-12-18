@@ -97,3 +97,47 @@ test('palette bindings are unique and do not shadow Bold, redo, or normal comman
   assert.equal(commandShortcut({metaKey:true, shiftKey:true, key:'z'}, 'palette'), null);
   assert.deepEqual(rankCommands([{id:'script.a'}, {id:'script.b'}], ['other','script.b']).map(c=>c.id), ['script.b', 'script.a']);
 });
+
+test('script settings and reload are distinct localized commands and never run scripts', async () => {
+  const { runCommand } = await import('../web/commands.js');
+  const { lang, setLanguage } = await import('../web/i18n.js');
+  const saved = lang();
+  const messages = [];
+  const previous = globalThis.window, editor = app.editor;
+  app.editor = { state: EditorState.create() };
+  globalThis.window = { webkit: { messageHandlers: { inkflit: { postMessage: msg => messages.push(msg) } } } };
+  try {
+    for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'ja']) {
+      setLanguage(locale);
+      for (const id of ['snippets', 'manage-scripts', 'reload-scripts']) {
+        const command = availableCommands().find(row => row.id === id);
+        assert.ok(command && !command.label.startsWith('scripts.'));
+        assert.equal(runCommand(command), true);
+        assert.deepEqual(messages.pop(), { type: 'command', action: id });
+      }
+    }
+  } finally {
+    setLanguage(saved);
+    app.editor = editor;
+    globalThis.window = previous;
+  }
+});
+
+test('script diagnostics have four translations and syntax checking is parse-only in the child', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const source = name => readFile(new URL('../Sources/' + name + '.swift', import.meta.url), 'utf8');
+  const { default: translations } = await import('../Resources/Translations.json', { with: { type: 'json' } });
+  const reasons = (await source('ScriptFiles')).match(/enum Reason: String, Codable \{ case (.*?) \}/)[1].split(', ');
+  for (const reason of reasons) {
+    for (const lang of ['en', 'zh-Hans', 'zh-Hant', 'ja']) {
+      assert.ok(translations['scripts.issue.' + reason]?.[lang], reason + ' in ' + lang);
+    }
+  }
+  const syntax = await source('ScriptSyntax');
+  assert.match(syntax, /JSCheckScriptSyntax/);
+  assert.doesNotMatch(syntax, /evaluateScript|JSEvaluateScript|call\(withArguments/);
+  assert.match(await source('ScriptRunner'), /files\.executableSource\(request\.script, expectedVersion: request\.expectedVersion\)/);
+  assert.match(await source('ScriptFiles'), /entry\.version != expected/);
+  assert.doesNotMatch(await source('ScriptActions'), /removeItem|unlink\(/);
+  assert.match(await source('TextScriptSettings'), /FileManager\.default\.trashItem/);
+});

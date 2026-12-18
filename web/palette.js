@@ -82,6 +82,7 @@ export function createPalette(options) {
   };
   const palette={
     get open() { return !panel.hidden; },
+    get selectedId() { return items[index]?.id; },
     // Compute the rows again and draw them, after the query or the data changed.
     render({ reset = false, selectedId, preserve = true } = {}) {
       // The note can move during a background insertion. Numeric indexes are

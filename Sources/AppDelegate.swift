@@ -50,8 +50,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         set {
             if saves.url != nil && saves.url != newValue { scriptJobs.cancelAll(changingStore: true) }
             saves.url = newValue
+            if let newValue { scripts.changeRoot(newValue.deletingLastPathComponent()) }
         }
     }
+    lazy var scripts: TextScriptLibrary = {
+        let library = TextScriptLibrary()
+        library.didChange = { [weak self, weak library] in
+            guard let self, let library else { return }
+            self.settingsController?.refreshScripts()
+            if library.paletteVisible {
+                let rows = library.inventory?.available(disabled: library.preferences.disabled).map(\.row) ?? []
+                self.web?.callAsyncJavaScript("window.syncScriptCatalog?.(rows)", arguments: ["rows": rows],
+                                              in: nil, in: .page, completionHandler: nil)
+            }
+        }
+        return library
+    }()
     lazy var scriptJobs = TextScriptJobs(app: self)
     lazy var scriptNotifications = TextScriptNotifications(app: self)
     func scriptCipher(_ id: String) -> NoteCipher? {
@@ -265,15 +279,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         let directory = directory.standardizedFileURL
         let destination = NoteFiles.index(directory)
         if destination == storageURL.standardizedFileURL { completion(nil); return }
+        let original = storageURL
         requestFlush { [weak self] success, message in
-            guard let self else { completion(L("error.settingsUnavailable")); return }
+            guard let self, self.storageURL == original else { completion(L("error.settingsUnavailable")); return }
             guard success else { completion(message ?? L("error.saveFailed")); return }
             self.copyStorageDirectory(directory, destination: destination, completion: completion)
         }
     }
     private func copyStorageDirectory(_ directory: URL, destination: URL, completion: @escaping (String?) -> Void) {
+        let original = storageURL
         web.evaluateJavaScript("window.exportNotesJSON?.()") { [weak self] value, error in
-            guard let self else { completion(L("error.settingsUnavailable")); return }
+            guard let self, self.storageURL == original else { completion(L("error.settingsUnavailable")); return }
+            guard self.settingsController?.prepareSnippetsForMigration() != false else {
+                completion(L("scripts.pendingSnippet")); return
+            }
             guard !self.saves.hasPending, error == nil, let json = value as? String, let data = json.data(using: .utf8) else {
                 completion(NoteStorageError.invalidSnapshot.localizedDescription); return
             }
@@ -285,8 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                 } else if self.requireExistingStorage {
                     throw NSError(domain: "Inkflit", code: 1, userInfo: [NSLocalizedDescriptionKey: L("error.notesFileUnavailableRetry")])
                 } else {
-                    try NoteFiles.create(snapshot, in: directory)
-                    if FileManager.default.fileExists(atPath: NoteFiles.snippetsURL(source).path) { try FileManager.default.copyItem(at: NoteFiles.snippetsURL(source), to: NoteFiles.snippetsURL(directory)) }
+                    try NoteFiles.create(snapshot, in: directory, migratingFrom: source)
                 }
                 self.lockNotesForFocusLoss()
                 self.storageURL = destination; self.requireExistingStorage = true
@@ -418,6 +436,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         showSettings()
         guard let settingsController else { return }
         settingsController.select(tab)
+        if tab == .snippets { settingsController.showSnippets() }
         action(settingsController)
     }
     func showRecovery(_ source: RecoverySource, currentID: String? = nil) {
@@ -551,6 +570,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
                     guard let self else { return L("error.settingsUnavailable") }
                     return self.setLoginItem(enabled)
                 }, updater: updateController?.updater)
+            settingsController?.scriptLibrary = scripts
             settingsController?.loadSnippets = { [weak self] in
                 guard let self else { throw NoteStorageError.invalidSnapshot }
                 return try self.userSnippets()

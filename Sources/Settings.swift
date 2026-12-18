@@ -42,6 +42,17 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     func refreshSnippetPlaceholders() { snippetsEditor.refreshPlaceholders() }
     private let snippetsEditor = SnippetsEditor()
     private var snippetsLoaded = false
+    private let tools = NSTabView()
+    private let toolPicker = NSSegmentedControl(labels: [L("scripts.snippets"), L("scripts.tab")],
+                                                trackingMode: .selectOne, target: nil, action: nil)
+    private let scriptSettings = TextScriptSettings()
+    var scriptLibrary: TextScriptLibrary? {
+        didSet { scriptSettings.library = scriptLibrary; refreshScripts() }
+    }
+    func refreshScripts() { scriptSettings.refresh() }
+    func prepareSnippetsForMigration() -> Bool {
+        !snippetsLoaded || snippetsEditor.prepareForMigration()
+    }
     enum Tab: Int, CaseIterable {
         case general, appearance, edit, snippets, data, mcp, about
 
@@ -50,7 +61,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             case .general: return .init(title: L("settings.general"), symbol: "gearshape")
             case .appearance: return .init(title: L("settings.appearance"), symbol: "circle.lefthalf.filled")
             case .edit: return .init(title: L("app.edit"), symbol: "square.and.pencil")
-            case .snippets: return .init(title: L("settings.snippets"), symbol: "text.badge.plus")
+            case .snippets: return .init(title: L("scripts.title"), symbol: "text.badge.plus")
             case .data: return .init(title: L("settings.data"), symbol: "externaldrive")
             case .mcp: return .init(title: "MCP", symbol: "terminal")
             case .about: return .init(title: L("settings.about"), symbol: "info.circle")
@@ -148,6 +159,8 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         super.init(window: window)
         window.shortcutField = shortcut
         buildUI(window)
+        NotificationCenter.default.addObserver(self, selector: #selector(stopWatchingScripts),
+                                               name: NSWindow.willCloseNotification, object: window)
         updateAvailability = updater?.observe(\.canCheckForUpdates, options: [.initial, .new]) { [weak self] updater, _ in
             self?.checkForUpdatesButton.isEnabled = updater.canCheckForUpdates
         }
@@ -390,12 +403,40 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         snippetsEditor.save = { [weak self] snippets in self?.saveSnippets?(snippets) }
         let snippetsSection = section(L("settings.snippets"), icon: "text.badge.plus", detail: L("settings.snippetsDetail"),
                                       message: NSTextField(wrappingLabelWithString: L("settings.snippetsHint")))
-        return page([group(nil, [snippetsSection]), snippetsEditor])
+        tools.tabViewType = .noTabsNoBorder
+        toolPicker.controlSize = .small
+        toolPicker.target = self
+        toolPicker.action = #selector(selectTool)
+        toolPicker.selectedSegment = 0
+        toolPicker.setAccessibilityLabel(L("scripts.title"))
+        for (i, view) in [page([group(nil, [snippetsSection]), snippetsEditor]), scriptSettings].enumerated() {
+            let item = NSTabViewItem(identifier: i)
+            item.label = toolPicker.label(forSegment: i) ?? ""
+            item.view = view
+            tools.addTabViewItem(item)
+        }
+        return tools
+    }
+
+    func showScripts() {
+        toolPicker.selectedSegment = 1
+        selectTool()
+        scriptSettings.focusTable()
+    }
+    func showSnippets() {
+        guard toolPicker.selectedSegment != 0 else { return }
+        toolPicker.selectedSegment = 0
+        selectTool()
+    }
+    @objc private func stopWatchingScripts() { scriptLibrary?.settingsVisible = false }
+    @objc private func selectTool() {
+        tools.selectTabViewItem(at: toolPicker.selectedSegment)
+        scriptLibrary?.settingsVisible = tabHistory[tabHistoryIndex] == .snippets && toolPicker.selectedSegment == 1
+        window?.recalculateKeyViewLoop()
     }
 
     private func dataPage() -> NSView {
         let chooseStorage = NSButton(title: L("settings.chooseFolder"), target: self, action: #selector(chooseStoragePressed)); chooseStorage.bezelStyle = .rounded
-        storageMessage.lineBreakMode = .byTruncatingMiddle; storageMessage.maximumNumberOfLines = 1
         let storageSection = section(L("settings.notesLocation"), icon: "folder", detail: L("settings.notesLocationDetail"), controls: chooseStorage, message: storageMessage)
         for (title, value) in [(L("settings.off"), "off"), (L("settings.backupLimited"), "limited"), (L("settings.backupUnlimited"), "unlimited")] { backupMode.addItem(withTitle: title); backupMode.lastItem?.representedObject = value }
         backupMode.target = self; backupMode.action = #selector(backupChanged)
@@ -441,8 +482,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
                                   action: #selector(goBack), shortcut: "[")
         configureNavigationButton(forwardButton, icon: "chevron.right", title: L("settings.navigationForward"),
                                   action: #selector(goForward), shortcut: "]")
-        pageTitle.font = .systemFont(ofSize: 24, weight: .semibold)
-        let titleRow = NSStackView(views: [backButton, forwardButton, pageTitle])
+        pageTitle.lineBreakMode = .byTruncatingTail
+        pageTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        let titleRow = NSStackView(views: [backButton, forwardButton, pageTitle, spacer, toolPicker])
+        titleRow.setVisibilityPriority(.mustHold, for: toolPicker)
         titleRow.alignment = .centerY
         titleRow.spacing = 4
         titleRow.setCustomSpacing(12, after: forwardButton)
@@ -467,7 +512,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             titleRow.leadingAnchor.constraint(equalTo: divider.trailingAnchor, constant: 24),
             titleRow.topAnchor.constraint(equalTo: root.topAnchor, constant: 12),
             titleRow.heightAnchor.constraint(equalToConstant: 36),
-            titleRow.trailingAnchor.constraint(lessThanOrEqualTo: root.trailingAnchor, constant: -24),
+            titleRow.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
             headerLine.topAnchor.constraint(equalTo: titleRow.bottomAnchor, constant: 8),
             headerLine.leadingAnchor.constraint(equalTo: titleRow.leadingAnchor),
             headerLine.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
@@ -580,6 +625,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         editorFontPicker.selectItem(at: editorFontPicker.indexOfItem(withRepresentedObject: typography.family))
         editorSizePicker.selectItem(at: typography.size - EditorTypography.sizes.lowerBound)
         let storagePath = URL(fileURLWithPath: getStorage()).deletingLastPathComponent().path
+        storageMessage.lineBreakMode = .byTruncatingMiddle; storageMessage.maximumNumberOfLines = 1
         storageMessage.stringValue = storagePath; storageMessage.toolTip = storagePath
         let defaults = UserDefaults.standard, limit = NoteFiles.backupVersionLimit(defaults)
         let mode = limit == 0 ? "off" : limit < 0 ? "unlimited" : "limited"
@@ -631,6 +677,10 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         tabs.selectTabViewItem(at: tab.rawValue)
         sidebar.select(tab.rawValue)
         pageTitle.stringValue = tab.item.title
+        pageTitle.toolTip = tab.item.title
+        pageTitle.font = .systemFont(ofSize: tab == .snippets ? 20 : 24, weight: .semibold)
+        toolPicker.isHidden = tab != .snippets
+        scriptLibrary?.settingsVisible = tab == .snippets && toolPicker.selectedSegment == 1
         backButton.isEnabled = tabHistoryIndex > 0
         forwardButton.isEnabled = tabHistoryIndex + 1 < tabHistory.count
     }
@@ -838,7 +888,12 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
             self.changeStorage(directory) { [weak self] error in
                 guard let self else { return }
                 self.refresh()
-                if let error { self.storageMessage.stringValue = error; self.storageMessage.toolTip = error }
+                if let error {
+                    self.storageMessage.lineBreakMode = .byCharWrapping
+                    self.storageMessage.maximumNumberOfLines = 0
+                    self.storageMessage.stringValue = error
+                    self.storageMessage.toolTip = error
+                }
             }
         }
         #endif
@@ -939,6 +994,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         (window as? SettingsWindow)?.previewWindow = note
         refresh()
         if !snippetsLoaded { reloadSnippets() }
+        scriptLibrary?.settingsVisible = tabHistory[tabHistoryIndex] == .snippets && toolPicker.selectedSegment == 1
         #if INKFLIT_NATIVE_TEST
         if let value = ProcessInfo.processInfo.environment["INKFLIT_TEST_TAB"], let index = Int(value), let tab = Tab(rawValue: index) { select(tab) }
         #endif

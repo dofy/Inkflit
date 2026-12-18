@@ -32,6 +32,8 @@
       "title": "script.group",
       "rows": [
         {"id": "text-scripts", "keyword": "text script palette", "labels": ["script.palette"]},
+        {"id": "manage-scripts", "keyword": "script settings", "labels": ["scripts.manage"]},
+        {"id": "reload-scripts", "keyword": "reload scripts", "labels": ["scripts.reloadCommand"]},
         {"id": "repeat-text-script", "keyword": "repeat last script", "labels": ["script.repeat"]}
       ]
     },

@@ -1,13 +1,20 @@
 import Foundation
 
-enum NoteStorageError: LocalizedError {
+enum NoteStorageError: LocalizedError, Equatable {
     case destinationExists
     case invalidSnapshot
-    case outsideChange
+    case outsideChange, invalidScripts, rollback, rootUnavailable
+    case unsafeScript(String)
     var errorDescription: String? {
         switch self {
         case .destinationExists: return L("error.destinationExists")
         case .invalidSnapshot: return L("error.storageUnchanged")
+        case .invalidScripts: return L("scripts.migration")
+        case .rootUnavailable: return L("scripts.rootUnavailable")
+        case .unsafeScript(let path):
+            if path == "scripts/" { return L("scripts.unsafeFolder") }
+            return String(format: L("scripts.unsafeItem"), path)
+        case .rollback: return L("scripts.rollback")
         case .outsideChange: return L("error.notesChangedOutside")
         }
     }
@@ -220,45 +227,44 @@ enum NoteFiles {
         let data = try JSONEncoder().encode(NoteIndex(snapshot: snapshot))
         try data.write(to: index(root), options: .atomic)
     }
-    // Install into an existing user-selected directory without replacing unrelated files.
-    static func install(_ stage: URL, in directory: URL) throws {
-        let archives = try files.contentsOfDirectory(atPath: stage.path).filter { $0.hasPrefix("index-before-rebuild-") && $0.hasSuffix(".json") }
-        let optional = ["snippets.json", "attachments"].filter { files.fileExists(atPath: stage.appendingPathComponent($0).path) }
-        let names = ["notes", "backups", "trash"] + archives + optional + ["index.json"]
-        for name in names where files.fileExists(atPath: directory.appendingPathComponent(name).path) { throw NoteStorageError.destinationExists }
-        for name in names { try files.moveItem(at: stage.appendingPathComponent(name), to: directory.appendingPathComponent(name)) }
-        try files.removeItem(at: stage)
-    }
-    static func create(_ snapshot: NoteSnapshot, in directory: URL) throws {
+    static func create(_ snapshot: NoteSnapshot, in directory: URL, migratingFrom source: URL? = nil,
+                       beforeIndex: () throws -> Void = {}, afterInstall: (URL) -> Void = { _ in }) throws {
+        if let source { try NoteMigration.checkDestination(directory, from: source, requiresSource: false) }
         try snapshot.validate()
-        try files.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try NoteMigration.prepareDestination(directory)
         for name in ["notes", "backups", "trash", "index.json"] where files.fileExists(atPath: directory.appendingPathComponent(name).path) { throw NoteStorageError.destinationExists }
         let stage = directory.appendingPathComponent(".inkflit-prepare-\(UUID().uuidString)", isDirectory: true)
-        try prepare(stage)
-        for note in snapshot.notes { try Data(note.content.utf8).write(to: stage.appendingPathComponent("notes").appendingPathComponent(filename(note.id)), options: .withoutOverwriting) }
-        try writeIndex(snapshot, root: stage)
-        guard try read(stage) == snapshot else { throw NoteStorageError.invalidSnapshot }
-        try install(stage, in: directory)
+        var migration = try NoteMigration(from: source, stage: stage, destination: directory, createStage: true)
+        try migration.prepareAndInstall(beforeIndex: beforeIndex, afterInstall: { afterInstall(stage) }) {
+            try prepare(stage)
+            if let source, files.fileExists(atPath: snippetsURL(source).path) {
+                try files.copyItem(at: snippetsURL(source), to: snippetsURL(stage))
+            }
+            for note in snapshot.notes { try Data(note.content.utf8).write(to: stage.appendingPathComponent("notes").appendingPathComponent(filename(note.id)), options: .withoutOverwriting) }
+            try writeIndex(snapshot, root: stage)
+            guard try read(stage) == snapshot else { throw NoteStorageError.invalidSnapshot }
+        }
     }
-    static func copy(_ snapshot: NoteSnapshot, from source: URL, to destination: URL) throws {
+    static func copy(_ snapshot: NoteSnapshot, from source: URL, to destination: URL,
+                     beforeIndex: () throws -> Void = {}, afterInstall: (URL) -> Void = { _ in }) throws {
+        try NoteMigration.checkDestination(destination, from: source)
         guard try read(source) == snapshot else { throw NoteStorageError.invalidSnapshot }
-        try files.createDirectory(at: destination, withIntermediateDirectories: true)
-        for name in ["notes", "backups", "trash", "index.json", "snippets.json"] where files.fileExists(atPath: destination.appendingPathComponent(name).path) { throw NoteStorageError.destinationExists }
+        try NoteMigration.prepareDestination(destination)
         let hasAttachments = files.fileExists(atPath: attachmentsURL(source).path)
         if hasAttachments && (try? files.attributesOfItem(atPath: attachmentsURL(destination).path)) != nil {
             throw NoteStorageError.destinationExists
         }
         let stage = destination.appendingPathComponent(".inkflit-copy-\(UUID().uuidString)", isDirectory: true)
-        try files.createDirectory(at: stage, withIntermediateDirectories: true)
-        defer { try? files.removeItem(at: stage) }
-        for name in ["notes", "backups", "trash", "index.json"] { try files.copyItem(at: source.appendingPathComponent(name), to: stage.appendingPathComponent(name)) }
-        if files.fileExists(atPath: snippetsURL(source).path) { try files.copyItem(at: snippetsURL(source), to: snippetsURL(stage)) }
-        if hasAttachments { try files.copyItem(at: attachmentsURL(source), to: attachmentsURL(stage)) }
-        for name in try files.contentsOfDirectory(atPath: source.path) where name.hasPrefix("index-before-rebuild-") && name.hasSuffix(".json") {
-            try files.copyItem(at: source.appendingPathComponent(name), to: stage.appendingPathComponent(name))
+        var migration = try NoteMigration(from: source, stage: stage, destination: destination, createStage: true)
+        try migration.prepareAndInstall(beforeIndex: beforeIndex, afterInstall: { afterInstall(stage) }) {
+            for name in ["notes", "backups", "trash", "index.json"] { try files.copyItem(at: source.appendingPathComponent(name), to: stage.appendingPathComponent(name)) }
+            if files.fileExists(atPath: snippetsURL(source).path) { try files.copyItem(at: snippetsURL(source), to: snippetsURL(stage)) }
+            if hasAttachments { try files.copyItem(at: attachmentsURL(source), to: attachmentsURL(stage)) }
+            for name in try files.contentsOfDirectory(atPath: source.path) where name.hasPrefix("index-before-rebuild-") && name.hasSuffix(".json") {
+                try files.copyItem(at: source.appendingPathComponent(name), to: stage.appendingPathComponent(name))
+            }
+            guard try read(stage) == snapshot else { throw NoteStorageError.invalidSnapshot }
         }
-        guard try read(stage) == snapshot else { throw NoteStorageError.invalidSnapshot }
-        try install(stage, in: destination)
     }
     /// Use the same private conflict format as crash recovery. NoteProtection
     /// also transforms these body fields when a note is later encrypted.
