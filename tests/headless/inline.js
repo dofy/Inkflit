@@ -54,6 +54,49 @@ export function attachmentEditing() {
   ok(editor.state.doc.toString() === text, 'partial changes to attachments and markers must be refused');
 }
 
+function wrappedAttachmentCursor(long) {
+  window.setVimEnabled(true);
+  for (const [prefix, link, names, from = prefix.length - 1] of [
+    ['some ordinary text before ', long, true],
+    ['# 京都旅行記 ', long, true],
+    ['some ordinary text before ', photo, false],
+    [long, photo, true, 0], // Start on the preceding attachment.
+  ]) {
+    window.setEditorTypography('', 14, { attachmentNames: names });
+    const text = prefix + link + ' tail', start = prefix.length, end = start + link.length;
+    load({ trip: text });
+    window.focusEditor();
+    const editor = view(), key = value => press(editor.contentDOM, value);
+    const head = () => editor.state.selection.main.head;
+    editor.dispatch({ selection: { anchor: from } });
+    key('l');
+    ok(head() === start, 'Vim reaches the wrapped attachment');
+
+    // At a soft wrap the two sides of the same document position are on different rows.
+    const at = editor.coordsAtPos(start, 1), before = editor.coordsAtPos(start, -1);
+    const after = editor.coordsAtPos(end, -1);
+    const chip = [...editor.contentDOM.querySelectorAll('.cm-attachment-link')].at(-1);
+    const bounds = chip.getBoundingClientRect();
+    const cursor = editor.dom.querySelector('.cm-fat-cursor').getBoundingClientRect();
+    const icon = chip.querySelector('.attachment-icon').getBoundingClientRect();
+    ok(before.bottom <= bounds.top, 'fixture must wrap at the attachment');
+    ok(Math.abs(at.left - bounds.left) < 1 && at.top >= bounds.top && at.bottom <= bounds.bottom &&
+      Math.abs(after.left - bounds.right) < 1, 'caret edges follow the wrapped chip');
+    ok(Math.abs(cursor.left - bounds.left) < 1 && cursor.top >= bounds.top && cursor.bottom <= bounds.bottom &&
+      Math.abs(cursor.left + cursor.width / 2 - (icon.left + icon.width / 2)) < 1, 'Vim block covers the wrapped icon');
+    ok(editor.scrollDOM.scrollWidth <= editor.scrollDOM.clientWidth, 'no cursor overflow');
+    key('l');
+    ok(head() === end, 'Vim steps past the wrapped attachment');
+    key('h');
+    ok(head() === start, 'Vim steps back onto the wrapped attachment');
+    key('x');
+    ok(editor.state.doc.toString() === prefix + ' tail', 'delete only the wrapped attachment');
+    key('u');
+    ok(editor.state.doc.toString() === text, 'undo restores the wrapped attachment');
+  }
+  window.setVimEnabled(false);
+}
+
 export function inlineStyles() {
   window.setVimEnabled(false);
   window.setEditorTypography('', 14, { attachmentNames: true });
@@ -95,6 +138,7 @@ export function inlineStyles() {
   ok(editor.state.doc.toString() === doc, 'heading text changed');
   if (innerWidth === 300) {
     const long = file.replace('Train ticket', '京都の旅 Train ticket '.repeat(8));
+    wrappedAttachmentCursor(long);
     for (const size of [14, 32]) {
       window.setEditorTypography('', size, { attachmentNames: true });
       load({ trip: '# ' + long + '\n' + long });

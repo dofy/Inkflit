@@ -908,6 +908,7 @@ footer {
   --attachment-padding:.25em;
   --attachment-width:calc(var(--attachment-icon-size) + var(--attachment-padding) + var(--attachment-padding));
 }
+.editor .cm-attachment-unit { display:inline-block; white-space:nowrap; max-width:calc(100% - 4px); }
 .editor .cm-attachment-link {
   appearance:none; display:inline-block; position:relative; width:var(--attachment-width); overflow:visible;
   padding:0 var(--attachment-padding); vertical-align:baseline; font:inherit; line-height:1.35;
@@ -1122,7 +1123,7 @@ footer {
   color:var(--muted)
 }
 :root[data-attachment-names=true] .editor .cm-attachment-link {
-  width:auto; max-width:min(18em,calc(100% - 4px));
+  width:auto; max-width:min(18em,100%);
   padding:0 .45em 0 var(--attachment-width); white-space:nowrap
 }
 :root[data-attachment-names=true] .editor .cm-attachment-link .attachment-icon { right:auto; left:var(--attachment-padding) }
