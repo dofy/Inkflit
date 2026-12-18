@@ -29,10 +29,17 @@ button:disabled { opacity:.35; cursor:default }
 .drag-bar { height:10px; flex:none }
 header { height:36px; display:flex; align-items:center; justify-content:space-between; padding-inline:6px 8px }
 .nav, .actions { display:flex; align-items:center; gap:5px }
-.nav button, .actions button { font-size:20px; line-height:22px; min-width:30px }
-header button { color:var(--accent) }
+header button {
+  display:inline-flex; align-items:center; justify-content:center;
+  height:30px; padding:0; color:var(--accent)
+}
+header button:not(#position,#attachments) { width:30px; min-width:30px }
+header button svg { flex:none }
 header button:disabled, header button:where(#position) { color:var(--muted) }
 header button:enabled:hover { background:var(--ui-hover); color:var(--accent) }
+:is(#position,#attachments):enabled[aria-expanded=false]:hover {
+  background:color-mix(in srgb, var(--ui-hover) 40%, var(--paper))
+}
 #position:enabled[aria-expanded=true] { background:var(--ui-active); color:var(--accent) }
 :is(#more,#search,#attachments):enabled[aria-expanded=true], #pin-window:enabled[data-mode=keepOpen] {
   background:var(--ui-active); color:var(--accent);
@@ -94,10 +101,11 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 .note-scroll-below{bottom:12px;transform:rotate(45deg)}
 
 .block-menu{position:absolute;z-index:10;width:272px;overflow:auto;background:#fffdfa;border:1px solid #f0dbc9;border-radius:8px;padding:4px;box-shadow:0 8px 24px rgba(36,47,57,.16)}.block-menu-item{width:100%;display:grid;grid-template-columns:56px 1fr auto;align-items:center;text-align:left;gap:8px;padding:8px;color:#302921}.block-menu-item[aria-selected=true],.block-menu-item:hover{background:#fff0e2}.block-menu-item small{color:#967c69;font-size:11px}.block-menu-item kbd{color:#a38e7e;font:11px ui-monospace,monospace}.block-menu-empty{padding:12px;color:#89796e}.block-header{display:inline-flex;align-items:center;gap:8px;user-select:none}.block-type,.block-language{background:#fff0e2;color:#b95c1d;border:0;border-radius:4px;padding:4px 8px;font:12px -apple-system,BlinkMacSystemFont,sans-serif}.block-type:hover{background:#f9ddc6}.block-end{display:inline-block;width:100%;height:4px;border-bottom:1px solid #f1e1d3;vertical-align:middle}
-.block-menu-item.danger,.block-menu-item.danger small,.block-menu-item.danger kbd{color:var(--ui-error)}.block-menu-item.danger[aria-selected=true],.block-menu-item.danger:hover{background:color-mix(in srgb,var(--ui-error) 12%,var(--ui-paper))}
+.block-menu-item.danger,.block-menu-item.danger small,.block-menu-item.danger kbd{color:var(--ui-error)}.block-menu-item.danger[aria-selected=true],.block-menu-item.danger:hover{background:color-mix(in srgb,var(--ui-error) 8%,var(--ui-paper))}
+.block-menu-item.danger kbd { font-family:inherit }
+.block-menu-item.danger:focus-visible { outline-color:var(--ui-error) }
 .block-type,.block-language{height:24px;line-height:16px}.block-language{-webkit-appearance:none;appearance:none;padding-right:24px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5' fill='none' stroke='%23b95c1d' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center}
-.actions :is(#more,#search,#attachments,#pin-window){display:flex;align-items:center;justify-content:center}
-#pin-window svg{transform:rotate(30deg)}
+#pin-window svg{transform:translate(-0.2px,0.65px) rotate(30deg)}
 #pin-window[aria-pressed="true"] svg{transform:none}
 #pin-window[data-mode="alwaysOnTop"] .pin-head{fill:currentColor}
 .editor .cm-editor .cm-line{padding-left:6px;padding-right:6px}.editor .cm-editor .cm-activeLine{border-radius:6px}.editor .cm-editor .cm-block-header-line{padding-bottom:4px}.editor .cm-editor .cm-block-end-line{padding-top:4px;padding-bottom:2px}
@@ -421,7 +429,6 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 .editor .cm-editor.cm-env-mask-cursor .cm-vimCursorLayer .cm-fat-cursor { color:transparent!important; }
 
 #note-lock[hidden],.note-password-form[hidden],#editor[hidden]{display:none}
-#note-lock{width:26px;display:inline-grid;place-items:center}
 #note-lock[data-locked=true] .open-shackle,#note-lock[data-locked=false] .closed-shackle,.note-password-form .open-shackle{display:none}
 .note-password-form{--password-error:var(--ui-error);width:min(290px,calc(100% - 36px));margin:auto;display:grid;justify-items:stretch;gap:10px;color:var(--ink)}
 .note-password-form>svg{width:32px;height:32px;justify-self:center;color:var(--accent)}
@@ -457,15 +464,14 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 }
 
 
-#previous, #next { display:grid; place-items:center; height:30px; padding:0 }
 #position {
-  font:12px/16px ui-monospace,monospace; font-variant-numeric:tabular-nums;
-  white-space:nowrap; padding:7px 8px; overflow:hidden; text-overflow:ellipsis
+  display:block; font:12px/16px ui-monospace,monospace; font-variant-numeric:tabular-nums;
+  white-space:nowrap; padding:0 8px; overflow:hidden; text-overflow:ellipsis
 }
 .nav { min-width:0 }
 .nav button:not(#position), .actions { flex:none }
-#attachments { gap:2px }
-#attachment-count { font:500 12px/16px ui-monospace,monospace }
+#attachments { min-width:30px; padding:0 6px; gap:3px }
+#attachment-count { font:500 12px/1 ui-monospace,monospace }
 #mode { padding:4px 0; text-align:left }
 #mode:hover { text-decoration:underline }
 .toolbar-popover {
@@ -477,12 +483,13 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 #mode-panel { left:12px; bottom:0 }
 #mode-help { margin:8px 12px; font-size:13px; line-height:1.6; white-space:pre-line }
 .toolbar-popover button { display:flex; width:100%; align-items:center; justify-content:space-between; padding:8px 12px; color:var(--ink) }
-.toolbar-popover kbd { font:12px ui-monospace,monospace }
+.toolbar-popover kbd { font-family:inherit; font-size:12px }
 .toolbar-popover kbd, .block-menu-item kbd { color:color-mix(in srgb, var(--ui-accent) 80%, var(--ui-muted)) }
 .toolbar-popover button:is(:hover,:focus) kbd,
 .block-menu-item:not(.danger):is(:hover,[aria-selected=true]) kbd { color:var(--ui-accent) }
 .toolbar-popover button:hover, .toolbar-popover button:focus { background:var(--ui-active); outline-offset:-2px }
 #delete, #delete kbd { color:var(--error-ink) }
+#delete:focus-visible { outline-color:var(--error-ink) }
 #mode-panel button { color:var(--accent) }
 #search-panel.browsing .search-result { cursor:grab }
 #search-panel.browsing .search-result.moving { opacity:.5; cursor:grabbing }
@@ -503,14 +510,20 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 @media (max-width:420px) {
   header { padding-inline:8px 12px }
   .nav,.actions { gap:2px }
-  .nav button,.actions button { min-width:26px; padding-inline:3px }
-  #position { font-size:11px; padding-inline:2px }
+  header button { height:28px }
+  header button:not(#position,#attachments) { width:26px; min-width:26px }
+  #position { font-size:11px; padding-inline:4px }
+  #attachments { min-width:26px; padding-inline:4px; gap:2px }
   .search-result { gap:4px }
 }
 @media (max-width:340px) {
-  #attachments { position:relative }
-  #attachment-count { position:absolute; right:0; top:-6px; background:var(--paper); font-size:10px; line-height:12px }
-  #position { word-spacing:-.4em; padding-inline:1px }
+  #attachments { position:relative; width:26px; padding:0 }
+  #attachment-count {
+    position:absolute; right:0; top:-2px; background:var(--paper);
+    font-size:10px; line-height:9px; padding:0 1px; border-radius:3px;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis
+  }
+  #position { word-spacing:-.4em; padding-inline:2px }
   .nav:has(#note-lock:not([hidden])) { gap:0 }
   .actions { gap:1px }
   .created { display:none }
