@@ -483,7 +483,7 @@ footer { height:38px; display:flex; align-items:center; gap:12px; font-size:11px
 #mode-panel { left:12px; bottom:0 }
 #mode-help { margin:8px 12px; font-size:13px; line-height:1.6; white-space:pre-line }
 .toolbar-popover button { display:flex; width:100%; align-items:center; justify-content:space-between; padding:8px 12px; color:var(--ink) }
-.toolbar-popover kbd { font:12px ui-monospace,monospace }
+.toolbar-popover kbd { font-family:inherit; font-size:12px }
 .toolbar-popover kbd, .block-menu-item kbd { color:color-mix(in srgb, var(--ui-accent) 80%, var(--ui-muted)) }
 .toolbar-popover button:is(:hover,:focus) kbd,
 .block-menu-item:not(.danger):is(:hover,[aria-selected=true]) kbd { color:var(--ui-accent) }
