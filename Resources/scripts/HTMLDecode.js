@@ -4,6 +4,7 @@
   "name": "HTML Decode",
   "description": "Decode named and numeric HTML entities",
   "author": "Inkflit",
+  "icon": "code-xml",
   "tags": "entities unescape"
 }
 **/

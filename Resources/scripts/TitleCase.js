@@ -4,6 +4,7 @@
   "name": "Title Case",
   "description": "Capitalize only the first letter of each word, preserving punctuation and spacing",
   "author": "Inkflit",
+  "icon": "type",
   "tags": "start case capitalize naming"
 }
 **/

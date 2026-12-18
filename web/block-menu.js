@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { paletteIcon } from './palette-icons.js';
 import { enclosingBlock, scopeAt, markerPrefix, scopesOf } from './features.js';
 import { setCompletionInput } from './app.js';
 const items = [
@@ -8,6 +9,10 @@ const items = [
   ['env','block.env','block.envDetail'],
   ['text','block.convertToText','block.convertToTextDetail'],['delete','block.delete','block.deleteDetail']
 ];
+const icons = {
+  list: 'list-checks', math: 'calculator', sum: 'sigma', avg: 'percent', count: 'hash',
+  code: 'code-xml', env: 'key-round', text: 'pilcrow', delete: 'trash',
+};
 let menu, view, deleteShortcut, active=null;
 let positioningScheduled=false;
 export function initBlockMenu(element, getView, shortcut) {
@@ -34,7 +39,8 @@ function render(query='') {
     const title=document.createElement('span'); title.textContent=name;
     const detail=document.createElement('small');detail.textContent=description;
     const key=document.createElement('kbd');key.textContent=id==='delete'?deleteShortcut:id;
-    b.append(title,detail,key);b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>choose(id)); menu.append(b);
+    b.append(paletteIcon(icons[id], 'block-menu-icon'),title,detail,key);
+    b.addEventListener('mousedown',e=>e.preventDefault()); b.addEventListener('click',()=>choose(id)); menu.append(b);
   });
   // Rebuilding the options can reset scrollTop. Keep the menu in place, then
   // scroll only this menu enough to expose the keyboard-selected option.

@@ -4,6 +4,7 @@
   "name": "Snake Case",
   "description": "Join lowercase words with underscores",
   "author": "Inkflit",
+  "icon": "case-sensitive",
   "tags": "snake_case naming"
 }
 **/

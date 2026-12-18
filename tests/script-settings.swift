@@ -86,7 +86,7 @@ import Foundation
         check(try Data(contentsOf: outside) == sentinel)
         print("PASS exclusive template, editor, Finder, confirmation, trash failure, links, traversal and replacement")
 
-        let fixture = "/**\n{\"name\":\"Override\",\"api\":1}\n**/\nfunction main(s) {}"
+        let fixture = "/**\n{\"name\":\"Override\",\"api\":1,\"icon\":\"HTML\"}\n**/\nfunction main(s) {}"
         func write(_ file: String, _ text: String) throws {
             try Data(text.utf8).write(to: scripts.appendingPathComponent(file), options: .atomic)
         }
@@ -122,6 +122,7 @@ import Foundation
         }
         let user = rows.first { $0.label == "Override" }!
         check(rows.count == 3 && user.script == .user("override.js"))
+        check(user.row["icon"] == "HTML")
         let builtin = inventory.items.first { !$0.script.user }!
         library.setEnabled(false, for: user)
         let persisted = ScriptPreferences(defaults: UserDefaults(suiteName: suite)!)

@@ -4,6 +4,7 @@
   "name": "JWT Decode (Unverified)",
   "description": "Show header and payload without verifying the signature",
   "author": "Inkflit",
+  "icon": "key-round",
   "tags": "token base64url claims jwt decode"
 }
 **/

@@ -2,6 +2,7 @@ import { $, app } from './app.js';
 import { lang, t } from './i18n.js';
 import { moveCurrentNote, moveNoteTo } from './notes.js';
 import { noteRows } from './note-search.js';
+import { paletteIcon } from './palette-icons.js';
 import { commandShortcutLabel } from './commands.js';
 
 let formats, locale;
@@ -46,8 +47,12 @@ export function renderNoteRow(row, item) {
   copy.append(label('palette-row-title', item.title, item.needle));
   if (item.preview) copy.append(label('note-preview', item.preview, item.needle));
   const time = modified(item.updated);
-  const meta = label('note-meta', current ? t('nav.current') : time);
-  if (item.type === 'locked') meta.append(label('note-lock-icon',''));
+  const meta = label('note-meta', current ? '' : time);
+  if (current) meta.append(label('note-current-badge', t('nav.current')));
+  if (item.type === 'locked') {
+    row.classList.add('is-locked');
+    meta.append(paletteIcon('lock', 'note-lock-icon'));
+  }
   else if (item.file) meta.append(label('attachment-icon ' + (item.file.image ? 'attachment-image' : 'attachment-file'),''));
   else if (item.type) meta.append(label('note-kind', item.type));
   row.title = [item.title, item.preview, time && formats.full.format(new Date(item.updated))].filter(Boolean).join('\n');

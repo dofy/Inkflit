@@ -4,6 +4,7 @@
   "name": "JSON to YAML",
   "description": "Convert JSON to YAML and check the round trip",
   "author": "Inkflit",
+  "icon": "arrow-left-right",
   "tags": "yml convert"
 }
 **/

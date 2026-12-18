@@ -1,6 +1,7 @@
 import { t } from './i18n.js';
 import { app, $, focusNoteInput, focusNotePassword, nativeCommand, nativeHandler } from './app.js';
 import { createPalette } from './palette.js';
+import { commandIcon, paletteIcon } from './palette-icons.js';
 import { filterCommands, rankCommands } from './command-palette.js';
 import { installPicker, pickerRows, renderNoteRow, clearPickerCache } from './note-picker.js';
 import { blockMenuOpen, closeBlockMenu } from './block-menu.js';
@@ -90,8 +91,9 @@ const scriptPalette = createPalette({
     name.textContent = item.label;
     const source = document.createElement('span');
     source.className = 'palette-row-group';
+    source.dataset.source = item.source;
     source.textContent = item.group;
-    row.append(name, source);
+    row.append(paletteIcon(item.icon), name, source);
     if (item.id === recentScript()) {
       const key = document.createElement('kbd');
       key.textContent = item.shortcut;
@@ -170,7 +172,10 @@ export const commandPalette = createPalette({
     row.classList.add('command-row');
     const title = document.createElement('span'); title.className = 'palette-row-title'; title.textContent = command.label;
     const group = document.createElement('span'); group.className = 'palette-row-group'; group.textContent = command.group || '';
-    row.append(title, group);
+    const label = document.createElement('span');
+    label.className = 'command-label';
+    label.append(paletteIcon(commandIcon(command.id)), title);
+    row.append(label, group);
     if (command.shortcut) {
       const shortcut = document.createElement('kbd'); shortcut.textContent = command.shortcut;
       row.append(shortcut);

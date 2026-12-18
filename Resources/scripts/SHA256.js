@@ -4,6 +4,7 @@
   "name": "SHA-256 Checksum",
   "description": "Compute the SHA-256 digest of UTF-8 text",
   "author": "Inkflit",
+  "icon": "fingerprint-pattern",
   "tags": "SHA256 hash digest hex"
 }
 **/

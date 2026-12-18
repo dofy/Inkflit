@@ -4,6 +4,7 @@
   "name": "Base64 Decode",
   "description": "Decode Base64 to UTF-8 text",
   "author": "Inkflit",
+  "icon": "binary",
   "tags": "b64 utf8"
 }
 **/
