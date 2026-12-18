@@ -1,4 +1,5 @@
 """One explicitly approved settings proof. Never part of the native test suite."""
+from contextlib import ExitStack
 import hashlib
 import os
 from pathlib import Path
@@ -16,6 +17,43 @@ from native_guard import Failed, interrupted, supervise
 APP_TIMEOUT = 30
 SCENES = ("01-user", "02-failure-dark", "03-built-in", "04-snippets", "05-japanese")
 REPO = Path(__file__).resolve().parents[1]
+APP = Path("SettingsProof.app/Contents/MacOS/SettingsProof")
+
+
+def temporary_root():
+    # Foundation shortens existing paths under /private/{var,tmp} but leaves
+    # the not-yet-created index.json alone. Use one spelling for both.
+    parent = Path(tempfile.gettempdir())
+    if parent.parts[1:3] in (("private", "var"), ("private", "tmp")):
+        logical = Path("/") / parent.relative_to("/private")
+        if not logical.samefile(parent):
+            raise Failed("temporary directory alias mismatch")
+        parent = logical
+    return Path(tempfile.mkdtemp(prefix="inkflit-settings-run-", dir=parent))
+
+
+def check_layout(root, original):
+    # The missing leaf cannot prove containment. Check each launch path
+    # component relative to the original directory without following links.
+    with ExitStack() as stack:
+        def directory(name, parent=None):
+            fd = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+            stack.callback(os.close, fd)
+            return fd
+
+        base = directory(root)
+        if not os.path.samestat(original, os.fstat(base)):
+            raise Failed("temporary root changed before launch")
+        for name in ("home", "tmp", "store", "images"):
+            if os.listdir(directory(name, base)):
+                raise Failed("expected an empty fixture directory")
+        parent = base
+        for part in APP.parts[:-1]:
+            parent = directory(part, parent)
+        for fd, name in ((parent, APP.name), (base, "FocusGuard")):
+            info = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not info.st_mode & 0o111:
+                raise Failed("unsafe test executable")
 
 
 def verify(folder):
@@ -39,7 +77,7 @@ def verify(folder):
         raise Failed("duplicate proof images")
 
 
-def run(root):
+def run(root, original):
     bundle = "local.inkflit.tests.settings." + uuid.uuid4().hex
     subprocess.run(["bash", "scripts/build-settings-proof.sh", str(root), bundle],
                    cwd=REPO, check=True)
@@ -50,13 +88,14 @@ def run(root):
                INKFLIT_TEST_ROOT=str(root), INKFLIT_DATA_PATH=str(root / "store/index.json"))
     # Only the private group released by the observer can reach this one launch.
     # subprocess.run kills and reaps the app on timeout. Never retry.
-    app = root / "SettingsProof.app/Contents/MacOS/SettingsProof"
+    app = root / APP
     command = [sys.executable, "-I", "-B", "-c",
                "import os,subprocess,sys\n"
                "try: sys.exit(subprocess.run([sys.argv[1]], cwd=os.environ['INKFLIT_TEST_ROOT'], "
                "timeout=int(sys.argv[2])).returncode)\n"
                "except subprocess.TimeoutExpired: sys.exit('FAIL settings app timeout')",
                str(app), str(APP_TIMEOUT)]
+    check_layout(root, original)
     result = supervise(command, [str(root / "FocusGuard"), bundle], env)
     if result != 0:
         raise Failed("settings proof process failed")
@@ -83,10 +122,12 @@ def main():
     os.umask(0o077)
     for sig in (signal.SIGINT, signal.SIGHUP, signal.SIGTERM):
         signal.signal(sig, interrupted)
-    root = Path(tempfile.mkdtemp(prefix="inkflit-settings-run-")).resolve()
-    original = root.stat()
+    root = temporary_root()
+    original = root.lstat()
+    if not stat.S_ISDIR(original.st_mode):
+        raise Failed("invalid temporary root")
     try:
-        output = run(root)
+        output = run(root, original)
     finally:
         if not os.path.samestat(original, root.lstat()):
             raise Failed("temporary root changed, cleanup refused")

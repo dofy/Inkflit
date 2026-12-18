@@ -54,11 +54,11 @@ final class RecoveryBrowser {
     }
 }
 
-// Python passes a physical root. Foundation may spell the same reference
-// under /var. Expand only that system alias, never links inside the fixture.
+// Expand only Darwin's system aliases, never links inside the fixture.
 func proofStamp(_ url: URL) -> ScriptStamp? {
     guard url.isFileURL, url.host?.isEmpty != false, !url.path.utf8.contains(0) else { return nil }
-    let path = url.path.hasPrefix("/var/") ? "/private" + url.path : url.path
+    let systemAlias = url.path.hasPrefix("/var/") || url.path.hasPrefix("/tmp/")
+    let path = systemAlias ? "/private" + url.path : url.path
     let fd = open(path, O_EVTONLY | O_NOFOLLOW_ANY | O_CLOEXEC)
     guard fd >= 0 else { return nil }
     defer { close(fd) }
