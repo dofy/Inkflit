@@ -31,10 +31,10 @@ List item
 # code heading
 :::end`,
   });
-  await step(2563, 'headings and annotations', () => {
-    const body = find('// body note'),
-      item = find('List item'),
-      dash = find('-');
+  await step(2563, 'headings and annotations', async () => {
+    window.focusEditor();
+    await waitFor(() => view().dom.classList.contains('cm-focused'), 'focus for annotations');
+    const body = find('// body note'), item = find('List item'), dash = find('-');
     const inner = find('// list note'),
       code = find('// code note');
     check(

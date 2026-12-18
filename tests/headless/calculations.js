@@ -132,6 +132,7 @@ export async function calculationStyles() {
   const source = ':::inkflit math\nx: 80\nx * 2 =\n10 USD to EUR =\n:::end';
   const sums = ':::inkflit sum\nTrain 510\nLunch 65\n:::end';
   load({ trip: source + '\n' + sums });
+  window.focusEditor();
   const editor = view();
   editor.dispatch({ selection: { anchor: editor.state.doc.line(4).from } });
   resultGeometry();
