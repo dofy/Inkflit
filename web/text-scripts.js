@@ -1,4 +1,5 @@
 import { isolateHistory } from '@codemirror/commands';
+import { StateField } from '@codemirror/state';
 import { app, current, updateCachedEditor } from './app.js';
 import { draft, isProtected } from './note-protection.js';
 import { deferAutoSave, flushScheduledSave, latestRevision } from './persistence.js';
@@ -33,17 +34,25 @@ export async function listTextScripts() {
   return (rows ?? []).map(row => ({ ...row, aliases: [row.tags, row.detail] }));
 }
 
+// Script writebacks can share a timestamp and bypass the autosave revision.
+// An opaque token changes on every edit (including undo), never on focus.
+export const scriptDocumentVersion = StateField.define({
+  create: () => Symbol(),
+  update: (version, tr) => tr.docChanged ? Symbol() : version,
+});
+
 // The palette moves focus away from CodeMirror. Snapshot offsets before
 // WebKit changes the DOM selection, without retaining an unlocked document.
 export function scriptTarget() {
   const note = current();
-  return { id: note.id, updated: note.updated, locked: locked(note), ranges: scriptRanges(app.editor.state) };
+  const { state } = app.editor;
+  return { id: note.id, version: state.field(scriptDocumentVersion), locked: locked(note), ranges: scriptRanges(state) };
 }
 
 export async function runTextScript(scriptId, remember, target = scriptTarget()) {
   const note = current(), editor = app.editor;
   if (!note || !editor || target.locked || locked(note) || editor.state.readOnly) return showToast('script.locked');
-  if (note.id !== target.id || note.updated !== target.updated) return showToast('script.conflict');
+  if (note.id !== target.id || editor.state.field(scriptDocumentVersion) !== target.version) return showToast('script.conflict');
   if (!scriptId) return showToast('script.noRecent');
   if (editor.composing || !handler()) return showToast('script.unavailable');
   flushScheduledSave();

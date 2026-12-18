@@ -1,4 +1,4 @@
-import { checkScriptNotice } from './text-scripts.js';
+import { checkScriptNotice, scriptDocumentVersion } from './text-scripts.js';
 import { clearScriptToast } from './toast.js';
 import { closeDraft, draft, isProtected, protectionRequest, resumeDraft } from './note-protection.js';
 import { displayProtection } from './protected-note-view.js';
@@ -134,7 +134,7 @@ const saveOnChange = EditorView.updateListener.of(update => {
 function makeState(content, locked = false) {
   const initial = EditorState.create({ doc: content, selection: { anchor: nearestEditablePosition(Text.of(content.split('\n')), 0, 0, true) }, extensions: [
     ...(locked ? [EditorState.readOnly.of(true), EditorView.editable.of(false), EditorState.changeFilter.of(() => false)] : []),
-    EditorState.allowMultipleSelections.of(true),
+    EditorState.allowMultipleSelections.of(true), scriptDocumentVersion,
     vimCompartment.of(app.vimEnabled ? vim() : []), history(), blockProtection, checklistPrefixProtection, listPasteRules, EditorView.clipboardOutputFilter.of(visibleCopiedText), mergeFirstInsert,
     drawSelection(), highlightActiveLine(), markdown({ codeLanguages: codeLanguage, extensions: [markdownBlockMarkers, Strikethrough] }), tasks, features, environmentEditor, codeLineNumbers, noteComments, noteHeadings, noteInlineCode, noteListIndent,
     syntaxHighlighting(defaultHighlightStyle), syntaxHighlighting(markdownColors), syntaxHighlighting(classHighlighter), EditorView.lineWrapping, scrollOff, noteScrollCues, snippets, attachments, noteLinks,

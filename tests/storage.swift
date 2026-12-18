@@ -8,6 +8,40 @@ import Darwin
         try files.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? files.removeItem(at: root) }
         func check(_ condition: Bool, line: Int = #line) { if !condition { fatalError("check failed at storage.swift:\(line)") } }
+        // Two consecutive saves with identical timestamps. Cancel only after
+        // observing the replaced body and the still-uncommitted index.
+        let sameTime = root.appendingPathComponent("same-time")
+        func atSameTime(_ content: String) -> NoteSnapshot {
+            .init(notes: [.init(id: "n", content: content, updated: "2026-01-01T00:00:00Z")], selected: "n")
+        }
+        try NoteFiles.create(atSameTime("one"), in: sameTime)
+        try NoteFiles.save(atSameTime("two"), directory: sameTime, backupLimit: 0)
+        let committedIndex = try Data(contentsOf: NoteFiles.index(sameTime))
+        let journal = sameTime.appendingPathComponent(".inkflit-save.json")
+        for identicalIndexes in [false, true] {
+            var sawReplacement = false
+            do {
+                try NoteFiles.save(atSameTime("three"), directory: sameTime, backupLimit: 0) {
+                    guard try Data(contentsOf: NoteFiles.noteURL(sameTime, "n")) == Data("three".utf8) else { return }
+                    sawReplacement = true
+                    var record = try JSONSerialization.jsonObject(with: Data(contentsOf: journal)) as! [String: Any]
+                    let prior = record["beforeIndex"] as! String, next = record["afterIndex"] as! String
+                    check(prior == committedIndex.base64EncodedString() && prior != next)
+                    check(try Data(contentsOf: NoteFiles.index(sameTime)) == committedIndex)
+                    if identicalIndexes {
+                        // Exercise recovery even for a synthetic ambiguous legacy journal.
+                        record["afterIndex"] = prior
+                        try JSONSerialization.data(withJSONObject: record).write(to: journal, options: .atomic)
+                    }
+                    throw CancellationError()
+                }
+                fatalError("cancellation must abort before committing the index")
+            } catch is CancellationError {}
+            check(sawReplacement && !files.fileExists(atPath: journal.path))
+            check(try NoteFiles.read(sameTime) == atSameTime("two"))
+            check(try Data(contentsOf: NoteFiles.index(sameTime)) == committedIndex)
+        }
+        print("PASS cancellation after body replacement rolls back equal timestamps and equal-index journals")
         let secureRoot = root.appendingPathComponent("password-protection")
         var protectedNote = StoredNote(id: "private", content: "private fixture body 🔐", updated: "1")
         let ordinary = StoredNote(id: "other", content: "ordinary fixture", updated: "1")

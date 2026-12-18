@@ -3,13 +3,41 @@ import assert from 'node:assert/strict';
 import { EditorState, EditorSelection } from '@codemirror/state';
 import { history, undo, redo, undoDepth } from '@codemirror/commands';
 import { blockProtection } from '../web/block-protection.js';
-import { scriptRanges, scriptTransaction } from '../web/text-scripts.js';
+import { scriptRanges, scriptTransaction, scriptTarget, runTextScript, scriptDocumentVersion } from '../web/text-scripts.js';
+import { app } from '../web/app.js';
 import { availableCommands, commandShortcut } from '../web/commands.js';
 import { rankCommands } from '../web/command-palette.js';
 
 const stateFor = (doc, ranges) => EditorState.create({
   doc, selection: EditorSelection.create(ranges.map(([from, to = from]) => EditorSelection.range(from, to))),
-  extensions: [EditorState.allowMultipleSelections.of(true), history(), blockProtection],
+  extensions: [EditorState.allowMultipleSelections.of(true), history(), blockProtection, scriptDocumentVersion],
+});
+
+test('a palette target never reuses ranges after a script edit with identical updated and save revision', async t => {
+  const sent = [], note = { id:'a', content:'abcd', updated:'2026-01-01T00:00:00Z' };
+  const toast = {};
+  app.state = { selected:'a', notes:[note] };
+  app.editor = { state:stateFor(note.content, [[0,1], [3]]) };
+  globalThis.window = { webkit:{ messageHandlers:{ inkflitTextScripts:{ postMessage: request => { sent.push(request); return 'ok'; } } } } };
+  globalThis.document = { getElementById: () => toast };
+  t.mock.method(globalThis, 'setTimeout', () => 0);
+  try {
+    const target = scriptTarget();
+    const { state } = app.editor;
+    app.editor.state = state.update(scriptTransaction(state, target.ranges, ['X', '!'])).state;
+    note.content = app.editor.state.doc.toString();
+    await runTextScript('script.example', () => {}, target);
+    assert.equal(sent.length, 0);
+    assert.ok(toast.textContent);
+    const fresh = scriptTarget();
+    app.editor.state = app.editor.state.update({selection:{anchor:0}}).state;
+    await runTextScript('script.example', () => {}, fresh);
+    assert.deepEqual(sent.map(r => r.ranges), [fresh.ranges]);
+  } finally {
+    app.editor = app.state = null;
+    delete globalThis.window;
+    delete globalThis.document;
+  }
 });
 
 test('whole document still carries real UTF-16 carets and accepts one insert result', () => {

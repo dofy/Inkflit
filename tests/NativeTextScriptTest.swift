@@ -175,6 +175,26 @@ final class NativeTextScriptTest {
         try await js("document.querySelector('#command-toast').replaceChildren()")
         try await shot("scripts")
         try await key(53, "\u{1b}", [])
+        for repeatKey in [false, true] {
+            try await js("fixture.set('abcd'); fixture.select([1,2])")
+            try await key(11, "B")
+            try await expect("open before change", "fixture.row('Uppercase')")
+            try await js(#"""
+                const stamp = JSON.parse(exportNotesJSON()).notes[0].updated
+                const original = Date.prototype.toISOString
+                try {
+                  Date.prototype.toISOString = () => stamp
+                  fixture.set('wxyz')
+                } finally { Date.prototype.toISOString = original }
+                if (JSON.parse(exportNotesJSON()).notes[0].updated !== stamp) throw Error('clock fixture')
+                document.querySelector('#command-toast').replaceChildren()
+                """#)
+            if repeatKey { try await key(15, "R") }
+            else { try await js("fixture.row('Uppercase').click()") }
+            try await expect("stale palette range", "fixture.toast.includes('not applied') && fixture.doc==='wxyz'")
+            try check(!app.scriptJobs.running("a"))
+        }
+        print("PASS same-timestamp edit rejects stale palette confirmation and rerun")
         try FileManager.default.removeItem(at: folder.appendingPathComponent("Uppercase.js"))
         try await key(15, "R")
         try await expect("missing", "fixture.toast.includes('no longer')")

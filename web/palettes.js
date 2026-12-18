@@ -77,7 +77,7 @@ function rememberCommand(id) {
 }
 
 const recentScript = () => commandHistory.find(id => id.startsWith('script.'));
-let scripts = [], scriptRequest = 0, scriptStatus;
+let scripts = [], scriptRequest = 0, scriptStatus, paletteTarget;
 const scriptPalette = createPalette({
   id: 'script',
   rowHeight: 36,
@@ -97,19 +97,19 @@ const scriptPalette = createPalette({
   },
   selectionChanged: item => { $('script-hint').textContent = item?.detail || t('script.choose'); },
   choose: item => runTextScript(item.id, rememberCommand, item.target),
-  closed: () => { scriptRequest++; scripts = []; focusNoteInput(); }
+  closed: () => { scriptRequest++; scripts = []; paletteTarget = null; focusNoteInput(); }
 });
 
 async function toggleScripts() {
   if (scriptPalette.open) return scriptPalette.close();
-  const target = scriptTarget();
+  paletteTarget = scriptTarget();
   const request = ++scriptRequest;
   scriptStatus = 'script.loading';
   showPalette(scriptPalette);
   try {
     const rows = await listTextScripts();
     if (request !== scriptRequest) return;
-    scripts = rows.map(row => ({ ...row, target,
+    scripts = rows.map(row => ({ ...row, target: paletteTarget,
       shortcut: row.id === recentScript() ? commandShortcutLabel('repeat-text-script') : '' }));
     scriptStatus = null;
   } catch {
@@ -183,7 +183,7 @@ export function openCommands() { if (app.state) { nativeCommand('state'); showPa
 bindPaletteActions({
   toggleScripts,
   repeatScript: () => {
-    const target = scriptPalette.open && scripts.length ? scripts[0].target : scriptTarget();
+    const target = paletteTarget ?? scriptTarget();
     activePalette()?.close();
     runTextScript(recentScript(), rememberCommand, target);
   },
