@@ -48,10 +48,13 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 
 | Case | L3 checks | Retained native boundary |
 | --- | --- | --- |
+| Selection visibility | Replay the attachment test’s selection probe on body, comment and code lines across all themes, with and without editor focus and with frame callbacks suspended | WKWebView snapshots comparing selected, adjacent and reference pixels |
 | Typography, comments, cursor and tasks | Headings, grouped comments, cursor and Vim search colors, completed task markers | Vim edits, window hide/reopen, focus and input source |
 | Environment entries | Masking, value colors, icon labels, editing and revisiting a page | Private pasteboard contents, hiding and recovery previews |
 | Picker, toolbar and themes | Reorder and filter, palette alignment, preview and cancellation, save error, progress marker and narrow toolbar | Native command history, preferences, under-page background and window hit testing |
 | Reading | Markdown contrast, code colors, navigation, slides and edge feedback, scroll cues and restoration through deletion | Scroll cue changes after actual window resize |
+
+The selection case uses the background editor bundle on a disposable Chromium page. It models a non-key document separately from editor focus. CodeMirror updates the active line during dispatch but queues the selection layer for measurement. Reading `coordsAtPos` flushes that work even if the host withholds animation frames. This extra regression check leaves the native assertions in L4.
 
 The motion matrix covers normal and reduced motion. The toolbar widths are 300, 340, 341, 420, 421 and 680 CSS pixels, with a 280-pixel height at the narrowest widths. Reading tests sample the active slide pair at known progress points. Scroll checks synchronize on editor measurements and visible cues. Chromium can differ from WKWebView in text metrics, scrolling, cursor painting and animation timing. This suite does not establish WebKit rendering parity. Neither browser input nor the synthetic events in `tests/native-input.js` prove real keyboard delivery or input method behavior. They can verify page focus, command handling and edit results. A change to macOS event delivery, persistence or the bridge still needs the corresponding authorized integration test.
 

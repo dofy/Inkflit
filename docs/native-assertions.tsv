@@ -108,16 +108,16 @@ scripts/test-native.sh:41:5	scripts/native_scenarios.py:52:36	ATTACHMENT	sys.exi
 scripts/test-native.sh:42:1	scripts/native_scenarios.py:52:48	ATTACHMENT	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:56:5	scripts/native_scenarios.py:64:33	NATIVE	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:58:5	scripts/native_scenarios.py:64:45	NATIVE	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:72:5	scripts/test-headless.mjs:80:27	TYPOGRAPHY	sys.exit(	L3	move-chromium
-scripts/test-native.sh:74:5	scripts/test-headless.mjs:80:3	TYPOGRAPHY	sys.exit(	L3	move-chromium
+scripts/test-native.sh:72:5	scripts/test-headless.mjs:90:27	TYPOGRAPHY	sys.exit(	L3	move-chromium
+scripts/test-native.sh:74:5	scripts/test-headless.mjs:90:3	TYPOGRAPHY	sys.exit(	L3	move-chromium
 scripts/test-native.sh:87:5	scripts/native_scenarios.py:70:57	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:89:5	scripts/native_scenarios.py:70:69	TYPOGRAPHY_VIM	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:101:5	scripts/native_scenarios.py:72:30	FILE_STORAGE	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:103:5	scripts/native_scenarios.py:72:42	FILE_STORAGE	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:115:5	scripts/native_scenarios.py:73:61	COMMENT_VIM	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:117:5	scripts/native_scenarios.py:73:73	COMMENT_VIM	sys.exit(	L4	keep-isolated
-scripts/test-native.sh:130:5	scripts/test-headless.mjs:81:25	COMMENT_LAYOUT	sys.exit(	L3	move-chromium
-scripts/test-native.sh:132:5	scripts/test-headless.mjs:81:3	COMMENT_LAYOUT	sys.exit(	L3	move-chromium
+scripts/test-native.sh:130:5	scripts/test-headless.mjs:91:25	COMMENT_LAYOUT	sys.exit(	L3	move-chromium
+scripts/test-native.sh:132:5	scripts/test-headless.mjs:91:3	COMMENT_LAYOUT	sys.exit(	L3	move-chromium
 scripts/test-native.sh:139:5	scripts/native_scenarios.py:76:51	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:141:5	scripts/native_scenarios.py:76:63	COMMENT_GROUP_VIM	sys.exit(	L4	keep-isolated
 scripts/test-native.sh:159:5	scripts/native_scenarios.py:81:33	BLOCK_BOUNDARY	sys.exit(	L4	keep-isolated
@@ -273,105 +273,105 @@ tests/NativeAttachmentTest.swift:466:13	491:13	testVimClipboard	check	L4	keep-is
 tests/NativeAttachmentTest.swift:470:13	495:13	testVimClipboard	check	L4	keep-isolated
 tests/NativeAttachmentTest.swift:472:13	497:13	testVimClipboard	check	L4	keep-isolated
 tests/NativeAttachmentTest.swift:476:13	501:13	testVimClipboard	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:483:73	508:73	testSelectionVisibility	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:498:78	523:78	testSelectionVisibility	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:511:31	536:31	testSelectionVisibility	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:516:75	541:75	testSelectionVisibility	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:520:31	545:31	testSelectionVisibility	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:533:17	558:17	testSelectionVisibility	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:547:56	572:56	testMarkdownFormatting	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:554:13	579:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:556:13	581:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:558:13	583:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:560:13	585:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:563:13	588:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:565:13	590:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:569:13	594:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:571:13	596:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:574:13	599:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:576:13	601:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:578:13	603:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:583:13	608:13	testMarkdownFormatting	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:596:56	621:56	testCodeLanguagePicker	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:605:15	630:15	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:609:13	634:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:611:13	636:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:613:13	638:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:615:13	640:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:617:13	642:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:621:13	646:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:623:13	648:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:625:13	650:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:627:13	652:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:629:13	654:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:631:13	656:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:632:13	657:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:636:15	661:15	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:639:13	664:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:640:13	665:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:641:13	666:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:643:13	668:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:644:13	669:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:645:13	670:13	testCodeLanguagePicker	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:666:56	691:56	testFileIcons	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:668:13	693:13	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:671:13	696:13	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:675:15	700:15	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:678:15	703:15	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:680:15	705:15	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:683:13	708:13	testFileIcons	assert	L4	keep-isolated
-tests/NativeAttachmentTest.swift:697:13	722:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:699:13	724:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:700:13	725:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:706:13	731:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:724:74	749:74	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:726:79	751:79	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:727:13	752:13	testAttachmentRecovery	await waitForPreview	L4	keep-isolated
-tests/NativeAttachmentTest.swift:728:13	753:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:730:13	755:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:732:13	757:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:733:13	758:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:735:13	760:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:737:13	762:13	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:739:13	764:13	testAttachmentRecovery	await waitForPreview	L4	keep-isolated
-tests/NativeAttachmentTest.swift:746:21	771:21	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:748:21	773:21	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:750:21	775:21	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:752:21	777:21	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:756:21	781:21	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:761:23	786:23	testAttachmentRecovery	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:769:23	794:23	waitForPreview	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:779:13	804:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:782:13	807:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
-tests/NativeAttachmentTest.swift:783:13	808:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:786:13	811:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:789:13	814:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
-tests/NativeAttachmentTest.swift:790:13	815:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:792:13	817:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:795:13	820:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:797:13	822:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
-tests/NativeAttachmentTest.swift:798:13	823:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:801:13	826:13	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:806:21	831:21	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:807:21	832:21	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:812:23	837:23	testVersionBrowser	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:823:31	848:31	openRecoveryCommand	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:826:70	851:70	openRecoveryCommand	throw Error	L4	keep-isolated
-tests/NativeAttachmentTest.swift:832:21	857:21	openRecoveryCommand	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:838:23	863:23	openRecoveryCommand	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:842:13	867:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:844:81	869:81	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:854:27	879:27	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:857:13	882:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:860:13	885:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:870:13	895:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:873:13	898:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:883:13	908:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:885:13	910:13	testPreviewZoom	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:906:13	931:13	testHideAfterSaveFailure	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:907:13	932:13	testHideAfterSaveFailure	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:913:13	938:13	testHideAfterSaveFailure	check	L4	keep-isolated
-tests/NativeAttachmentTest.swift:918:13	943:13	testHideAfterSaveFailure	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:483:73	510:73	testSelectionVisibility	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:498:78	533:19	testSelectionVisibility	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:511:31	548:31	testSelectionVisibility	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:516:75	553:75	testSelectionVisibility	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:520:31	557:31	testSelectionVisibility	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:533:17	570:17	testSelectionVisibility	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:547:56	584:56	testMarkdownFormatting	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:554:13	591:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:556:13	593:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:558:13	595:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:560:13	597:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:563:13	600:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:565:13	602:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:569:13	606:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:571:13	608:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:574:13	611:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:576:13	613:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:578:13	615:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:583:13	620:13	testMarkdownFormatting	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:596:56	633:56	testCodeLanguagePicker	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:605:15	642:15	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:609:13	646:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:611:13	648:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:613:13	650:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:615:13	652:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:617:13	654:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:621:13	658:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:623:13	660:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:625:13	662:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:627:13	664:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:629:13	666:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:631:13	668:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:632:13	669:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:636:15	673:15	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:639:13	676:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:640:13	677:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:641:13	678:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:643:13	680:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:644:13	681:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:645:13	682:13	testCodeLanguagePicker	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:666:56	703:56	testFileIcons	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:668:13	705:13	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:671:13	708:13	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:675:15	712:15	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:678:15	715:15	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:680:15	717:15	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:683:13	720:13	testFileIcons	assert	L4	keep-isolated
+tests/NativeAttachmentTest.swift:697:13	734:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:699:13	736:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:700:13	737:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:706:13	743:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:724:74	761:74	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:726:79	763:79	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:727:13	764:13	testAttachmentRecovery	await waitForPreview	L4	keep-isolated
+tests/NativeAttachmentTest.swift:728:13	765:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:730:13	767:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:732:13	769:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:733:13	770:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:735:13	772:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:737:13	774:13	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:739:13	776:13	testAttachmentRecovery	await waitForPreview	L4	keep-isolated
+tests/NativeAttachmentTest.swift:746:21	783:21	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:748:21	785:21	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:750:21	787:21	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:752:21	789:21	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:756:21	793:21	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:761:23	798:23	testAttachmentRecovery	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:769:23	806:23	waitForPreview	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:779:13	816:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:782:13	819:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
+tests/NativeAttachmentTest.swift:783:13	820:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:786:13	823:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:789:13	826:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
+tests/NativeAttachmentTest.swift:790:13	827:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:792:13	829:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:795:13	832:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:797:13	834:13	testVersionBrowser	await waitForPreview	L4	keep-isolated
+tests/NativeAttachmentTest.swift:798:13	835:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:801:13	838:13	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:806:21	843:21	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:807:21	844:21	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:812:23	849:23	testVersionBrowser	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:823:31	860:31	openRecoveryCommand	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:826:70	863:70	openRecoveryCommand	throw Error	L4	keep-isolated
+tests/NativeAttachmentTest.swift:832:21	869:21	openRecoveryCommand	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:838:23	875:23	openRecoveryCommand	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:842:13	879:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:844:81	881:81	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:854:27	891:27	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:857:13	894:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:860:13	897:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:870:13	907:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:873:13	910:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:883:13	920:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:885:13	922:13	testPreviewZoom	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:906:13	943:13	testHideAfterSaveFailure	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:907:13	944:13	testHideAfterSaveFailure	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:913:13	950:13	testHideAfterSaveFailure	check	L4	keep-isolated
+tests/NativeAttachmentTest.swift:918:13	955:13	testHideAfterSaveFailure	check	L4	keep-isolated
 tests/NativeCodeEditingTest.swift:31:131	32:131	installBackdrop	failure	L5	move-backdrop
 tests/NativeCodeEditingTest.swift:34:102	35:102	installBackdrop	throw NSError	L5	move-backdrop
 tests/NativeCodeEditingTest.swift:35:25	36:25	installBackdrop	failure	L5	move-backdrop
