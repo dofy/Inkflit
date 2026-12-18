@@ -32,3 +32,25 @@ test('all VS Code themes keep text legible over editor, code and selection surfa
     }
   }
 });
+
+test('toolbar and Vim colors stay legible on every theme surface', () => {
+  const themes = JSON.parse(readFileSync(new URL('../Resources/EditorThemes.json', import.meta.url), 'utf8'));
+  for (const { id, ui } of themes) {
+    const paper = rgb(ui.paper), accent = rgb(ui.accent);
+    // Match the toolbar tokens' sRGB mixes over the note background.
+    const mix = (color, weight) => rgb(color).map((v, i) => Math.round(v * weight + paper[i] * (1 - weight)));
+    const pill = mix(ui.bar, .72), thumb = mix(ui.accent, .8);
+    const check = (label, fg, bg, min) => {
+      const ratio = contrast(fg, bg);
+      assert.ok(ratio >= min, `${id} ${label}: ${ratio} < ${min}`);
+    };
+    check('page number', rgb(ui.muted), pill, 4.5);
+    check('hovered count', accent, mix(ui.hover, .4), 4.5);
+    check('Vim mode', accent, mix(ui.accent, .08), 4.5);
+    check('expanded controls', accent, rgb(ui.active), 4.5);
+    check('navigation icons', accent, pill, 3);
+    check('hovered icons', accent, rgb(ui.hover), 3);
+    check('page thumb on paper', thumb, paper, 3);
+    check('page thumb on track', thumb, mix(ui.border, .35), 3);
+  }
+});
