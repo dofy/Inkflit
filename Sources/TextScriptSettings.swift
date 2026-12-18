@@ -40,6 +40,38 @@ private final class ScriptRow: NSTableRowView {
     }
 }
 
+private final class ScriptSourceBadge: NSView {
+    private let tint: NSColor
+
+    init(_ label: NSTextField, tint: NSColor) {
+        self.tint = tint
+        super.init(frame: .zero)
+        label.textColor = tint
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 7),
+            label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -7),
+            label.topAnchor.constraint(equalTo: topAnchor, constant: 2),
+            label.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -2)
+        ])
+    }
+    required init?(coder: NSCoder) { nil }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        needsDisplay = true
+    }
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsDisplay = true
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        tint.withAlphaComponent(0.10).setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+    }
+}
+
 private final class ScriptDetails: NSView {
     var failed = false { didSet { needsDisplay = true } }
     override func draw(_ dirtyRect: NSRect) {
@@ -65,10 +97,12 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     private let filters = NSStackView()
     private var filterButtons = [NSButton]()
     private let reloadButton = NSButton()
+    private var reloadWidth: CGFloat = 0
     private let createButton = NSButton()
     private let openButton = NSButton()
     private let retry = NSButton()
     private let deleteButton = NSButton()
+    private lazy var detailActions = row([openButton, retry, deleteButton])
     private let finder = NSButton()
     private var rows = [ScriptListing]()
     private var disabled = Set<String>()
@@ -79,6 +113,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     private var updating = false
     private var selected: ScriptListing? { rows.indices.contains(table.selectedRow) ? rows[table.selectedRow] : nil }
     private let filterNames = ["scripts.all", "script.source.user", "script.source.bundled", "scripts.failed"]
+    private let rowSpacing: CGFloat = 6
 
     init() {
         super.init(frame: .zero)
@@ -87,15 +122,26 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
             configure(button, name, #selector(applyFilter(_:)))
             button.bezelStyle = .roundRect
             button.setButtonType(.pushOnPushOff)
+            button.setContentCompressionResistancePriority(.init(850), for: .horizontal)
             button.tag = index
             if index == 3 { button.contentTintColor = .systemRed }
             filterButtons.append(button)
             filters.addArrangedSubview(button)
+            filters.setVisibilityPriority(.mustHold, for: button)
         }
         filters.spacing = 3
         configure(reloadButton, "scripts.reload", #selector(reload), image: "arrow.clockwise")
+        reloadWidth = reloadButton.intrinsicContentSize.width
         configure(createButton, "scripts.new", #selector(create), image: "plus", primary: true)
-        let tools = row([filters, NSView(), reloadButton, createButton])
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.init(1), for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
+        spacer.widthAnchor.constraint(greaterThanOrEqualToConstant: 0).isActive = true
+        let tools = row([filters, spacer, reloadButton, createButton])
+        for control in [filters, reloadButton, createButton] {
+            control.setContentCompressionResistancePriority(.init(850), for: .horizontal)
+            tools.setVisibilityPriority(.mustHold, for: control)
+        }
         let list = makeTable()
         configure(openButton, "scripts.open", #selector(edit), primary: true)
         configure(retry, "scripts.reload", #selector(reload))
@@ -137,7 +183,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         let stack = NSStackView(views: views)
         stack.orientation = .horizontal
         stack.alignment = .centerY
-        stack.spacing = 6
+        stack.spacing = rowSpacing
         return stack
     }
 
@@ -146,6 +192,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         button.target = self
         button.action = action
         button.controlSize = .small
+        button.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
         button.bezelStyle = .rounded
         button.setAccessibilityLabel(L(key))
         button.toolTip = L(key)
@@ -192,7 +239,8 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        detail.isRichText = false
+        detail.isRichText = true
+        detail.importsGraphics = false
         detail.isEditable = false
         detail.isSelectable = true
         detail.drawsBackground = false
@@ -203,19 +251,19 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         detail.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         detail.setAccessibilityLabel(L("scripts.details"))
         scroll.documentView = detail
-        let actions = row([openButton, retry, deleteButton, NSView()])
-        for view in [scroll, actions] {
-            view.translatesAutoresizingMaskIntoConstraints = false
-            card.addSubview(view)
-        }
+        let stack = NSStackView(views: [scroll, detailActions])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        stack.detachesHiddenViews = true
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(stack)
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
-            scroll.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
-            scroll.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
-            scroll.bottomAnchor.constraint(equalTo: actions.topAnchor, constant: -6),
-            actions.leadingAnchor.constraint(equalTo: scroll.leadingAnchor),
-            actions.trailingAnchor.constraint(equalTo: scroll.trailingAnchor),
-            actions.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -10)
+            stack.topAnchor.constraint(equalTo: card.topAnchor, constant: 12),
+            stack.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 14),
+            stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -12),
+            stack.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -10),
+            scroll.widthAnchor.constraint(equalTo: stack.widthAnchor)
         ])
     }
 
@@ -267,10 +315,17 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     }
 
     override func layout() {
-        super.layout()
-        let compact = filters.fittingSize.width + createButton.fittingSize.width + 112 > bounds.width - 48
+        // Measure uncompressed controls, including the full reload label even
+        // while it is hidden. Never let the compact state change its own threshold.
+        let visible = filterButtons.filter { !$0.isHidden }
+        let pills = visible.reduce(CGFloat.zero) { $0 + $1.intrinsicContentSize.width }
+            + CGFloat(visible.count - 1) * filters.spacing
+        let width = bounds.width - 48
+        // At minimum size the toolbar has 736 - 168 - 1 - 48 = 519 pt.
+        let compact = width <= 519 || pills + createButton.intrinsicContentSize.width + reloadWidth + 3 * rowSpacing > width
         let position: NSControl.ImagePosition = compact ? .imageOnly : .imageLeading
         if reloadButton.imagePosition != position { reloadButton.imagePosition = position }
+        super.layout()
     }
 
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
@@ -311,11 +366,8 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
             return cell
         case "1":
             field.stringValue = L(item.script.user ? "script.source.user" : "script.source.bundled")
-            field.textColor = item.script.user ? .controlAccentColor : .secondaryLabelColor
-            field.alignment = .center
-            field.wantsLayer = true
-            field.layer?.cornerRadius = 8
-            field.layer?.backgroundColor = field.textColor?.withAlphaComponent(0.10).cgColor
+            field.toolTip = field.stringValue
+            return centered(ScriptSourceBadge(field, tint: item.script.user ? .controlAccentColor : .secondaryLabelColor))
         case "2":
             if item.issue != nil {
                 field.stringValue = "⚠ " + L("scripts.failed")
@@ -324,8 +376,11 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
                 field.stringValue = "○ " + L(enabled ? "scripts.overridden" : "scripts.disabled")
                 field.textColor = .secondaryLabelColor
             } else {
-                field.stringValue = "● " + L("scripts.ready")
-                field.textColor = .systemGreen
+                let ready = NSMutableAttributedString(string: "● " + L("scripts.ready"), attributes: [
+                    .foregroundColor: NSColor.labelColor, .font: NSFont.systemFont(ofSize: 11, weight: .medium)
+                ])
+                ready.addAttribute(.foregroundColor, value: NSColor.systemGreen, range: NSRange(location: 0, length: 1))
+                field.attributedStringValue = ready
             }
         default:
             let control = NSSwitch()
@@ -358,6 +413,19 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         if !updating { showDetails() }
     }
 
+    private func showDescription(_ text: String, title: String, path: String) {
+        let content = NSMutableAttributedString(string: path + "\n", attributes: [
+            .font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor
+        ])
+        content.append(NSAttributedString(string: title + "\n", attributes: [
+            .font: NSFont.systemFont(ofSize: 12.5, weight: .semibold), .foregroundColor: NSColor.labelColor
+        ]))
+        content.append(NSAttributedString(string: text, attributes: [
+            .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor
+        ]))
+        detail.textStorage?.setAttributedString(content)
+    }
+
     private func showDetails() {
         descriptionTask?.cancel()
         let item = selected
@@ -367,18 +435,19 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         openButton.isHidden = !user
         deleteButton.isHidden = !user
         retry.isHidden = !failed
+        detailActions.isHidden = !user && !failed
         openButton.isEnabled = item?.stamp?.regular == true
         deleteButton.isEnabled = openButton.isEnabled
-        detail.font = failed ? .monospacedSystemFont(ofSize: 12, weight: .regular) : .systemFont(ofSize: 12)
-        detail.textColor = failed ? .systemRed : .labelColor
         if let item {
             let file = "scripts/" + item.script.displayFile
             if let issue = item.issue {
                 let line = issue.line.map { " · " + String(format: L("scripts.line"), $0) } ?? ""
-                detail.string = file + line + "\n" + item.subtitle
+                detail.textStorage?.setAttributedString(NSAttributedString(string: file + line + "\n" + item.subtitle,
+                    attributes: [.font: NSFont.monospacedSystemFont(ofSize: 12, weight: .regular),
+                                 .foregroundColor: NSColor.systemRed]))
             } else {
-                let heading = (user ? file : L("scripts.readOnly")) + "\n" + item.title + "\n"
-                detail.string = heading + item.subtitle
+                let path = user ? file : L("scripts.readOnly")
+                showDescription(item.subtitle, title: item.title, path: path)
                 if user, item.hasLongDetail, let root = library?.inventory?.folder.base {
                     // Keep bounded previews in the inventory even if every file
                     // contains a multi-megabyte description.
@@ -391,13 +460,15 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
                             return entry.metadata.description
                         }.value
                         guard !Task.isCancelled, let text, self?.selected?.id == item.id else { return }
-                        self?.detail.string = heading + text
+                        self?.showDescription(text, title: item.title, path: path)
                     }
                 }
             }
             detail.toolTip = file
         } else {
-            detail.string = library?.inventory == nil ? L("script.loading") : L("scripts.empty")
+            let message = library?.inventory == nil ? L("script.loading") : L("scripts.empty")
+            detail.textStorage?.setAttributedString(NSAttributedString(string: message,
+                attributes: [.font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.labelColor]))
             detail.toolTip = nil
         }
         detail.scrollRangeToVisible(NSRange(location: 0, length: 0))
