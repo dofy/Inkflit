@@ -21,25 +21,30 @@ root = pathlib.Path(sys.argv[1])
 mode = sys.argv[2]
 if mode == 'startup': sys.exit(1)
 if mode == 'startup-hang': time.sleep(5)
-if mode == 'malformed': os.write(1, b'?')
+if mode == 'malformed': os.write(1, b'?'); sys.exit(1)
 (root/'ready').touch()
 os.write(1, b'R')
 while True:
     if select.select([0], [], [], .01)[0]:
         if os.read(0, 1) != b'F' or mode == 'late': sys.exit(1)
+        if mode == 'final-stall': time.sleep(5)
         if mode == 'bad-report':
             os.write(int(os.environ['INKFLIT_GUARD_REPORT_FD']), b'Pointer changes final count=0 private-data\\n')
         elif mode != 'no-report':
             os.write(int(os.environ['INKFLIT_GUARD_REPORT_FD']), b'Pointer changes final count=0 first_ms=- last_ms=- elapsed_ms=1\\n')
         if mode == 'lost-after-report': sys.exit(1)
-        os.write(1, b'D')
+        os.write(1, b'D?' if mode == 'bad-final' else b'D')
+        if mode == 'failed-exit': sys.exit(2)
+        if mode == 'hung-exit': time.sleep(5)
         break
     os.write(1, b'.')
-    if (root/'pid').exists():
+    if (root/'armed').exists():
         if mode == 'death': sys.exit(1)
+        if mode == 'bad-heartbeat': os.write(1,b'?')
         if mode == 'stall': time.sleep(5)
         if mode == 'alarm':
             import signal
+            os.write(int(os.environ["INKFLIT_GUARD_REPORT_FD"]), b"Abort test process activated\\n")
             os.killpg(int(sys.argv[3]), signal.SIGKILL)
             sys.exit(2)
 """
@@ -51,14 +56,14 @@ assert (root/'ready').exists()
 (root/'started').touch()
 if sys.argv[2] == 'fail': sys.exit(7)
 if sys.argv[2] == 'move':
-    (root/'pid').touch()
+    (root/'armed').touch()
     for _ in range(200):
         if (root/'sampled').exists(): break
         time.sleep(.01)
     else: sys.exit(8)
-if sys.argv[2] in ('alarm','death','stall','invalid','missing','lost'):
+if sys.argv[2] in ('alarm','death','stall','invalid','missing','lost','identity','bad-heartbeat'):
     subprocess.run([sys.executable,'-c',
-        'import os,sys,time; open(sys.argv[1],"w").write(str(os.getpid())); time.sleep(5)',
+        'import os,sys,time,pathlib; pid=pathlib.Path(sys.argv[1]); pid.write_text(str(os.getpid())); pid.with_name("armed").touch(); time.sleep(10)',
         str(root/'pid')], check=True)
 (root/'next').touch()
 """
@@ -74,7 +79,7 @@ class Supervision(unittest.TestCase):
         self.output = io.StringIO()
         with contextlib.redirect_stderr(self.output):
             return supervise([sys.executable, "-c", QUEUE, str(root), mode],
-                             monitor, os.environ, startup_timeout=1)
+                             monitor, os.environ, startup_timeout=1 if mode == "startup-hang" else 5)
 
     def test_pointer_changes_continue(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -101,24 +106,49 @@ class Supervision(unittest.TestCase):
             self.assertRegex(log, r"WARN pointer position changed count=1 at_ms=(\d+)\n"
                                   r"Pointer changes final count=1 first_ms=\1 last_ms=\1 elapsed_ms=\1\n")
 
+    def expect_abort(self, root, mode, phase, reason):
+        with self.assertRaises(Failed) as caught:
+            self.run_queue(root, mode)
+        failure = caught.exception
+        # Check the primary error before inspecting any optional artifact.
+        self.assertEqual((failure.phase, failure.reason), (phase, reason), str(failure))
+        self.assertTrue(failure.reaped)
+        self.assertGreater(failure.group, 1)
+        with self.assertRaises(ProcessLookupError):
+            os.killpg(failure.group, 0)
+
     def test_cannot_start(self):
-        for mode in ("startup", "startup-hang", "malformed", "swift-baseline"):
+        for mode, reason in {
+            "startup": "guard exited without final sample",
+            "startup-hang": "guard stalled",
+            "malformed": "invalid guard heartbeat",
+            "swift-baseline": "pointer unavailable",
+        }.items():
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
                 root = Path(directory)
-                with self.assertRaises(Failed):
-                    self.run_queue(root, mode)
+                self.expect_abort(root, mode, "startup", reason)
                 self.assertFalse((root/"started").exists())
                 self.assertIn("Total unknown", self.output.getvalue())
                 self.assertNotIn("count=0", self.output.getvalue())
 
     def test_abort_group_only(self):
-        bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(10)"])
+        bystander = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
         try:
-            for mode in ("alarm", "death", "stall", "swift-alarm", "swift-invalid", "swift-missing", "swift-lost"):
+            for mode, reason in {
+                "alarm": "test process activated",
+                "death": "guard exited without final sample",
+                "stall": "guard stalled",
+                "bad-heartbeat": "invalid guard heartbeat",
+                "swift-alarm": "test process activated",
+                "swift-invalid": "pointer unavailable",
+                "swift-missing": "pointer unavailable",
+                "swift-identity": "application identity unavailable",
+                "swift-lost": "guard exited without final sample",
+            }.items():
                 with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
-                    with self.assertRaises(Failed):
-                        self.run_queue(root, mode)
+                    self.expect_abort(root, mode, "running", reason)
+                    self.assertTrue((root/"armed").is_file(), "injection never armed")
                     pid = int((root/"pid").read_text())
                     for _ in range(100):
                         try:
@@ -142,10 +172,19 @@ class Supervision(unittest.TestCase):
             bystander.wait(timeout=2)
 
     def test_final_sample_required(self):
-        for mode in ("late", "no-report", "bad-report", "lost-after-report", "swift-invalid-final"):
+        for mode, reason in {
+            "late": "guard exited without final sample",
+            "no-report": "guard exited without a final pointer report",
+            "bad-report": "invalid final pointer report",
+            "lost-after-report": "guard lost after pointer report",
+            "final-stall": "guard stalled",
+            "bad-final": "invalid guard heartbeat",
+            "failed-exit": "guard failed at exit",
+            "hung-exit": "guard did not exit",
+            "swift-invalid-final": "pointer unavailable",
+        }.items():
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as directory:
-                with self.assertRaises(Failed):
-                    self.run_queue(Path(directory), mode)
+                self.expect_abort(Path(directory), mode, "final", reason)
                 self.assertIn("Total unknown", self.output.getvalue())
                 self.assertNotIn("count=0", self.output.getvalue())
                 self.assertNotIn("private-data", self.output.getvalue())

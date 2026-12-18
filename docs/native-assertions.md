@@ -2,7 +2,7 @@
 
 [Per-site migration table](native-assertions.tsv) against [0a257089](https://github.com/dofy/Inkflit/commit/0a25708913652d47810737614e108393c82de5a7).
 
-Each source ID uses the baseline path, line and column (one-based). The target is the new line and column in that same file. A row represents one static check site. The inventory includes assertion calls, failure branches, timeouts, embedded script checks and test helper predicates. A loop or a shared helper can execute many times. Multiple predicates in one assertion stay together.
+Each source ID uses the baseline path, line and column (one-based). The target is the new line and column in that same file unless it includes a destination path. Moved launcher rows point to the binding `timeout` or `check=True` argument in the fixture plan, or to the specific postcondition. The `check` column describes the original site. A row represents one static check site. The inventory includes assertion calls, failure branches, timeouts, embedded script checks and test helper predicates. A loop or a shared helper can execute many times. Multiple predicates in one assertion stay together.
 
 | Baseline group | L1 Node | L2 Swift CLI | L4 isolated | L5 interactive | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -28,9 +28,68 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 
 Each interactive run requires an explicit case via `npm run test:native:interactive -- <case>`. No background entry point invokes this command on failure.
 
+## Launch inventory
+
+These are code-path counts against [the #11 merge](https://github.com/dofy/Inkflit/commit/c01b562576f23501ed1c58119b4620f5cd9a7129). Count NSApplication processes on success. Compiler invocations, observers, shell or Python drivers, WebKit helpers and CLI-only `--script-runner` and `--mcp` services are excluded. The plans retain the individual timeouts below in seconds. A failure stops the queue immediately.
+
+| Hidden entry | Before | After | Scenes in each successive process |
+| --- | ---: | ---: | --- |
+| `npm run test:native` | 25 | 4 | Editor A and B below, then recovery A and B under the same guard. Previously recovery required a second command. |
+| Equivalent editor plus recovery coverage | 33 | 4 | 25 editor launches become two. Eight recovery launches become two. Do not count the standalone recovery alias twice. |
+| `npm run test:recovery` | 8 | 2 | Recovery A runs journal first launch (15), reopen (20) and overlapping Cmd-Q (20). Recovery B checks the conflict notice after restart (15), journal second launch (15), rebuild (20), palettes (20) and hidden quit-merge (10 for readiness, 20 for exit). |
+| `test-native.sh --attachments` | 1 | 1 | Attachments including Vim clipboard (25) |
+| `test-native.sh --vim-clipboard` | 1 | 1 | Only Vim clipboard (25) |
+| `test-native.sh --focus-probe` | 1 | 1 | Three local DOM input cycles (15) |
+| `test-native.sh --text-scripts` | 1 | 1 | Text scripts through real quit and cancellation readback (50) |
+| `test-command-palette.sh` | 6 | 3 | History → history restart and note ordering through quit → order restart and both protection sizes (25 each). History must be checked before the ordering commands can change it. |
+| `test-command-palette.sh --protection` | 2 | 1 | Default and compact protection stores (25 each) |
+| `test-settings-appearance.sh` | 4 | 3 | Legacy defaults and theme → theme restart and fresh line-number preferences → line-number restart (20 each). Each independent preference chain reads its own real persisted domain on startup. |
+| `test-automation.sh` | 3 | 2 | Live local MCP bridge and externally stopped editor → light English and dark Traditional Chinese search and URL handling (20 each). The bridge retains its own socket, readiness checks, clients and shutdown deadline. |
+| `test-vim-toggle.sh` | 2 | 2 | Set preferences → reopen with Vim disabled (25 each) |
+| `test-block-calculation.sh` | 1 | 1 | Calculation and highlighting (20) |
+| `test-cursor-native.sh` | 1 | 1 | Editor cursor colors and reopening (15) |
+| `test-delete-notices.sh` | 1 | 1 | Deletion notices (30) |
+| `test-snippets.sh` | 1 | 1 | Snippet controls and editor expansion (30) |
+| `test-vim-boundaries.sh` | 1 | 1 | Vim boundaries and links (25) |
+| `settings-proof.py --run-once` | 1 | 1 | Five private content views (30 total). Requires separate approval. Never in the default suite or a fallback. |
+| `test-guard.sh`, `test-script-engine.sh`, `test-storage.sh`, `test-script-settings.sh` | 0 | 0 | CLI programs. The observer in the guard check is compiled only. |
+
+Editor A runs attachments (25), spaces2, spaces4 and tabs (30 each), typography (15), typography Vim (35), file storage (20), comment Vim, layout and grouped Vim (15 each), block boundaries and plain text (20 each), continuous autosave (25), five locale initializations (15 each), guide regeneration (30), collision (15), reading/navigation (20), checklist prefix (30) and text scripts (50). Editor B reopens the original English guide with a Japanese system language (15), then tests autosave including a rejected quit and a successful quit (25). Continuous autosave is checked immediately and again after A exits.
+
+**Four successful exits remain.** Each tests a different final state of the sole application delegate. The script runner must still be pending on quit. Autosave must flush the last keystroke. Cmd-Q must preserve a conflicting draft and leave a notice for a new process. The hidden merge case must wait for a quit request and combine independent edits. Each requires independent post-exit disk checks. Combining these into one or two launches would replace at least two real quits with simulated termination or let later scenes change the state being verified.
+
+All `test-*.sh` entries live under `scripts/`. L5 still requires one approved `test:native:interactive` case. There is no aggregate interactive command.
+
+| Interactive selector | Before | After | Entry and scope |
+| --- | ---: | ---: | --- |
+| `placement` | 4 | 4 | window-placement, initial, restart, legacy and v2 |
+| `regions`, `real`, `cursor` | 1 each | 1 each | toolbar-drag, one named mode |
+| `shortcut` | 2 | 2 | command-palette, history and restart |
+| `protection` | 2 | 2 | command-palette, both window sizes |
+| `attachments`, `backdrop` | 1 each | 1 each | native, attachment driver or backdrop |
+| `vim-focus` | 2 | 2 | vim-toggle, both launches |
+| `settings-capture` | 1 | 1 | snippets, explicit capture |
+| `scripts-capture` | 1 | 1 | native, text scripts with capture |
+| `settings-focus` | 4 | 4 | settings-appearance, both preference pairs |
+| `system-quit` | 1 | 1 | recovery, one external termination request |
+
+## Hidden host lifecycle
+
+The L4 compiler uses private copies of the panel declarations, the entry point and the scene environment bindings. The application sources, normal build, interactive host and independent proof retain their separate build paths. A titled NSWindow can be moved back onto a display by AppKit **during ordering**, even if positioning succeeded. Only borderless, nonactivating `BackgroundPanel` instances are ordered. First suppress mouse input, animation and opacity, then position offscreen before ordering below other windows. Check after positioning, after ordering and after layout. All visible panels must remain offscreen at zero alpha. No panel can become key or main. Activation or a key/main notification fails the run. The independent proof keeps its original titled settings source unordered and checks that only its transferred content host is visible.
+
+`native_scenarios.py` seeds distinct stores and supplies complete scene flags. `native_batch.py` keeps the process handle and enforces the deadline independently of AppKit. A normal completion requires a cleanup acknowledgement. A terminating scene requires both a matching will-terminate signal and a clean process exit. Missing, stale or mismatched signals fail even if a process returns zero. Only the specified restart pairs retain their store or defaults. The first settings scene also retains its preloaded legacy preferences.
+
+Each scene creates a new delegate, menu, windows and nonpersistent editor page. Teardown disconnects message handlers and navigation, stops automation, script jobs and library watchers, closes panels, releases private pasteboards and removes observers. The driver waits for the old delegate and save coordinator to be released before accepting the next scene. Pending writer work must drain and weak retry callbacks lose their owner. A stuck callback consumes the current deadline and cannot start the next scene. The isolated bundle's defaults and backup throttle are reset between unrelated scenes.
+
+## WebKit cleanup
+
+Before release, reserve only the exact UUID test bundle's previously absent names. Use the account's Library/WebKit and Darwin user temporary directory, independent of environment overrides. Pin directories and the rule with no-follow descriptors, verify the spelling, owner, creation time, file identity and link count, and recheck the allowed contents after the private process group is gone. Only `ContentRuleLists/ContentRuleList-com.apple.WebPrivacy.DefaultContentRuleList` with a recognized [WebKit rule layout](https://github.com/WebKit/WebKit/blob/main/Source/WebKit/UIProcess/API/APIContentRuleListStore.cpp) is eligible. Remove empty dedicated directories from the bottom up. Unexpected or replaced objects remain in place. No recursive deletion or prefix search runs in either shared root.
+
+The three exact `com.apple.WebKit.{GPU,WebContent,Networking}+<bundle>` directories are eligible only when empty and unprotected. Leave `SF_NOUNLINK` directories alone without logging an error, changing flags or elevating privileges. Cleanup runs after success, failure, timeout or guard abort. No cleanup is authorized by this mechanism for other runs, including previously observed residue.
+
 ## Background guard
 
-The observer registers for activation events and establishes valid foreground and pointer samples before releasing the private queue. It watches the entire queue, including gaps between launches and a final sample after a 100 ms drain. Activation of the test app, a test window becoming key, missing or non-finite pointer data, startup failure and observer or heartbeat loss remain fatal. Startup allows 5 s and the heartbeat timeout is 250 ms. Failure stops the private test group without retry. Switching between unrelated apps is allowed.
+The observer registers for activation events and establishes valid foreground and pointer samples before releasing the private queue. It watches the entire queue, including gaps between launches and a final sample after a 100 ms drain. Activation of the test app, a test window becoming key, missing or non-finite pointer data, startup failure and observer or heartbeat loss remain fatal. Startup allows 5 s and the heartbeat timeout is 250 ms. Failure stops the private test group without retry. Each injected fault checks its phase and exact reason before looking for a descendant PID. The fixture arms only after publishing the PID. The observer sends its bounded reason before killing the group, so either pipe can close first without losing the activation error. Switching between unrelated apps is allowed.
 
 **A valid pointer position change issues a warning and the queue continues.** Each sampled position is compared with the previous valid sample. Moving away, staying there and returning counts twice. The target sampling interval is 10 ms. A movement that returns between samples may be missed. The count describes detected transitions, with no claim about who or what moved the pointer.
 
@@ -42,4 +101,4 @@ The observer writes bounded diagnostics to a private nonblocking pipe separate f
 
 The single native focus probe at [5b515d42](https://github.com/dofy/Inkflit/commit/5b515d429c76bdf5a556794dae395f3c14939417) passed three DOM blur, refocus and input cycles under the previous guard policy. It did not exercise this warning policy or the rest of L4. The page-local events and editing commands in `tests/native-input.js` cannot validate physical keyboard delivery, system shortcuts or input methods.
 
-Only `npm run test:guard` and `npm test` were run for the pointer policy change. The guard tests execute synthetic policy and process fixtures. They compile the real observer without running it. The updated observer has no live desktop or native suite result. No interactive cases were run.
+The launch inventory is derived from code. `npm run test:guard` uses only CLI policy checks, a synthetic observer, a Python scene peer, synthetic storage and temporary filesystem roots. It compiles the desktop observer without running it. The headless checks and link checks do not establish live AppKit, WebKit, interactive or settings-proof behavior. Obtain separate authorization before any such run.

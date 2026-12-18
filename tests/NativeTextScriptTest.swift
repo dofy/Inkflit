@@ -24,7 +24,7 @@ final class NativeTextScriptTest {
                 print("PASS native text scripts")
                 test.board.releaseGlobally()
                 app.restoreInputSource()
-                NSApp.terminate(nil)
+                NativeBatch.expectQuit(app); NSApp.terminate(nil)
             } catch {
                 let state = try? await app.web.evaluateJavaScript(#"""
                     [fixture.view.state.selection.ranges.length, fixture.doc === '😀ABC',
@@ -83,7 +83,7 @@ final class NativeTextScriptTest {
     }
     func shot(_ name: String) async throws {
         #if INKFLIT_INTERACTIVE
-        guard let path = ProcessInfo.processInfo.environment["INKFLIT_SCRIPT_SHOTS"] else { return }
+        guard let path = NativeBatch.environment["INKFLIT_SCRIPT_SHOTS"] else { return }
         try await pause(150)
         let image = try await app.web.takeSnapshot(configuration: nil)
         guard let data = image.tiffRepresentation, let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) else { throw Failure() }

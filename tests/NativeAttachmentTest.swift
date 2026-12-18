@@ -7,7 +7,7 @@ enum NativeAttachmentTest {
 
     static func start(_ app: AppDelegate) {
         Task {
-            let clipboardOnly = ProcessInfo.processInfo.environment["INKFLIT_VIM_CLIPBOARD_TEST"] == "1"
+            let clipboardOnly = NativeBatch.environment["INKFLIT_VIM_CLIPBOARD_TEST"] == "1"
             do {
                 if !clipboardOnly {
                     try await run(app)
@@ -15,7 +15,7 @@ enum NativeAttachmentTest {
                 }
                 try await testVimClipboard(app)
                 app.restoreInputSource()
-                exit(0)
+                return NativeBatch.finish(app)
             } catch {
                 fputs("FAIL native editor: \(error)\n", stderr)
                 app.restoreInputSource()
