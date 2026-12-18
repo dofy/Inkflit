@@ -1,5 +1,6 @@
 """Supervise a single native queue, including gaps between application runs."""
 import os
+import re
 import select
 import signal
 import subprocess
@@ -24,7 +25,46 @@ def launch(command):
     return result.returncode
 
 
+def print_pointer_report(data, finished):
+    # A summary alone cannot replace the last heartbeat and clean observer
+    # exit. Accept only counts and relative times on this private channel.
+    lines = data.decode("ascii", errors="replace").splitlines()
+    complete = False
+    for index, line in enumerate(lines):
+        if re.fullmatch(r"WARN pointer position changed count=[1-4] at_ms=\d+", line):
+            print(line, file=sys.stderr)
+        elif re.fullmatch(r"Pointer changes (final|interrupted) count="
+                          r"(0 first_ms=- last_ms=-|[1-9]\d* first_ms=\d+ last_ms=\d+) elapsed_ms=\d+", line):
+            complete = finished and index == len(lines) - 1 and line.startswith("Pointer changes final ")
+            if complete:
+                print(line, file=sys.stderr)
+            elif " count=0 " not in line:
+                print(line.replace("changes final ", "changes interrupted "), file=sys.stderr)
+    if not complete:
+        print("Pointer report incomplete. Total unknown. Any logged changes are partial.", file=sys.stderr)
+    return complete
+
+
 def supervise(command, monitor, environment, startup_timeout=5, heartbeat_timeout=.25):
+    # The observer emits at most four warnings and one summary (<512 bytes).
+    # Hold them in a private pipe until cleanup so a slow log consumer cannot
+    # stall a sample, delay a kill or supply a byte to the heartbeat protocol.
+    reader, writer = os.pipe()
+    result = None
+    with os.fdopen(reader, "rb", buffering=0) as reports:
+        try:
+            os.set_blocking(reader, False)
+            os.set_blocking(writer, False)
+            result = _supervise(command, monitor, environment, startup_timeout, heartbeat_timeout, writer)
+        finally:
+            os.close(writer)
+            complete = print_pointer_report(reports.read() or b"", result is not None)
+    if not complete:
+        raise Failed("guard exited without a final pointer report")
+    return result
+
+
+def _supervise(command, monitor, environment, startup_timeout, heartbeat_timeout, report_fd):
     reader, writer = os.pipe()
     queue = guard = None
     try:
@@ -35,7 +75,8 @@ def supervise(command, monitor, environment, startup_timeout=5, heartbeat_timeou
         os.close(writer)
         writer = None
         guard = subprocess.Popen([*monitor, str(queue.pid)], stdin=subprocess.PIPE,
-                                 stdout=subprocess.PIPE, bufsize=0)
+                                 stdout=subprocess.PIPE, bufsize=0, pass_fds=(report_fd,),
+                                 env=dict(os.environ, INKFLIT_GUARD_REPORT_FD=str(report_fd)))
         deadline = time.monotonic() + startup_timeout
         ready = False
         result = None

@@ -28,6 +28,18 @@ Run `python3 scripts/check-native-assertions.py` from a checkout containing the 
 
 Each interactive run requires an explicit case via `npm run test:native:interactive -- <case>`. No background entry point invokes this command on failure.
 
+## Background guard
+
+The observer registers for activation events and establishes valid foreground and pointer samples before releasing the private queue. It watches the entire queue, including gaps between launches and a final sample after a 100 ms drain. Activation of the test app, a test window becoming key, missing or non-finite pointer data, startup failure and observer or heartbeat loss remain fatal. Startup allows 5 s and the heartbeat timeout is 250 ms. Failure stops the private test group without retry. Switching between unrelated apps is allowed.
+
+**A valid pointer position change issues a warning and the queue continues.** Each sampled position is compared with the previous valid sample. Moving away, staying there and returning counts twice. The target sampling interval is 10 ms. A movement that returns between samples may be missed. The count describes detected transitions, with no claim about who or what moved the pointer.
+
+The first four changes include their cumulative count and `at_ms`. The final summary includes the full count, `first_ms`, `last_ms` and `elapsed_ms`. Times use the observer's monotonic clock in milliseconds from startup. A completed run with no observed changes shows zero and dashes for the first and last times. On interruption, any available details and partial count are retained and the final total is unknown. An abruptly killed observer may leave only the first few warnings.
+
+The observer writes bounded diagnostics to a private nonblocking pipe separate from heartbeats. The supervisor prints them after cleanup so log backpressure cannot delay sampling or termination. The records omit coordinates, application names and process identifiers.
+
 ## Evidence boundary
 
-Node and Swift CLI tests, the synthetic guard tests and both native build variants were checked without starting the app. The headless browser exercise covers the input driver in Chromium. Non-key WKWebView editing and guard behavior on a live desktop still require separate verification. No interactive cases were run.
+The single native focus probe at [5b515d42](https://github.com/dofy/Inkflit/commit/5b515d429c76bdf5a556794dae395f3c14939417) passed three DOM blur, refocus and input cycles under the previous guard policy. It did not exercise this warning policy or the rest of L4. The page-local events and editing commands in `tests/native-input.js` cannot validate physical keyboard delivery, system shortcuts or input methods.
+
+Only `npm run test:guard` and `npm test` were run for the pointer policy change. The guard tests execute synthetic policy and process fixtures. They compile the real observer without running it. The updated observer has no live desktop or native suite result. No interactive cases were run.
