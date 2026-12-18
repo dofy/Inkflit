@@ -5,6 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { performance } from 'node:perf_hooks';
 import { dragNote } from '../tests/headless/panel-pointer.mjs';
+import { checkFormInput } from '../tests/headless/focus-input.mjs';
 import themes from '../Resources/EditorThemes.json' with { type: 'json' };
 
 if (process.argv.length !== 2) throw Error('Usage: npm run test:headless');
@@ -48,20 +49,19 @@ async function run(name, seconds, { width = 600, height = 700, reducedMotion = '
     const exercise = async () => {
       await page.goto(origin + '/index.html');
       await page.addScriptTag({ content: checks });
-      if (name === 'chrome') {
-        await page.exposeFunction('hoverScript', async enabled => {
-          if (!enabled) return page.mouse.move(0, 0);
-          const row = page.locator('#script-option-1');
-          await row.hover();
-          if (!await row.evaluate(node => node.matches(':hover'))) throw Error('script hover');
-        });
-      }
+      if (name === 'chrome') await page.exposeFunction('hoverScript', async enabled => {
+        if (!enabled) return page.mouse.move(0, 0);
+        const row = page.locator('#script-option-1');
+        await row.hover();
+        if (!await row.evaluate(node => node.matches(':hover'))) throw Error('script hover');
+      });
       const { sites, scroll } = await page.evaluate(args => window.runChecks(...args), [name, theme]);
       if (scroll) {
         const ms = scroll.times.reduce((a, b) => a + b, 0).toFixed(1);
         console.log('Scroll', scroll.lines, 'lines,', scroll.times.length, 'stops,', ms + 'ms, peak DOM lines', scroll.peak);
       }
       if (name === 'chrome') await dragNote(page);
+      if (name === 'writingAndLock') await checkFormInput(page);
       return sites;
     };
     const ids = await Promise.race([failure, exercise()]);
@@ -86,6 +86,7 @@ try {
   await run('largeNote', 20);
   await run('cards', 15);
   await run('calculations', 15);
+  await run('writingAndLock', 15, { width: 300, height: 280, reducedMotion: 'reduce' });
   const panelThemes = themes.map(theme => theme.id);
   for (const reducedMotion of ['no-preference', 'reduce']) {
     await run('reading', 20, { width: 440, height: 530, reducedMotion });
