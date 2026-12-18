@@ -69,9 +69,15 @@ final class NativeTextScriptTest {
         #endif
         try await pause()
     }
-    func runScript(_ label: String) async throws {
+    func findScript(_ label: String, source: String = "User") async throws {
         try await key(11, "B")
+        // The list mounts only a window of rows in large catalogs.
+        try await js("fixture.filter('\(label)', '#script-input')")
         try await expect("listing \(label)", "fixture.row('\(label)')")
+        try await expect("source \(label)", "fixture.row('\(label)').nextElementSibling.textContent === '\(source)'")
+    }
+    func runScript(_ label: String) async throws {
+        try await findScript(label)
         try await js("fixture.row('\(label)').click()")
         try await pause()
     }
@@ -192,8 +198,8 @@ final class NativeTextScriptTest {
                 const s = this.view.state.selection.constructor;
                 this.view.dispatch({selection:s.create(ranges.map(([a,b=a])=>s.range(a,b)))})
               },
-              filter(q) {
-                const input = document.querySelector('#command-input');
+              filter(q, selector = '#command-input') {
+                const input = document.querySelector(selector);
                 input.value=q; input.dispatchEvent(new Event('input'));
               }
             };
@@ -201,10 +207,16 @@ final class NativeTextScriptTest {
             """#)
         try await key(15, "R")
         try await expect("no recent", "fixture.toast.includes('first')")
+        let userOnly = root.appendingPathComponent(ScriptManager.userOnlyFixture)
+        try FileManager.default.createDirectory(at: userOnly, withIntermediateDirectories: false)
         try await key(11, "B")
         try await expect("empty catalog", "document.querySelector('#script-results').textContent.includes('No scripts')")
         try await js("document.querySelector('#command-toast').replaceChildren()")
         try await shot("empty")
+        try await key(53, "\u{1b}", [])
+        try FileManager.default.removeItem(at: userOnly)
+        try await findScript("Uppercase", source: "Built-in")
+        try await shot("builtins")
         try await key(53, "\u{1b}", [])
         let folder = root.appendingPathComponent("scripts")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -229,7 +241,9 @@ final class NativeTextScriptTest {
             const request = {action:'runTextScript', noteId:'a', scriptId:rows[0].id, ranges:[{from:0,to:0}], fullText:fixture.doc, revision:0}
             const denied = await Promise.all([{path:'../x.js'}, {source:'arbitrary'}, {target:'b'}, {ranges:[]}, {noteId:'b'}, {scriptId:'../x.js'}]
               .map(extra=>bridge.postMessage({...request,...extra})))
-            return !JSON.stringify(rows).includes('function main') && denied.every(status=>status!=='ok')
+            const upper = rows.filter(row => row.label === 'Uppercase')
+            return upper.length === 1 && upper[0].source === 'user'
+              && !JSON.stringify(rows).includes('function main') && denied.every(status=>status!=='ok')
             """#, contentWorld: .page)
         try check(invalid as? Bool == true)
         try await js("fixture.filter('Text Tools')")
@@ -260,12 +274,13 @@ final class NativeTextScriptTest {
         try await expect("mixed", "fixture.doc==='😀AbXc'")
         try await key(11, "B")
         try await expect("recent first", "document.querySelector('#script-results .palette-row-title')?.textContent==='Uppercase'")
+        try await expect("recent user script", "document.querySelector('#script-input').value === '' && fixture.row('Uppercase').nextElementSibling.textContent === 'User'")
         try await js("document.querySelector('#command-toast').replaceChildren()")
         try await shot("scripts")
         try await key(53, "\u{1b}", [])
         for repeatKey in [false, true] {
             try await js("fixture.set('abcd'); fixture.select([1,2])")
-            try await key(11, "B")
+            try await findScript("Uppercase")
             try await expect("open before change", "fixture.row('Uppercase')")
             try await js(#"""
                 const stamp = JSON.parse(exportNotesJSON()).notes[0].updated
@@ -286,6 +301,9 @@ final class NativeTextScriptTest {
         try FileManager.default.removeItem(at: folder.appendingPathComponent("Uppercase.js"))
         try await key(15, "R")
         try await expect("missing", "fixture.toast.includes('no longer')")
+        try await expect("rerun did not switch to built-in", "fixture.doc==='wxyz'")
+        try await findScript("Uppercase", source: "Built-in")
+        try await key(53, "\u{1b}", [])
         try await js("fixture.select([2])")
         try await runScript("Inspect")
         try await expect("untrusted", "fixture.toast.includes('…') && !document.querySelector('#command-toast svg')")
