@@ -9,7 +9,7 @@ import { select } from './notes.js';
 import { availableCommands, bindPaletteActions, commandShortcutLabel, runCommand, updateCommandState } from './commands.js';
 import { attachmentAt } from './attachments.js';
 import { attachmentPalette } from './attachment-palette.js';
-import { listTextScripts, runTextScript, scriptTarget } from './text-scripts.js';
+import { listTextScripts, runTextScript, scriptRow, scriptTarget } from './text-scripts.js';
 
 export function activePalette() {
   return [commandPalette, scriptPalette, searchPalette, attachmentPalette].find(palette => palette.open);
@@ -82,13 +82,16 @@ const scriptPalette = createPalette({
   id: 'script',
   rowHeight: 36,
   prompt: '›',
-  rows: query => filterCommands(rankCommands(scripts, commandHistory), query),
+  rows: query => filterCommands(rankCommands(scripts.map(scriptRow), commandHistory), query),
   empty: () => t(scriptStatus ?? (scripts.length ? 'palette.noMatchingCommands' : 'script.empty')),
   renderRow: (row, item) => {
     const name = document.createElement('bdi');
     name.className = 'palette-row-title';
     name.textContent = item.label;
-    row.append(name);
+    const source = document.createElement('span');
+    source.className = 'palette-row-group';
+    source.textContent = item.group;
+    row.append(name, source);
     if (item.id === recentScript()) {
       const key = document.createElement('kbd');
       key.textContent = item.shortcut;

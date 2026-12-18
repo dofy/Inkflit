@@ -1,4 +1,340 @@
 {
+  "script.source.bundled": {
+    "en": "Built-in",
+    "zh-Hans": "内置",
+    "zh-Hant": "內建",
+    "ja": "内蔵"
+  },
+  "script.source.user": {
+    "en": "User",
+    "zh-Hans": "用户",
+    "zh-Hant": "使用者",
+    "ja": "ユーザー"
+  },
+  "script.builtin.Base64 Encode": {
+    "en": "Base64 Encode",
+    "zh-Hans": "Base64 编码",
+    "zh-Hant": "Base64 編碼",
+    "ja": "Base64 エンコード"
+  },
+  "script.builtin.Base64 Encode.detail": {
+    "en": "Encode UTF-8 text as Base64",
+    "zh-Hans": "将 UTF-8 文本转为 Base64",
+    "zh-Hant": "將 UTF-8 文字轉為 Base64",
+    "ja": "UTF-8 テキストを Base64 に変換"
+  },
+  "script.builtin.Base64 Decode": {
+    "en": "Base64 Decode",
+    "zh-Hans": "Base64 解码",
+    "zh-Hant": "Base64 解碼",
+    "ja": "Base64 デコード"
+  },
+  "script.builtin.Base64 Decode.detail": {
+    "en": "Decode Base64 to UTF-8 text",
+    "zh-Hans": "将 Base64 解码为 UTF-8 文本",
+    "zh-Hant": "將 Base64 解碼為 UTF-8 文字",
+    "ja": "Base64 を UTF-8 テキストに復元"
+  },
+  "script.builtin.URL Encode": {
+    "en": "URL Encode",
+    "zh-Hans": "URL 编码",
+    "zh-Hant": "URL 編碼",
+    "ja": "URL エンコード"
+  },
+  "script.builtin.URL Encode.detail": {
+    "en": "Percent-encode a URL component",
+    "zh-Hans": "对 URL 组成部分进行百分号编码",
+    "zh-Hant": "對 URL 組成部分進行百分比編碼",
+    "ja": "URL の一部をパーセントエンコード"
+  },
+  "script.builtin.URL Decode": {
+    "en": "URL Decode",
+    "zh-Hans": "URL 解码",
+    "zh-Hant": "URL 解碼",
+    "ja": "URL デコード"
+  },
+  "script.builtin.URL Decode.detail": {
+    "en": "Decode percent escapes and keep plus signs",
+    "zh-Hans": "还原百分号编码，保留加号",
+    "zh-Hant": "還原百分比編碼，保留加號",
+    "ja": "パーセント表記を戻し、プラス記号は保持"
+  },
+  "script.builtin.HTML Encode": {
+    "en": "HTML Encode",
+    "zh-Hans": "HTML 实体编码",
+    "zh-Hant": "HTML 實體編碼",
+    "ja": "HTML 実体参照に変換"
+  },
+  "script.builtin.HTML Encode.detail": {
+    "en": "Escape HTML symbols and non-ASCII text",
+    "zh-Hans": "转义 HTML 符号和非 ASCII 字符",
+    "zh-Hant": "跳脫 HTML 符號及非 ASCII 字元",
+    "ja": "HTML の特殊文字と非 ASCII 文字をエスケープ"
+  },
+  "script.builtin.HTML Decode": {
+    "en": "HTML Decode",
+    "zh-Hans": "HTML 实体解码",
+    "zh-Hant": "HTML 實體解碼",
+    "ja": "HTML 実体参照を復元"
+  },
+  "script.builtin.HTML Decode.detail": {
+    "en": "Decode named and numeric HTML entities",
+    "zh-Hans": "还原命名和数字 HTML 实体",
+    "zh-Hant": "還原具名及數字 HTML 實體",
+    "ja": "名前付き・数値文字参照を文字に戻す"
+  },
+  "script.builtin.Format JSON": {
+    "en": "Format JSON",
+    "zh-Hans": "格式化 JSON",
+    "zh-Hant": "格式化 JSON",
+    "ja": "JSON を整形"
+  },
+  "script.builtin.Format JSON.detail": {
+    "en": "Indent JSON with two spaces",
+    "zh-Hans": "使用两个空格缩进 JSON",
+    "zh-Hant": "使用兩個空格縮排 JSON",
+    "ja": "半角スペース 2 つで JSON を字下げ"
+  },
+  "script.builtin.Minify JSON": {
+    "en": "Minify JSON",
+    "zh-Hans": "压缩 JSON",
+    "zh-Hant": "壓縮 JSON",
+    "ja": "JSON を圧縮"
+  },
+  "script.builtin.Minify JSON.detail": {
+    "en": "Remove whitespace outside JSON strings",
+    "zh-Hans": "移除 JSON 字符串外的空白",
+    "zh-Hant": "移除 JSON 字串外的空白",
+    "ja": "文字列の外側の空白を削除"
+  },
+  "script.builtin.Sort JSON": {
+    "en": "Sort JSON",
+    "zh-Hans": "按键排序 JSON",
+    "zh-Hant": "依鍵排序 JSON",
+    "ja": "JSON のキーを並べ替え"
+  },
+  "script.builtin.Sort JSON.detail": {
+    "en": "Sort object keys recursively and keep array order",
+    "zh-Hans": "递归排序对象键，保留数组顺序",
+    "zh-Hant": "遞迴排序物件鍵，保留陣列順序",
+    "ja": "配列の順序を保ち、各階層のキーを昇順に並べ替え"
+  },
+  "script.builtin.YAML to JSON": {
+    "en": "YAML to JSON",
+    "zh-Hans": "YAML 转 JSON",
+    "zh-Hant": "YAML 轉 JSON",
+    "ja": "YAML から JSON に変換"
+  },
+  "script.builtin.YAML to JSON.detail": {
+    "en": "Convert one YAML document with string keys",
+    "zh-Hans": "转换一份使用字符串键的 YAML 文档",
+    "zh-Hant": "轉換一份使用字串鍵的 YAML 文件",
+    "ja": "文字列キーの YAML 文書を 1 件変換"
+  },
+  "script.builtin.JSON to YAML": {
+    "en": "JSON to YAML",
+    "zh-Hans": "JSON 转 YAML",
+    "zh-Hant": "JSON 轉 YAML",
+    "ja": "JSON から YAML に変換"
+  },
+  "script.builtin.JSON to YAML.detail": {
+    "en": "Convert JSON to YAML and check the round trip",
+    "zh-Hans": "将 JSON 转为 YAML 并检查往返转换",
+    "zh-Hant": "將 JSON 轉為 YAML 並檢查雙向轉換",
+    "ja": "JSON を YAML に変換し、元に戻せるか確認"
+  },
+  "script.builtin.CSV to JSON": {
+    "en": "CSV to JSON",
+    "zh-Hans": "CSV 转 JSON",
+    "zh-Hant": "CSV 轉 JSON",
+    "ja": "CSV から JSON に変換"
+  },
+  "script.builtin.CSV to JSON.detail": {
+    "en": "Use the first row as keys and keep cells as strings",
+    "zh-Hans": "首行用作键，单元格保留为字符串",
+    "zh-Hant": "首列用作鍵，儲存格保留為字串",
+    "ja": "先頭行をキーにし、各セルを文字列として保持"
+  },
+  "script.builtin.JSON to CSV": {
+    "en": "JSON to CSV",
+    "zh-Hans": "JSON 转 CSV",
+    "zh-Hant": "JSON 轉 CSV",
+    "ja": "JSON から CSV に変換"
+  },
+  "script.builtin.JSON to CSV.detail": {
+    "en": "Convert flat objects with matching keys to CSV",
+    "zh-Hans": "将键相同的扁平对象数组转为 CSV",
+    "zh-Hant": "將鍵相同的扁平物件陣列轉為 CSV",
+    "ja": "同じキーを持つ入れ子のないオブジェクト配列を CSV に変換"
+  },
+  "script.builtin.MD5 Checksum": {
+    "en": "MD5 Checksum",
+    "zh-Hans": "MD5 校验值",
+    "zh-Hant": "MD5 檢查碼",
+    "ja": "MD5 チェックサム"
+  },
+  "script.builtin.MD5 Checksum.detail": {
+    "en": "Compute the MD5 digest of UTF-8 text",
+    "zh-Hans": "计算 UTF-8 文本的 MD5 摘要",
+    "zh-Hant": "計算 UTF-8 文字的 MD5 摘要",
+    "ja": "UTF-8 テキストの MD5 ハッシュ値を計算"
+  },
+  "script.builtin.SHA-1 Checksum": {
+    "en": "SHA-1 Checksum",
+    "zh-Hans": "SHA-1 校验值",
+    "zh-Hant": "SHA-1 檢查碼",
+    "ja": "SHA-1 チェックサム"
+  },
+  "script.builtin.SHA-1 Checksum.detail": {
+    "en": "Compute the SHA-1 digest of UTF-8 text",
+    "zh-Hans": "计算 UTF-8 文本的 SHA-1 摘要",
+    "zh-Hant": "計算 UTF-8 文字的 SHA-1 摘要",
+    "ja": "UTF-8 テキストの SHA-1 ハッシュ値を計算"
+  },
+  "script.builtin.SHA-256 Checksum": {
+    "en": "SHA-256 Checksum",
+    "zh-Hans": "SHA-256 校验值",
+    "zh-Hant": "SHA-256 檢查碼",
+    "ja": "SHA-256 チェックサム"
+  },
+  "script.builtin.SHA-256 Checksum.detail": {
+    "en": "Compute the SHA-256 digest of UTF-8 text",
+    "zh-Hans": "计算 UTF-8 文本的 SHA-256 摘要",
+    "zh-Hant": "計算 UTF-8 文字的 SHA-256 摘要",
+    "ja": "UTF-8 テキストの SHA-256 ハッシュ値を計算"
+  },
+  "script.builtin.JWT Decode (Unverified)": {
+    "en": "JWT Decode (Unverified)",
+    "zh-Hans": "JWT 解码（未验签）",
+    "zh-Hant": "JWT 解碼（未驗簽）",
+    "ja": "JWT をデコード（署名未検証）"
+  },
+  "script.builtin.JWT Decode (Unverified).detail": {
+    "en": "Show header and payload without verifying the signature",
+    "zh-Hans": "仅展示头部和载荷，不验证签名",
+    "zh-Hant": "僅顯示標頭和承載內容，不驗證簽章",
+    "ja": "署名を検証せず、ヘッダーとペイロードを表示"
+  },
+  "script.builtin.Uppercase": {
+    "en": "Uppercase",
+    "zh-Hans": "转为大写",
+    "zh-Hant": "轉為大寫",
+    "ja": "大文字に変換"
+  },
+  "script.builtin.Uppercase.detail": {
+    "en": "Convert letters to uppercase",
+    "zh-Hans": "将字母转为大写",
+    "zh-Hant": "將字母轉為大寫",
+    "ja": "英字などを大文字に変換"
+  },
+  "script.builtin.Lowercase": {
+    "en": "Lowercase",
+    "zh-Hans": "转为小写",
+    "zh-Hant": "轉為小寫",
+    "ja": "小文字に変換"
+  },
+  "script.builtin.Lowercase.detail": {
+    "en": "Convert letters to lowercase",
+    "zh-Hans": "将字母转为小写",
+    "zh-Hant": "將字母轉為小寫",
+    "ja": "英字などを小文字に変換"
+  },
+  "script.builtin.Camel Case": {
+    "en": "Camel Case",
+    "zh-Hans": "小驼峰命名",
+    "zh-Hant": "小駝峰命名",
+    "ja": "キャメルケース"
+  },
+  "script.builtin.Camel Case.detail": {
+    "en": "Join words in camelCase",
+    "zh-Hans": "将单词组合为 camelCase",
+    "zh-Hant": "將單字組合為 camelCase",
+    "ja": "単語を camelCase 形式で連結"
+  },
+  "script.builtin.Snake Case": {
+    "en": "Snake Case",
+    "zh-Hans": "下划线命名",
+    "zh-Hant": "底線命名",
+    "ja": "スネークケース"
+  },
+  "script.builtin.Snake Case.detail": {
+    "en": "Join lowercase words with underscores",
+    "zh-Hans": "用下划线连接小写单词",
+    "zh-Hant": "用底線連接小寫單字",
+    "ja": "小文字の単語をアンダースコアで連結"
+  },
+  "script.builtin.Kebab Case": {
+    "en": "Kebab Case",
+    "zh-Hans": "短横线命名",
+    "zh-Hant": "連字號命名",
+    "ja": "ケバブケース"
+  },
+  "script.builtin.Kebab Case.detail": {
+    "en": "Join lowercase words with hyphens",
+    "zh-Hans": "用短横线连接小写单词",
+    "zh-Hant": "用連字號連接小寫單字",
+    "ja": "小文字の単語をハイフンで連結"
+  },
+  "script.builtin.Title Case": {
+    "en": "Title Case",
+    "zh-Hans": "单词首字母大写",
+    "zh-Hant": "單字首字母大寫",
+    "ja": "タイトルケース"
+  },
+  "script.builtin.Title Case.detail": {
+    "en": "Capitalize each word and join with spaces",
+    "zh-Hans": "每个单词首字母大写，用空格连接",
+    "zh-Hant": "每個單字字首大寫，以空格連接",
+    "ja": "各単語の先頭を大文字にしてスペースで連結"
+  },
+  "script.builtin.Sort Lines": {
+    "en": "Sort Lines",
+    "zh-Hans": "按行排序",
+    "zh-Hant": "逐行排序",
+    "ja": "行を並べ替え"
+  },
+  "script.builtin.Sort Lines.detail": {
+    "en": "Sort lines in ascending UTF-16 order",
+    "zh-Hans": "按 UTF-16 编码升序排列各行",
+    "zh-Hant": "依 UTF-16 編碼遞增排列各行",
+    "ja": "UTF-16 のコード単位で行を昇順に並べ替え"
+  },
+  "script.builtin.Remove Duplicate Lines": {
+    "en": "Remove Duplicate Lines",
+    "zh-Hans": "按行去重",
+    "zh-Hant": "移除重複行",
+    "ja": "重複行を削除"
+  },
+  "script.builtin.Remove Duplicate Lines.detail": {
+    "en": "Keep the first occurrence of each exact line",
+    "zh-Hans": "各行精确匹配，保留首次出现的行",
+    "zh-Hant": "逐行精確比對，保留首次出現的行",
+    "ja": "完全に一致する行の最初の 1 行を保持"
+  },
+  "script.builtin.Reverse Lines": {
+    "en": "Reverse Lines",
+    "zh-Hans": "反转行序",
+    "zh-Hant": "反轉行序",
+    "ja": "行を逆順にする"
+  },
+  "script.builtin.Reverse Lines.detail": {
+    "en": "Reverse the order of lines",
+    "zh-Hans": "颠倒各行的顺序",
+    "zh-Hant": "顛倒各行的順序",
+    "ja": "行の順番を逆にする"
+  },
+  "script.builtin.Text Statistics": {
+    "en": "Text Statistics",
+    "zh-Hans": "文本统计",
+    "zh-Hant": "文字統計",
+    "ja": "テキスト統計"
+  },
+  "script.builtin.Text Statistics.detail": {
+    "en": "Show line, word and Unicode code point counts without editing",
+    "zh-Hans": "仅提示行数、词数和 Unicode 码点数",
+    "zh-Hant": "僅顯示行數、詞數和 Unicode 碼位數",
+    "ja": "行数・単語数・Unicode コードポイント数を表示"
+  },
   "script.group": {
     "en": "Text Tools",
     "zh-Hans": "文本工具",

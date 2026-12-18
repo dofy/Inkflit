@@ -20,11 +20,8 @@ rm -f "$APP/Contents/Resources/"{UIThemes,CodeThemes}.json
 cp Resources/EditorThemes.json "$APP/Contents/Resources/EditorThemes.json"
 cp Resources/CodeThemes-NOTICES.txt "$APP/Contents/Resources/CodeThemes-NOTICES.txt"
 cp Resources/Translations.json "$APP/Contents/Resources/Translations.json"
-if [[ -d Resources/scripts ]]; then
-  rsync -r --delete Resources/scripts/ "$APP/Contents/Resources/scripts/"
-else
-  rm -rf "$APP/Contents/Resources/scripts"
-fi
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/THIRD-PARTY-NOTICES.md"
+rsync -r --delete Resources/scripts/ "$APP/Contents/Resources/scripts/"
 cp Resources/Onboarding.*.json "$APP/Contents/Resources/"
 cp web/index.html web/style.css web/palette.css "$APP/Contents/Resources/web/"
 rsync -r --delete web/fonts/ "$APP/Contents/Resources/web/fonts/"

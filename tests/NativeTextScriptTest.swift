@@ -202,9 +202,9 @@ final class NativeTextScriptTest {
         try await key(15, "R")
         try await expect("no recent", "fixture.toast.includes('first')")
         try await key(11, "B")
-        try await expect("empty catalog", "document.querySelector('#script-results').textContent.includes('No scripts')")
+        try await expect("bundled catalog", "fixture.row('Uppercase')?.nextElementSibling.textContent==='Built-in'")
         try await js("document.querySelector('#command-toast').replaceChildren()")
-        try await shot("empty")
+        try await shot("builtins")
         try await key(53, "\u{1b}", [])
         let folder = root.appendingPathComponent("scripts")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -229,7 +229,9 @@ final class NativeTextScriptTest {
             const request = {action:'runTextScript', noteId:'a', scriptId:rows[0].id, ranges:[{from:0,to:0}], fullText:fixture.doc, revision:0}
             const denied = await Promise.all([{path:'../x.js'}, {source:'arbitrary'}, {target:'b'}, {ranges:[]}, {noteId:'b'}, {scriptId:'../x.js'}]
               .map(extra=>bridge.postMessage({...request,...extra})))
-            return !JSON.stringify(rows).includes('function main') && denied.every(status=>status!=='ok')
+            const upper = rows.filter(row => row.label === 'Uppercase')
+            return upper.length === 1 && upper[0].source === 'user'
+              && !JSON.stringify(rows).includes('function main') && denied.every(status=>status!=='ok')
             """#, contentWorld: .page)
         try check(invalid as? Bool == true)
         try await js("fixture.filter('Text Tools')")

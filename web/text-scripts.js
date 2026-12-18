@@ -6,6 +6,8 @@ import { deferAutoSave, flushScheduledSave, latestRevision } from './persistence
 import { showScriptToast, showToast } from './toast.js';
 import { copyText } from './clipboard.js';
 import { editableSelection } from './block-protection.js';
+import { lang } from './i18n.js';
+import translations from '../Resources/Translations.json' with { type: 'json' };
 
 const handler = () => window.webkit?.messageHandlers?.inkflitTextScripts;
 const locked = note => isProtected(note.content) && draft?.note !== note;
@@ -32,8 +34,25 @@ export function scriptTransaction(state, ranges, results) {
 }
 
 export async function listTextScripts() {
-  const rows = await handler()?.postMessage({ action: 'list' });
-  return (rows ?? []).map(row => ({ ...row, aliases: [row.tags, row.detail] }));
+  return await handler()?.postMessage({ action: 'list' }) ?? [];
+}
+
+// Catalog identity, overrides and order use the original metadata name. Keep
+// every language searchable so switching languages cannot change the matches
+// under the keyboard selection. Never substitute a user script's description.
+export function scriptRow(row) {
+  const source = translations['script.source.' + row.source];
+  const key = 'script.builtin.' + row.label;
+  const names = translations[key];
+  const details = row.source === 'bundled' ? translations[key + '.detail'] : undefined;
+  return {
+    ...row,
+    group: source[lang()],
+    label: row.source === 'bundled' ? names?.[lang()] ?? row.label : row.label,
+    detail: details?.[lang()] ?? row.detail,
+    aliases: [row.tags, row.label, row.detail, ...Object.values(source),
+      ...Object.values(names ?? {}), ...Object.values(details ?? {})],
+  };
 }
 
 // Script writebacks can share a timestamp and bypass the autosave revision.

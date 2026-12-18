@@ -12,7 +12,12 @@ struct ScriptListing {
     let tags: String
 
     var row: [String: String] {
-        ["id": id, "label": label, "detail": detail, "tags": tags]
+        let source: String
+        switch script {
+        case .user: source = "user"
+        case .bundled: source = "bundled"
+        }
+        return ["id": id, "label": label, "detail": detail, "tags": tags, "source": source]
     }
 
     static func digest(_ string: String) -> String {
