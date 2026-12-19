@@ -29,12 +29,12 @@ Sources/Settings.swift:810:98	865:98	testBackupControls	helper	L4	keep-isolated
 Sources/Settings.swift:814:9	869:9	testBackupControls	helper	L4	keep-isolated
 Sources/Settings.swift:817:122	872:122	testSelectLanguage	helper	L4	keep-isolated
 Sources/Settings.swift:819:9	874:9	testSelectLanguage	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:374:56	393:56	testPlaceholderMenu	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:376:9	395:9	testPlaceholderMenu	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:381:65	400:65	testInsertPlaceholder	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:382:80	401:80	testInsertPlaceholder	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:384:13	403:13	testInsertPlaceholder	helper	L4	keep-isolated
-Sources/SnippetSettings.swift:387:20	406:20	testInsertPlaceholder	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:374:56	401:56	testPlaceholderMenu	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:376:9	403:9	testPlaceholderMenu	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:381:65	408:65	testInsertPlaceholder	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:382:80	409:80	testInsertPlaceholder	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:384:13	411:13	testInsertPlaceholder	helper	L4	keep-isolated
+Sources/SnippetSettings.swift:387:20	414:20	testInsertPlaceholder	helper	L4	keep-isolated
 scripts/test-automation.sh:21:30	21:30	test-automation	raise RuntimeError	L4	keep-isolated
 scripts/test-automation.sh:23:8	23:8	test-automation	raise RuntimeError	L4	keep-isolated
 scripts/test-automation.sh:24:2	24:2	test-automation	assert	L4	keep-isolated

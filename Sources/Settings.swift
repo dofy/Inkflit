@@ -43,8 +43,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private let snippetsEditor = SnippetsEditor()
     private var snippetsLoaded = false
     private let tools = NSTabView()
-    private let toolPicker = NSSegmentedControl(labels: [L("scripts.snippets"), L("scripts.tab")],
-                                                trackingMode: .selectOne, target: nil, action: nil)
+    private let toolPicker = SettingsToolPicker(labels: [L("scripts.snippets"), L("scripts.tab")])
     private let scriptSettings = TextScriptSettings()
     var scriptLibrary: TextScriptLibrary? {
         didSet { scriptSettings.library = scriptLibrary; refreshScripts() }
@@ -634,7 +633,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         backupCount.isEnabled = mode == "limited"
         let status = loginStatus()
         loginSwitch.state = status == .enabled || status == .requiresApproval ? .on : .off
-        loginSwitch.setAccessibilityValue(loginSwitch.state == .on ? 1 : 0); loginSwitch.needsDisplay = true
+        loginSwitch.needsDisplay = true
         updateSwitch.isEnabled = updater != nil
         refreshUpdateSwitch()
         loginSettings.isHidden = status != .requiresApproval
@@ -713,7 +712,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private func refreshUpdateSwitch() {
         let enabled = updater?.automaticallyChecksForUpdates ?? false
         updateSwitch.state = enabled ? .on : .off
-        updateSwitch.setAccessibilityValue(enabled ? 1 : 0)
         updateSwitch.needsDisplay = true
     }
     @objc private func vimChanged() { setVimEnabled(vimSwitch.state == .on) }
@@ -735,7 +733,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         relativeCodeLineNumbersSwitch.isEnabled = preferences.enabled
         relativeCodeLineNumbersSection?.alphaValue = preferences.enabled ? 1 : 0.55
         for toggle in [codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
-            toggle.setAccessibilityValue(toggle.state == .on ? 1 : 0)
             toggle.needsDisplay = true
         }
     }
@@ -744,6 +741,9 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         themeGrid.selectedThemeID = theme.id
         sidebar.layer?.backgroundColor = theme.paper.cgColor
         sidebar.accent = theme.accent
+        toolPicker.refreshTheme(theme)
+        scriptSettings.refreshTheme(theme)
+        snippetsEditor.refreshTheme(theme)
         sectionSymbols.forEach { $0.contentTintColor = theme.accent }
         for toggle in [loginSwitch, updateSwitch, systemBodySwitch, focusWritingSwitch, attachmentNamesSwitch, vimSwitch, vimDoubleEscapeSwitch, vimClipboardSwitch, codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
             toggle.accentColor = theme.accent

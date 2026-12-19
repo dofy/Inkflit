@@ -3,25 +3,62 @@ import Carbon
 
 /// A compact switch with an app-colored on state and standard button behavior.
 final class OrangeSwitch: NSButton {
-    var accentColor: NSColor = .systemOrange { didSet { needsDisplay = true } }
+    var accentColor = EditorColorTheme.current.accent { didSet { needsDisplay = true } }
+    private var reportedState: NSControl.StateValue = .off
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setButtonType(.toggle); isBordered = false; title = ""
         setAccessibilityRole(NSAccessibility.Role(rawValue: "AXSwitch"))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-    override var intrinsicContentSize: NSSize { NSSize(width: 50, height: 26) }
+    override var acceptsFirstResponder: Bool { isEnabled }
+    override func accessibilityValue() -> Any? { state == .on ? 1 : 0 }
+    override var state: NSControl.StateValue { didSet { reportState() } }
+
+    // AppKit can toggle the cell directly. Report before the action can
+    // replace a table row, without posting twice for the same change.
+    override func sendAction(_ action: Selector?, to target: Any?) -> Bool {
+        reportState()
+        return super.sendAction(action, to: target)
+    }
+    private func reportState() {
+        guard reportedState != state else { return }
+        reportedState = state
+        needsDisplay = true
+        NSAccessibility.post(element: self, notification: .valueChanged)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard Int(event.keyCode) == kVK_Space,
+              event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        if isEnabled && !event.isARepeat { performClick(nil) }
+    }
+
+    override var intrinsicContentSize: NSSize {
+        controlSize == .small ? NSSize(width: 36, height: 20) : NSSize(width: 50, height: 26)
+    }
     override func draw(_ dirtyRect: NSRect) {
-        let track = bounds.insetBy(dx: 1, dy: 2)
+        // NSTableView can stretch a cell view across the entire column.
+        let size = intrinsicContentSize
+        let frame = NSRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
+                           width: size.width, height: size.height)
+        let track = frame.insetBy(dx: 1, dy: controlSize == .small ? 1 : 2)
         (state == .on && isEnabled ? accentColor : NSColor.quaternaryLabelColor).setFill()
         NSBezierPath(roundedRect: track, xRadius: track.height / 2, yRadius: track.height / 2).fill()
-        let size = track.height - 4
-        let x = state == .on ? track.maxX - size - 2 : track.minX + 2
-        NSColor.white.setFill()
-        NSBezierPath(ovalIn: NSRect(x: x, y: track.minY + 2, width: size, height: size)).fill()
+        let diameter = track.height - 4
+        let x = state == .on ? track.maxX - diameter - 2 : track.minX + 2
+        let knob = NSBezierPath(ovalIn: NSRect(x: x, y: track.minY + 2, width: diameter, height: diameter))
+        NSColor.white.withAlphaComponent(isEnabled ? 1 : 0.55).setFill()
+        knob.fill()
+        NSColor.black.withAlphaComponent(0.17).setStroke()
+        knob.lineWidth = 0.75
+        knob.stroke()
         if isEnabled && window?.firstResponder === self {
             NSColor.keyboardFocusIndicatorColor.setStroke()
-            let focus = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+            let focus = NSBezierPath(roundedRect: frame.insetBy(dx: 0.5, dy: 0.5), xRadius: frame.height / 2, yRadius: frame.height / 2)
             focus.lineWidth = 1; focus.stroke()
         }
     }

@@ -44,8 +44,8 @@ extension NSView {
                       let state = table.view(atColumn: 2, row: 2, makeIfNecessary: false),
                       let controls = table.view(atColumn: 3, row: 2, makeIfNecessary: false),
                       let failed = table.view(atColumn: 3, row: row, makeIfNecessary: false),
-                      !failed.requireView(NSSwitch.self).isEnabled,
-                      controls.requireView(NSSwitch.self).state == .off else { NativeDesktop.fail("failure and disabled row") }
+                      !failed.requireView(OrangeSwitch.self).isEnabled,
+                      controls.requireView(OrangeSwitch.self).state == .off else { NativeDesktop.fail("failure and disabled row") }
                 let status = state.requireView(NSTextField.self) { $0.stringValue.contains(L("scripts.disabled")) }
                 return toolbar(page) + [label, detail, status]
             }

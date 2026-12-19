@@ -25,7 +25,7 @@ plutil -insert LSUIElement -bool YES "$plist"
 plutil -insert NSHighResolutionCapable -bool YES "$plist"
 swiftc scripts/FocusGuard.swift -o "$root/FocusGuard"
 swiftc -target arm64-apple-macos13.0 -parse-as-library -D INKFLIT_NATIVE_TEST -D INKFLIT_SETTINGS_PROOF \
-  Sources/{Settings,SettingsControls,ThemeSwatchGrid,SettingsSidebar,SnippetSettings,NoteWindow,Localization}.swift \
+  Sources/{Settings,SettingsControls,SettingsAccent,ThemeSwatchGrid,SettingsSidebar,SnippetSettings,NoteWindow,Localization}.swift \
   Sources/{NoteStorage,NoteMigration,NoteEncryption,ScriptActions,ScriptDirectory,ScriptManager,ScriptFiles,ScriptCatalog}.swift \
   Sources/{TextScriptSettings,TextScriptLibrary}.swift tests/NativeDesktopTest.swift tests/settings-proof/*.swift \
   -F "$contents/Frameworks" -framework Sparkle -Xlinker -rpath -Xlinker '@loader_path/../Frameworks' \
