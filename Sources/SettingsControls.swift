@@ -4,12 +4,39 @@ import Carbon
 /// A compact switch with an app-colored on state and standard button behavior.
 final class OrangeSwitch: NSButton {
     var accentColor = EditorColorTheme.current.accent { didSet { needsDisplay = true } }
+    private var reportedState: NSControl.StateValue = .off
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         setButtonType(.toggle); isBordered = false; title = ""
         setAccessibilityRole(NSAccessibility.Role(rawValue: "AXSwitch"))
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+    override var acceptsFirstResponder: Bool { isEnabled }
+    override func accessibilityValue() -> Any? { state == .on ? 1 : 0 }
+    override var state: NSControl.StateValue { didSet { reportState() } }
+
+    // AppKit can toggle the cell directly. Report before the action can
+    // replace a table row, without posting twice for the same change.
+    override func sendAction(_ action: Selector?, to target: Any?) -> Bool {
+        reportState()
+        return super.sendAction(action, to: target)
+    }
+    private func reportState() {
+        guard reportedState != state else { return }
+        reportedState = state
+        needsDisplay = true
+        NSAccessibility.post(element: self, notification: .valueChanged)
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard Int(event.keyCode) == kVK_Space,
+              event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        if isEnabled && !event.isARepeat { performClick(nil) }
+    }
+
     override var intrinsicContentSize: NSSize {
         controlSize == .small ? NSSize(width: 36, height: 20) : NSSize(width: 50, height: 26)
     }

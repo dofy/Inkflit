@@ -633,7 +633,7 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         backupCount.isEnabled = mode == "limited"
         let status = loginStatus()
         loginSwitch.state = status == .enabled || status == .requiresApproval ? .on : .off
-        loginSwitch.setAccessibilityValue(loginSwitch.state == .on ? 1 : 0); loginSwitch.needsDisplay = true
+        loginSwitch.needsDisplay = true
         updateSwitch.isEnabled = updater != nil
         refreshUpdateSwitch()
         loginSettings.isHidden = status != .requiresApproval
@@ -712,7 +712,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
     private func refreshUpdateSwitch() {
         let enabled = updater?.automaticallyChecksForUpdates ?? false
         updateSwitch.state = enabled ? .on : .off
-        updateSwitch.setAccessibilityValue(enabled ? 1 : 0)
         updateSwitch.needsDisplay = true
     }
     @objc private func vimChanged() { setVimEnabled(vimSwitch.state == .on) }
@@ -734,7 +733,6 @@ final class SettingsController: NSWindowController, NSTextFieldDelegate {
         relativeCodeLineNumbersSwitch.isEnabled = preferences.enabled
         relativeCodeLineNumbersSection?.alphaValue = preferences.enabled ? 1 : 0.55
         for toggle in [codeLineNumbersSwitch, relativeCodeLineNumbersSwitch] {
-            toggle.setAccessibilityValue(toggle.state == .on ? 1 : 0)
             toggle.needsDisplay = true
         }
     }
