@@ -238,25 +238,33 @@ final class SnippetsEditor: NSView, NSTableViewDataSource, NSTableViewDelegate, 
     }
 
     // MARK: Table
+    func refreshTheme(_ theme: EditorColorTheme) {
+        buttons.selectedSegmentBezelColor = theme.accent
+        table.refreshSettingsRows()
+    }
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+    func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? { SettingsRow() }
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
         if tableColumn?.identifier.rawValue == "enabled" {
-            let check = NSButton(checkboxWithTitle: "", target: self, action: #selector(snippetEnabledChanged(_:)))
+            let check = OrangeSwitch(frame: .zero)
+            check.controlSize = .small
+            check.target = self
+            check.action = #selector(snippetEnabledChanged(_:))
             check.tag = row; check.state = rows[row].enabled == false ? .off : .on; check.isEnabled = editable
             check.setAccessibilityLabel(L("settings.snippetEnabled") + " @" + rows[row].trigger)
             return check
         }
         let isTrigger = tableColumn?.identifier.rawValue == "trigger"
-        let field = NSTextField(labelWithString: "")
+        let field = SettingsRowLabel(labelWithString: "")
         field.lineBreakMode = .byTruncatingTail; field.font = isTrigger ? .monospacedSystemFont(ofSize: 12, weight: .medium) : .systemFont(ofSize: 12)
         if isTrigger {
             field.stringValue = rows[row].trigger; field.isEditable = editable; field.delegate = self; field.tag = row
             field.placeholderString = "addr"
-            field.textColor = rows[row].trigger.isEmpty || UserSnippet.isValidTrigger(rows[row].trigger) ? .labelColor : .systemRed
+            field.normalColor = rows[row].trigger.isEmpty || UserSnippet.isValidTrigger(rows[row].trigger) ? .labelColor : .systemRed
         } else {
             let lines = rows[row].content.split(separator: "\n", omittingEmptySubsequences: false)
             field.stringValue = (lines.first.map(String.init) ?? "") + (lines.count > 1 ? " …" : "")
-            field.textColor = .secondaryLabelColor
+            field.normalColor = .secondaryLabelColor
         }
         return field
     }

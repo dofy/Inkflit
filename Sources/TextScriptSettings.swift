@@ -22,31 +22,15 @@ private final class ScriptTable: NSTableView {
     }
 }
 
-private final class ScriptRow: NSTableRowView {
-    var failed = false
-    override var interiorBackgroundStyle: NSView.BackgroundStyle { .normal }
-    override func drawBackground(in dirtyRect: NSRect) {
-        super.drawBackground(in: dirtyRect)
-        if failed { highlight(.systemRed, opacity: 0.06) }
-    }
-    override func drawSelection(in dirtyRect: NSRect) {
-        highlight(failed ? .systemRed : .controlAccentColor, opacity: 0.15)
-    }
-    private func highlight(_ color: NSColor, opacity: CGFloat) {
-        color.withAlphaComponent(opacity).setFill()
-        bounds.fill()
-        color.setFill()
-        NSRect(x: 0, y: 0, width: 3, height: bounds.height).fill()
-    }
-}
+private final class ScriptSourceBadge: NSView, SettingsRowContent {
+    private let label: NSTextField
+    private let user: Bool
+    private var fill = NSColor.clear
 
-private final class ScriptSourceBadge: NSView {
-    private let tint: NSColor
-
-    init(_ label: NSTextField, tint: NSColor) {
-        self.tint = tint
+    init(_ label: NSTextField, user: Bool) {
+        self.label = label
+        self.user = user
         super.init(frame: .zero)
-        label.textColor = tint
         label.translatesAutoresizingMaskIntoConstraints = false
         addSubview(label)
         NSLayoutConstraint.activate([
@@ -58,16 +42,17 @@ private final class ScriptSourceBadge: NSView {
     }
     required init?(coder: NSCoder) { nil }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        needsDisplay = true
-    }
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
+    func refresh(on background: NSColor) {
+        let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        let opacity: CGFloat = user && dark ? 0.14 : 0.10
+        let tint = user ? EditorColorTheme.current.accent : NSColor.secondaryLabelColor
+        let text = tint.readable(on: background, tint: opacity)
+        label.textColor = text
+        fill = text.over(background, opacity: opacity)
         needsDisplay = true
     }
     override func draw(_ dirtyRect: NSRect) {
-        tint.withAlphaComponent(0.10).setFill()
+        fill.setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
     }
 }
@@ -95,15 +80,15 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     private let detail = NSTextView()
     private let summary = NSTextField(labelWithString: "")
     private let filters = NSStackView()
-    private var filterButtons = [NSButton]()
+    private var filterButtons = [SettingsAccentButton]()
     private let reloadButton = NSButton()
     private var reloadWidth: CGFloat = 0
-    private let createButton = NSButton()
-    private let openButton = NSButton()
+    private let createButton = SettingsAccentButton(.primary)
+    private let openButton = SettingsAccentButton(.primary)
     private let retry = NSButton()
     private let deleteButton = NSButton()
     private lazy var detailActions = row([openButton, retry, deleteButton])
-    private let finder = NSButton()
+    private let finder = SettingsAccentButton(.link)
     private var rows = [ScriptListing]()
     private var disabled = Set<String>()
     private var available = Set<String>()
@@ -118,13 +103,12 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     init() {
         super.init(frame: .zero)
         for (index, name) in filterNames.enumerated() {
-            let button = NSButton()
+            let button = SettingsAccentButton(index == 3 ? .failedFilter : .filter)
             configure(button, name, #selector(applyFilter(_:)))
             button.bezelStyle = .roundRect
             button.setButtonType(.pushOnPushOff)
             button.setContentCompressionResistancePriority(.init(850), for: .horizontal)
             button.tag = index
-            if index == 3 { button.contentTintColor = .systemRed }
             filterButtons.append(button)
             filters.addArrangedSubview(button)
             filters.setVisibilityPriority(.mustHold, for: button)
@@ -132,7 +116,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         filters.spacing = 3
         configure(reloadButton, "scripts.reload", #selector(reload), image: "arrow.clockwise")
         reloadWidth = reloadButton.intrinsicContentSize.width
-        configure(createButton, "scripts.new", #selector(create), image: "plus", primary: true)
+        configure(createButton, "scripts.new", #selector(create), image: "plus")
         let spacer = NSView()
         spacer.setContentHuggingPriority(.init(1), for: .horizontal)
         spacer.setContentCompressionResistancePriority(.init(1), for: .horizontal)
@@ -143,7 +127,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
             tools.setVisibilityPriority(.mustHold, for: control)
         }
         let list = makeTable()
-        configure(openButton, "scripts.open", #selector(edit), primary: true)
+        configure(openButton, "scripts.open", #selector(edit))
         configure(retry, "scripts.reload", #selector(reload))
         configure(deleteButton, "scripts.delete", #selector(remove))
         deleteButton.contentTintColor = .systemRed
@@ -151,7 +135,6 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         configure(finder, "scripts.finder", #selector(showDirectory))
         finder.bezelStyle = .inline
         finder.isBordered = false
-        finder.contentTintColor = .linkColor
         summary.font = .systemFont(ofSize: 11)
         summary.lineBreakMode = .byTruncatingTail
         summary.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -174,6 +157,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
             card.heightAnchor.constraint(equalToConstant: 132),
             list.heightAnchor.constraint(greaterThanOrEqualToConstant: 120)
         ])
+        refreshTheme(.current)
         refresh()
     }
 
@@ -187,7 +171,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         return stack
     }
 
-    private func configure(_ button: NSButton, _ key: String, _ action: Selector, image: String? = nil, primary: Bool = false) {
+    private func configure(_ button: NSButton, _ key: String, _ action: Selector, image: String? = nil) {
         button.title = L(key)
         button.target = self
         button.action = action
@@ -200,7 +184,11 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
             button.image = NSImage(systemSymbolName: image, accessibilityDescription: nil)
             button.imagePosition = .imageLeading
         }
-        if primary { button.bezelColor = .controlAccentColor }
+    }
+
+    func refreshTheme(_ theme: EditorColorTheme) {
+        for button in filterButtons + [createButton, openButton, finder] { button.refreshTheme(theme) }
+        table.refreshSettingsRows()
     }
 
     private func makeTable() -> NSScrollView {
@@ -331,7 +319,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
     func tableView(_ tableView: NSTableView, rowViewForRow row: Int) -> NSTableRowView? {
-        let view = ScriptRow()
+        let view = SettingsRow()
         view.failed = rows[row].issue != nil
         return view
     }
@@ -339,20 +327,20 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
     func tableView(_ tableView: NSTableView, viewFor column: NSTableColumn?, row: Int) -> NSView? {
         let item = rows[row]
         let enabled = !disabled.contains(item.script.preferenceKey)
-        let field = NSTextField(labelWithString: "")
+        let field = SettingsRowLabel(labelWithString: "")
         field.font = .systemFont(ofSize: 11, weight: .medium)
         field.lineBreakMode = .byTruncatingTail
         switch column?.identifier.rawValue {
         case "0":
             let cell = NSTableCellView()
-            let title = NSTextField(labelWithString: item.title)
+            let title = SettingsRowLabel(labelWithString: item.title)
             title.font = .systemFont(ofSize: 13, weight: .semibold)
             title.lineBreakMode = .byTruncatingTail
             title.maximumNumberOfLines = 1
-            title.textColor = enabled ? .labelColor : .secondaryLabelColor
+            title.normalColor = enabled ? .labelColor : .secondaryLabelColor
             field.stringValue = ScriptListing.preview(item.subtitle)
             field.maximumNumberOfLines = 1
-            field.textColor = item.issue == nil ? .secondaryLabelColor : .systemRed
+            field.normalColor = item.issue == nil ? .secondaryLabelColor : .systemRed
             cell.textField = title
             cell.toolTip = item.title + "\n" + field.stringValue
             for view in [title, field] {
@@ -367,14 +355,14 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         case "1":
             field.stringValue = L(item.script.user ? "script.source.user" : "script.source.bundled")
             field.toolTip = field.stringValue
-            return centered(ScriptSourceBadge(field, tint: item.script.user ? .controlAccentColor : .secondaryLabelColor))
+            return centered(ScriptSourceBadge(field, user: item.script.user))
         case "2":
             if item.issue != nil {
                 field.stringValue = "⚠ " + L("scripts.failed")
-                field.textColor = .systemRed
+                field.normalColor = .systemRed
             } else if !enabled || !available.contains(item.id) {
                 field.stringValue = "○ " + L(enabled ? "scripts.overridden" : "scripts.disabled")
-                field.textColor = .secondaryLabelColor
+                field.normalColor = .secondaryLabelColor
             } else {
                 let ready = NSMutableAttributedString(string: "● " + L("scripts.ready"), attributes: [
                     .foregroundColor: NSColor.labelColor, .font: NSFont.systemFont(ofSize: 11, weight: .medium)
@@ -383,7 +371,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
                 field.attributedStringValue = ready
             }
         default:
-            let control = NSSwitch()
+            let control = OrangeSwitch(frame: .zero)
             control.controlSize = .small
             control.target = self
             control.action = #selector(toggle(_:))
@@ -474,7 +462,7 @@ final class TextScriptSettings: NSView, NSTableViewDataSource, NSTableViewDelega
         detail.scrollRangeToVisible(NSRange(location: 0, length: 0))
     }
 
-    @objc private func toggle(_ sender: NSSwitch) {
+    @objc private func toggle(_ sender: OrangeSwitch) {
         guard let item = rows.first(where: { $0.id == sender.identifier?.rawValue }) else { return }
         library?.setEnabled(sender.state == .on, for: item)
         focusTable()

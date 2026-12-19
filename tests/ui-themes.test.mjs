@@ -161,3 +161,53 @@ test('the radio group binds keyboard, press and external selection to one theme 
   assert.match(grid, /guard rows\.indices\.contains\(r\)/);
   assert.match(grid, /makeFirstResponder\(rows\[r\]\[min\(c, rows\[r\]\.count - 1\)\]\)/);
 });
+
+test('Settings accent text, badges and row indicators meet contrast in both appearances', t => {
+  // Match SettingsAccent.swift. Window/row values model AppKit backgrounds,
+  // including opposite-polarity themes. They are not sampled window pixels.
+  const mix = (fg, bg, opacity) => fg.map((c, i) => c * opacity + bg[i] * (1 - opacity));
+  const ratio = (a, b) => contrast(a.map(Math.round), b.map(Math.round));
+  const readable = (original, surface, minimum, tint) => {
+    const towards = luminance(surface.map(Math.round)) > Math.sqrt(.05 * 1.05) - .05 ? 0 : 255;
+    for (let step = 0; step <= 32; step++) {
+      const candidate = mix([towards, towards, towards], original, step / 32);
+      if (ratio(candidate, mix(candidate, surface, tint)) >= minimum) return candidate;
+    }
+    return [towards, towards, towards];
+  };
+  const minima = {};
+  for (const {id, ui} of themes) {
+    const accent = rgb(ui.accent);
+    function check(name, foreground, surface, minimum = 4.5, tint = 0, adapt = true) {
+      const color = adapt ? readable(foreground, surface, minimum, tint) : foreground;
+      const value = ratio(color, mix(color, surface, tint));
+      assert.ok(value >= minimum, [id, name, surface, value].join(' '));
+      if (ratio(foreground, mix(foreground, surface, tint)) >= minimum) {
+        assert.deepEqual(color, foreground, id + ' altered an already readable color');
+      }
+      minima[name] = Math.min(minima[name] ?? Infinity, value);
+    }
+    check('solid', rgb(ui.paper), accent, 4.5, 0, false);
+    for (const dark of [false, true]) {
+      const red = rgb(dark ? '#ff453a' : '#ff3b30');
+      const label = rgb(dark ? '#ffffff' : '#000000');
+      check('failed filter', red, rgb('#ffffff'));
+      for (const gray of dark ? [30, 36, 48] : [236, 245, 255]) {
+        const base = [gray, gray, gray];
+        check('link', accent, base);
+        check('failed filter off', red, mix(red, base, .06));
+        for (const [tint, alpha] of [[accent, 0], [accent, .08], [accent, .14], [red, .06], [red, .15]]) {
+          const row = mix(tint, base, alpha);
+          if (alpha) check('stripe', tint, row, 3);
+          check('primary text', label, row, 4.5, 0, false);
+          const secondary = mix(label, row, .55);
+          check('secondary text', secondary, row);
+          check('user badge', accent, row, 4.5, dark ? .14 : .10);
+          check('built-in badge', secondary, row, 4.5, .10);
+          if (tint === red) check('error', red, row);
+        }
+      }
+    }
+  }
+  t.diagnostic(JSON.stringify(minima));
+});
