@@ -3,7 +3,9 @@ import Cocoa
 // Use opaque sRGB surfaces for the contrast check and for drawing. System colors
 // (including translucent secondaryLabelColor) resolve in the control's appearance.
 extension NSColor {
-    private var rgb: NSColor { usingColorSpace(.sRGB) ?? .black }
+    private var rgb: NSColor {
+        usingColorSpace(.sRGB) ?? NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)
+    }
 
     private var luminance: CGFloat {
         func linear(_ component: CGFloat) -> CGFloat {
@@ -13,9 +15,11 @@ extension NSColor {
         return 0.2126 * linear(redComponent) + 0.7152 * linear(greenComponent) + 0.0722 * linear(blueComponent)
     }
 
-    func over(_ background: NSColor, opacity: CGFloat) -> NSColor {
+    func over(_ background: NSColor, opacity: CGFloat? = nil) -> NSColor {
         let fg = rgb, bg = background.rgb
-        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a * opacity + b * (1 - opacity) }
+        // Named and grayscale system colors need conversion before component access.
+        let alpha = opacity ?? fg.alphaComponent
+        func mix(_ a: CGFloat, _ b: CGFloat) -> CGFloat { a * alpha + b * (1 - alpha) }
         return NSColor(srgbRed: mix(fg.redComponent, bg.redComponent),
                        green: mix(fg.greenComponent, bg.greenComponent),
                        blue: mix(fg.blueComponent, bg.blueComponent), alpha: 1)
@@ -25,7 +29,7 @@ extension NSColor {
     // itself changes with each candidate, so check both colors together.
     func readable(on background: NSColor, minimum: CGFloat = 4.5, tint: CGFloat = 0) -> NSColor {
         let base = background.rgb
-        let original = over(base, opacity: rgb.alphaComponent)
+        let original = over(base)
         // At this luminance white and black have equal contrast.
         let endpoint: NSColor = base.luminance > sqrt(0.05 * 1.05) - 0.05 ? .black : .white
         for step in 0...32 {
@@ -169,7 +173,7 @@ final class SettingsRow: NSTableRowView {
     override var backgroundColor: NSColor { didSet { if oldValue != backgroundColor { refreshTheme() } } }
 
     private var surface: NSColor {
-        let base = backgroundColor.over(.controlBackgroundColor, opacity: backgroundColor.alphaComponent)
+        let base = backgroundColor.over(.controlBackgroundColor)
         if failed { return NSColor.systemRed.over(base, opacity: isSelected ? 0.15 : 0.06) }
         guard isSelected else { return base }
         return EditorColorTheme.current.accent.over(base, opacity: isEmphasized ? 0.14 : 0.08)
