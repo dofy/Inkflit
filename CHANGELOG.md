@@ -2,6 +2,25 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-28
+
+### Added
+
+- Press `⌘⇧B` to choose from 27 built-in text scripts, including JSON formatting, CSV conversion and duplicate line removal. Press `⌘⇧R` to run the previous script again.
+- Manage built-in and custom Boop API v1 scripts in Settings → Snippets & Scripts → Text Scripts. The `scripts/` folder moves with your note library. Only run scripts you trust, as they can read the whole note even when you select a single word.
+- Command-click to add cursors or Option-drag to select a column. Scripts process each selection separately. With no text selected, the script runs once on the entire note. Undo the edits together.
+
+### Changed
+
+- Checklists show progress. Code and environment blocks have inline controls, and calculation results sit beside their expressions with a total for the block.
+- Browse twelve color themes in the Appearance grid. Settings controls, the toolbar, Vim status and notices pick up the theme accent.
+- The offline guide explains scripts, multiple selections and how Inkflit handles results when you edit a note during a script run.
+
+### Fixed
+
+- The active line highlight now clears when the editor loses focus. The Vim cursor stays on attachment icons when lines wrap.
+- Password controls remain reachable in short windows.
+
 ## [0.10.2] - 2026-12-17
 
 ### Fixed
@@ -275,7 +294,8 @@ The DMG requires Apple Silicon and macOS 13 or later. It is ad hoc signed and wa
 
 - Historical build with the previous bundle ID. Its installer was retired in favor of [0.1.3], which includes settings migration.
 
-[Unreleased]: https://github.com/dofy/Inkflit/compare/v0.8.0...main
+[Unreleased]: https://github.com/dofy/Inkflit/compare/v0.11.0...main
+[0.11.0]: https://github.com/dofy/Inkflit/releases/tag/v0.11.0
 [0.8.0]: https://github.com/dofy/Inkflit/releases/tag/v0.8.0
 [0.7.0]: https://github.com/dofy/Inkflit/releases/tag/v0.7.0
 [0.6.3]: https://github.com/dofy/Inkflit/releases/tag/v0.6.3

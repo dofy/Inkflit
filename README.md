@@ -19,7 +19,7 @@ A local-first floating note app for macOS, with Markdown, Vim editing, code high
 
 <p align="center"><img src="docs/images/editor.png" alt="A bookshop checklist and JavaScript in GitHub Light Default" width="480" /></p>
 
-<p align="center"><img src="docs/images/settings.png" alt="Appearance settings with the theme picker, font and window size" width="560" /></p>
+<p align="center"><img src="docs/images/settings.png" alt="Appearance settings with twelve color themes and Rosé Pine Dawn selected" width="560" /></p>
 
 Use the Settings sidebar to browse categories and the arrows to go back or forward. When Esc would hide the note while Settings is open, Settings comes to the front on the note’s display.
 
@@ -94,6 +94,8 @@ Open the command palette with `⌘⇧P` and search for `new note` or `move note`
 | `⌘↩` | Toggle the current checklist item or Markdown task |
 | `⌘⇧F` | Search all current notes |
 | `⌘⇧P` | Open the command palette to search note actions and settings |
+| `⌘⇧B` | Open the text script palette |
+| `⌘⇧R` | Run the last script again |
 | `⌘W` | Close the note window |
 | `Esc` | Return to Vim Normal mode. In Normal mode with the window unpinned, press twice by default. Turn off **Double Esc to hide** in Settings → Edit to hide with one press. |
 
@@ -126,14 +128,22 @@ In Vim insert mode, or with Vim turned off, type `/` on an empty line to choose 
 Blocks use Inkflit text markers such as `:::inkflit math` and `:::end` in the note, rather than code fences. Legacy blocks remain readable. A note whose first line is a block keyword (`list`, `math`, `sum`, `avg`, `count`, `env`, or `code` with an optional language such as `code js`) sets the note’s default mode. Format Note and MCP format each closed block by its type, including code, math, and env blocks inside env notes. A whole-note code mode treats everything as code. Exchange rates come from [Frankfurter](https://frankfurter.dev/); requests fetch public rates and do not upload notes. Unavailable rates are not invented.
 
 
+## Text scripts and multiple selections
+
+Select text and press `⌘⇧B` to choose from 27 built-in scripts. Try formatting JSON, removing duplicate lines or converting a CSV table to JSON. With no text selected, the script runs once on the whole note.
+
+Command-click to add cursors or Option-drag to select a column. Type at every cursor or run a script on each selection. Undo the changes together with `⌘Z` or `u` in Vim Normal mode.
+
+Manage scripts in **Settings → Snippets & Scripts → Text Scripts**. Create a Boop API v1 script in the `scripts/` folder inside your notes directory. Only run scripts you trust. Even with a selection, a script can read the entire note through `state.fullText`.
+
 ## Snippets
 
 Type `@` and a word to insert a value. Return inserts the first format; ↑ / ↓ pick another.
 
 - **Built-in words:** `@date`, `@time`, `@now`, `@year`, `@month`, `@day`, `@week`, `@timestamp`, `@uuid`, `@ip`, `@mac`, `@host`.
 - **In math blocks:** `@fn` (functions), `@unit` (units), `@cur` (currency codes with today's rate) and `@const` (mathematical and scientific constants). Use `@pi` or `@speedoflight` to find a constant directly.
-- **Your own:** add them in Settings → Snippets. Rows sharing a trigger form a group. They are saved in `snippets.json` in the notes folder.
-- **Availability** can be changed for groups and individual snippets in **Settings → Snippets → Snippet availability**.
+- **Your own:** add them in Settings → Snippets & Scripts → Snippets (@). Rows sharing a trigger form a group. They are saved in `snippets.json` in the notes folder.
+- **Availability** can be changed for groups and individual snippets in **Settings → Snippets & Scripts → Snippets (@) → Snippet availability**.
 - **Placeholders:** `{date}`, `{date#2}`, an alias such as `{ipv4}`, and `{{` for a literal brace.
 - **Caret stops:** `{cursor}` and `{cursor:name}`. Tab / Shift-Tab move between stops and Esc ends them; the stop being filled is highlighted.
 
